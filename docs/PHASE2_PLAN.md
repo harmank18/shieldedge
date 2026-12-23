@@ -56,6 +56,7 @@ work before adding anything new.
 | **Submission pack** | README opens with how a family uses it; the technical report has a consolidated Phase 2 section (Table 4); a Phase 2 demo storyboard exists. **To do:** Pi numbers (`scripts/benchmark_device.sh`), video, final report PDF. |
 | **Hindi/Hinglish** | **Done:** vetted text everywhere (CLI, dashboard, family page), plus Devanagari scam rules (60% to 95% on a held-out set). Llama 1B was rejected for Hindi. **To do:** a native-speaker check of the wording. |
 | **New since the plan: the family phone check** | **Done:** phone page on the home Wi-Fi with share target, QR/UPI checks, read-aloud, large text, report details, "was this right?" feedback and home Wi-Fi alerts. Security-reviewed. |
+| **New since the plan: protection without copy-paste** | **Done on the laptop:** scam shield (the Pi as the home's DNS, blocks scam links before they open), dashboard home view. **Source written:** Android companion app that warns on SMS/WhatsApp arrival (needs the Android SDK to build). |
 | **New since the plan: more scam types** | **Done:** disguised text, .apk / screen-sharing apps, digital arrest, UPI "scan to receive" QR codes. |
 | Faster/better Llama, Android app, TTS | Not started (need the Pi or the ExecuTorch source tree). The family page's read-aloud uses the phone's own voice in place of TTS. |
 

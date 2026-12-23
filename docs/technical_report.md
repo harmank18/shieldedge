@@ -329,6 +329,13 @@ retry limits), stores only hashes and starts at boot (`scripts/install_home_serv
 page shows home Wi-Fi alerts: devices scanning the network, remote-control ports, phishing domains looked up at
 home (DNS watch) and, experimentally, new "calling home" beacons. One scan yields one card.
 
+*1b. Protection without copy-paste.* Trying the family page showed the real gap: people tap the link in an
+SMS before checking anything. Two answers: the **scam shield** (`dns_shield.py`) makes the Pi the home's DNS server
+and blocks scam domains the moment a link is tapped, on every device, with an alert to the family phones; and
+an **Android companion app** (`android/ShieldEdgeCompanion`, source not yet built) reads new SMS/WhatsApp
+notifications, asks the home device about each one and warns as soon as a scam arrives. The technical dashboard
+now leads with a live view of the home network (devices, alerts, blocked sites).
+
 *2. Network guardian.* `flow_meter.py` builds bidirectional flows from packets (pcap/pcapng or a live tcpdump
 stream, no root needed for files). Unlike CICFlowMeter it closes a TCP flow only after both FINs plus a 1 s
 grace, because closing at the first FIN left the peer's FIN/ACK as separate fragments that were all flagged.
@@ -362,6 +369,9 @@ advice when translating.
 | Investment scams, fresh held-out set (12 scam / 10 genuine) | – | 12/12 red, 1/10 genuine yellow (no rule needed) |
 | Red SCAM verdicts with no visible reason | possible (e.g. "please call me back when free" at 0.99) | none: model-only alarms are yellow; official recall and false alarms unchanged |
 | A scammer's number, UPI ID or domain seen again after the family confirmed a scam | judged afresh | flagged at once (household list, salted hashes) |
+| WhatsApp-formatted forwards (bold, emoji, "Forwarded"): verdicts changed on the held-out sets | 9/147 (5 scams to safe) | 0/147 |
+| Genuine messages linking to real company sites (designed on validation, test once) | false alarms 2.2% UCI / 13.4% Indian | 2.1% / 13.1%, recall unchanged |
+| Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
 Official UCI and real-smishing results are unchanged by all Phase 2 changes.
