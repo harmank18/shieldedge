@@ -47,6 +47,20 @@ def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
     json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w"), indent=1)
     json.dump(vocab, open(os.path.join(out_dir, "vocab.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     np.stack(coefs).astype("<f4").tofile(os.path.join(out_dir, "coef.f32"))
+    # Golden cases for the app's self-test: the phone must reproduce these probabilities.
+    from shieldedge.sms_detector import clean_text, preprocess_text, unlookalike
+    golden = ["Your SBI account will be blocked today. Update KYC at http://sbi-kyc-help.xyz",
+              "Rs.2,500.00 debited from A/c XX4521 to VPA zomato@icici. Not you? Call 18002586161 -HDFC Bank",
+              "आपका SBI खाता आज ब्लॉक हो जाएगा। तुरंत पैन अपडेट करें: http://sbi-pan-seva.top",
+              "Aapka SIM band ho jayega, turant call karo 8899001122",
+              "Forwarded many times 🚨 Y0ur acc0unt is bl0ck3d, *update* n0w ✅",
+              "Shaadi ka card bheja hai, zaroor aana! Wedding_Invitation_Card.apk",
+              "482913 is your OTP for login. Do not share. -HDFC Bank",
+              "Hi beta, call me when free", "Congratulations! You won Rs 25,00,000 in KBC Lucky Draw. WhatsApp 7019283746",
+              "Your Amazon order has shipped and will arrive tomorrow."]
+    probs = pipe.predict_proba([preprocess_text(unlookalike(clean_text(t)), b["mask_links"]) for t in golden])[:, 1]
+    json.dump([{"text": t, "probability": float(p)} for t, p in zip(golden, probs)],
+              open(os.path.join(out_dir, "selftest.json"), "w"), ensure_ascii=False, indent=1)
     return meta
 
 

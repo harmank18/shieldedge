@@ -37,6 +37,26 @@ class MainActivity : Activity() {
             text = "Allow notification access"
             setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
+        layout.addView(Button(this).apply {
+            text = "Self-test (on-phone model)"
+            setOnClickListener {
+                status.text = "Testing…"
+                Thread {
+                    val msg = try {
+                        val model = ScamListener.model(this@MainActivity) ?: throw IllegalStateException("model files missing")
+                        val cases = org.json.JSONArray(assets.open("sms_model/selftest.json").bufferedReader().readText())
+                        var worst = 0.0
+                        for (i in 0 until cases.length()) {
+                            val c = cases.getJSONObject(i)
+                            worst = maxOf(worst, kotlin.math.abs(model.probability(c.getString("text")) - c.getDouble("probability")))
+                        }
+                        if (worst < 1e-4) "Self-test passed (largest difference %.1e)".format(worst)
+                        else "Self-test FAILED: largest difference %.4f".format(worst)
+                    } catch (e: Exception) { "Self-test could not run: ${e.message}" }
+                    runOnUiThread { status.text = msg }
+                }.start()
+            }
+        })
         layout.addView(status)
         setContentView(layout)
         if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)

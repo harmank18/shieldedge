@@ -33,7 +33,15 @@ class ScamListener : NotificationListenerService() {
         when {
             v != null && (v.verdict == "SCAM" || v.verdict == "PHISHING") ->
                 warn(title(prefs.lang), v.explanation, v.steps.firstOrNull())
-            v == null -> LocalRules.reason(text)?.let { warn(title(prefs.lang), "Possible scam: it $it.", null) }
+            v == null -> {  // away from home: the full SMS model on the phone, plus the clear-cut rules
+                val rule = LocalRules.reason(text)
+                val model = model(this)
+                when {
+                    rule != null -> warn(title(prefs.lang), "Possible scam: it $rule.", null)
+                    model != null && model.probability(text) >= model.thresholdScam ->
+                        warn(title(prefs.lang), "This message reads like a known scam (checked on this phone).", null)
+                }
+            }
         }
     }
 
@@ -60,6 +68,9 @@ class ScamListener : NotificationListenerService() {
 
     companion object {
         const val CHANNEL = "scam_warnings"
+        @Volatile private var cached: MobileModel? = null
+        fun model(ctx: android.content.Context): MobileModel? =
+            cached ?: synchronized(this) { cached ?: MobileModel.load(ctx.applicationContext).also { cached = it } }
         val WATCHED = setOf(
             "com.google.android.apps.messaging",   // Google Messages
             "com.samsung.android.messaging",        // Samsung Messages

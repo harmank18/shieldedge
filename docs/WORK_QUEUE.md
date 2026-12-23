@@ -86,7 +86,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 45. [x] **Measure the Android app's offline rules** (Python mirror that reads the regexes from LocalRules.kt): 10/80 held-out scams, 0/67 genuine; fixed one false alarm on a police safety advisory.
 
-46. [~] **Full SMS model on the phone (away from home):** export + pure-Python reference done and proven equal to scikit-learn (max difference 1.3e-8 on 447 messages, 0.27 ms/message); Kotlin port of preprocessing + scoring next.
+46. [x] **Full SMS model on the phone (away from home):** export + pure-Python reference done and proven equal to scikit-learn (max difference 1.3e-8 on 447 messages, 0.27 ms/message); Kotlin port written (MobileModel.kt) with a golden self-test button; not yet compiled.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -162,3 +162,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec, 23:55: report (section 1b + Table 4 rows), PHASE2_PLAN and README updated for the scam shield, dashboard home view and Android app; 167 tests pass. Hand-off to the overnight run.
 - 24 Dec: Android offline rules measured via a Python mirror that reads the Kotlin regexes (stays in sync): 10/80 held-out scams caught, 0/67 genuine flagged after adding the 'never ... arrest' advisory exception (the Cyber Dost advisory was flagged before).
 - 24 Dec: phone-side SMS model: `models/export_sms_mobile.py` (meta.json, vocab.json, coef.f32; 123,143 features x 5 calibrated folds, ~6.5 MB, generated at build time and git-ignored) and `shieldedge/mobile_sms.py` (pure-Python scorer, no scikit-learn). Matches the trained pipeline to 1.3e-8 on 447 messages; 0.27 ms per message.
+- 24 Dec: Kotlin port of the phone-side SMS model (`MobileModel.kt`: NFKC, invisible/emoji/WhatsApp cleanup, look-alike mapping, masking, word + char_wb TF-IDF, 5 calibrated folds; all regexes in Unicode mode to match Python). App uses it away from home (warn at >= scam threshold) next to the clear-cut rules. Exporter also writes 10 golden messages; the app's Self-test button compares them (tolerance 1e-4). Not compiled yet.
