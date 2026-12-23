@@ -191,3 +191,33 @@ def test_login_survives_restart_but_not_pin_change(tmp_path):
     c3 = make("9999").test_client()                     # PIN changed: everyone logs in again
     c3.set_cookie("se_family", cookie)
     assert c3.get("/api/session", environ_base=PHONE).get_json()["authed"] is False
+
+
+def test_security_hardening(app_db, tmp_path):
+    app, _ = app_db
+    c = app.test_client()
+    # non-ASCII PIN input (e.g. Devanagari digits from a Hindi keyboard) must not crash the server
+    assert c.post("/api/login", json={"pin": "४८२१"}, environ_base=PHONE).status_code == 403
+    # household-wide cap: many addresses cannot multiply the guessing rate
+    codes = [c.post("/api/login", json={"pin": "0000"}, environ_base={"REMOTE_ADDR": f"192.168.1.{100 + i}"}).status_code
+             for i in range(25)]
+    assert codes.count(403) <= 20 and codes[-1] == 429
+    page = c.get("/")
+    assert page.headers["X-Frame-Options"] == "DENY" and "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
+    # decompression bomb: tiny file, huge declared size
+    from PIL import Image
+    import io
+    big = tmp_path / "bomb.png"
+    Image.new("1", (9000, 9000)).save(big, optimize=True)
+    assert big.stat().st_size < 2_000_000
+    r = c.post("/api/check-qr", data={"image": (io.BytesIO(big.read_bytes()), "b.png")}, content_type="multipart/form-data")
+    assert r.status_code == 400 and r.get_json()["error"] == "too_big"
+
+
+def test_weak_pin_refused(monkeypatch):
+    from shieldedge import family
+    monkeypatch.setattr(family.Flask, "run", lambda *a, **k: None)
+    with pytest.raises(SystemExit):
+        family.run(host="127.0.0.1", port=0, pin="12")
+    with pytest.raises(SystemExit):
+        family.run(host="127.0.0.1", port=0, pin="abcd")

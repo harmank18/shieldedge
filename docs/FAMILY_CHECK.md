@@ -65,6 +65,7 @@ Copy `ca.crt` to each phone and install it: **Settings → Security → Encrypti
 
 ## Privacy and safety
 - It listens only on the home network. No cloud, no account, no app store.
-- A household PIN is needed on every device except the ShieldEdge device itself. After 5 wrong tries in a minute that phone has to wait.
+- A household PIN (at least 4 digits, 6 recommended; repeated or sequential digits trigger a warning) is needed on every device except the ShieldEdge device itself. After 5 wrong tries in a minute that phone has to wait, and after 20 wrong tries in a minute across the household everyone waits, so several devices cannot guess faster together.
+- The page cannot be shown inside another site (anti-clickjacking headers and a strict Content-Security-Policy). Photos larger than 8 MB or 40 megapixels are refused before decoding, and are deleted right after.
 - Only a SHA-256 hash of each flagged message goes into the local audit log, as everywhere else in ShieldEdge. Shared text reaches the page through the URL fragment, which never goes to a server log.
 - The answer uses the same detectors and the same vetted, human-written explanations and steps as the rest of ShieldEdge. Hindi and Hinglish never come from the language model.

@@ -38,7 +38,9 @@ WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "family_web")
 MAX_TEXT = 2000
 MAX_IMAGE = 8 * 1024 * 1024
 COOKIE = "se_family"
-MAX_FAILS_PER_MIN = 5
+MAX_FAILS_PER_MIN = 5          # per address
+MAX_FAILS_PER_MIN_TOTAL = 20   # whole household: several devices cannot multiply the guessing rate
+MAX_PIXELS = 40_000_000        # refuse images that would decode to more than this (decompression bombs)
 
 
 def looks_like_url(text: str) -> bool:
@@ -194,7 +196,9 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; "
-                                                   "style-src 'self'; script-src 'self'; connect-src 'self'")
+                                                   "style-src 'self'; script-src 'self'; connect-src 'self'; "
+                                                   "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        resp.headers["X-Frame-Options"] = "DENY"
         return resp
 
     @app.route("/")
@@ -239,17 +243,21 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     @app.route("/api/login", methods=["POST"])
     def login():
         ip, now = request.remote_addr or "?", time.time()
-        q = fails[ip]
-        while q and q[0] < now - 60:
-            q.popleft()
-        if len(q) >= MAX_FAILS_PER_MIN:
+        for addr in list(fails):  # forget old failures (keeps memory bounded)
+            dq = fails[addr]
+            while dq and dq[0] < now - 60:
+                dq.popleft()
+            if not dq:
+                del fails[addr]
+        if len(fails.get(ip, ())) >= MAX_FAILS_PER_MIN or sum(map(len, fails.values())) >= MAX_FAILS_PER_MIN_TOTAL:
             return jsonify({"ok": False, "error": "too_many"}), 429
-        given = str((request.get_json(silent=True) or {}).get("pin", ""))
-        if not hmac.compare_digest(given, pin):
-            q.append(now)
+        given = str((request.get_json(silent=True) or {}).get("pin", ""))[:32]
+        if not hmac.compare_digest(given.encode("utf-8"), pin.encode("utf-8")):  # bytes: any keyboard's digits
+            fails[ip].append(now)
             return jsonify({"ok": False, "error": "wrong_pin"}), 403
         resp = jsonify({"ok": True})
-        resp.set_cookie(COOKIE, token, max_age=180 * 24 * 3600, httponly=True, samesite="Strict")
+        resp.set_cookie(COOKIE, token, max_age=180 * 24 * 3600, httponly=True, samesite="Strict",
+                        secure=request.is_secure)
         return resp
 
     @app.route("/api/check", methods=["POST"])
@@ -338,6 +346,13 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             if os.path.getsize(path) > MAX_IMAGE:
                 return jsonify({"error": "too_big"}), 400
             try:
+                from PIL import Image
+                with Image.open(path) as im:  # reads the header only
+                    if im.size[0] * im.size[1] > MAX_PIXELS:
+                        return jsonify({"error": "too_big"}), 400
+            except Exception:  # not an image Pillow understands: let the QR decoder decide
+                pass
+            try:
                 codes = decode_qr_from_image(path)
             except (ValueError, ImportError):
                 codes = []
@@ -379,6 +394,10 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     def unauthorized(e):
         return jsonify({"error": "pin_required"}), 401
 
+    @app.errorhandler(413)
+    def too_large(e):
+        return jsonify({"error": "too_big"}), 413
+
     return app
 
 
@@ -391,7 +410,12 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
     from shieldedge.url_detector import URLDetector
 
     models = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
-    generated = not (pin or os.environ.get("SHIELDEDGE_PIN"))
+    chosen = pin or os.environ.get("SHIELDEDGE_PIN")
+    if chosen and (len(chosen) < 4 or not chosen.isdigit()):
+        raise SystemExit("The household PIN must be at least 4 digits (6 recommended).")
+    if chosen and (len(set(chosen)) == 1 or chosen in "0123456789" or chosen in "9876543210"):
+        print("[family] WARNING: this PIN is easy to guess (repeated or sequential digits); choose another.")
+    generated = not chosen
     pin = pin or os.environ.get("SHIELDEDGE_PIN") or f"{secrets.randbelow(10 ** 6):06d}"
     pin_note = f"household PIN: {pin}" if generated or not os.environ.get("SHIELDEDGE_PIN") else "household PIN from SHIELDEDGE_PIN"
     logger = AlertLogger()
