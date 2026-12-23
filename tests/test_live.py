@@ -109,3 +109,20 @@ def test_scan_detector_forgets_old_sources():
                       "Protocol": 6, "SYN Flag Count": 1, "Total Bwd packets": 1, "RST Flag Count": 0,
                       "Total Length of Bwd Packet": 100})
     assert len(det.events) <= 61
+
+
+def test_demo_capture_produces_both_home_alerts(tmp_path):
+    import importlib.util
+    from shieldedge.dns_watch import DnsWatch
+    from shieldedge.url_detector import URLDetector
+    spec = importlib.util.spec_from_file_location("mdc", os.path.join(BASE, "scripts", "make_demo_capture.py"))
+    mdc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mdc)
+    path = tmp_path / "demo.pcap"
+    mdc.build(str(path))
+    alerts = []
+    LiveGuardian(NetworkDetector(os.path.join(BASE, "models", "network_model.joblib")), on_alert=alerts.append,
+                 dns=DnsWatch(URLDetector(os.path.join(BASE, "models", "url_model.joblib")))).run(io.BytesIO(path.read_bytes()))
+    kinds = sorted({a["kind"] for a in alerts})
+    assert kinds == ["dns", "port_scan"]
+    assert any(a.get("target") == "sbi-kyc-help.xyz" for a in alerts)

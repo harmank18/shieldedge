@@ -2,6 +2,9 @@
 
 The demo is built around a family at home, not around datasets. It is recorded on the **Raspberry Pi 5** (from 6 Jan) plus one Android phone on the same Wi-Fi, with the Pi offline from the internet the whole time. Every shot can be reproduced with the commands below.
 
+## Rehearse on a laptop first (no Pi, no sudo)
+`./scripts/demo_phase2.sh` starts the family page fed from a recorded home capture (normal traffic, a phishing lookup, the TV scanning the router) and prints the messages to paste in order. Open http://127.0.0.1:8090 in a phone-sized browser window.
+
 ## Setup (before recording)
 ```bash
 cd ~/shieldedge && source venv/bin/activate
