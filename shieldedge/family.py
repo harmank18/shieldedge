@@ -149,11 +149,36 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
     return t
 
 
-def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None) -> Flask:
+SECRET_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "local", "family_secret")
+
+
+def _session_secret(path):
+    """Per-device secret for login cookies, kept across restarts so phones stay logged in after a reboot.
+
+    path=None gives a fresh in-memory secret (tests). Stored with mode 600 in models/local/ (git-ignored)."""
+    if path is None:
+        return secrets.token_bytes(32)
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+        if len(data) == 32:
+            return data
+    except OSError:
+        pass
+    data = secrets.token_bytes(32)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    return data
+
+
+def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None,
+                      secret_path: str = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE + 64 * 1024
-    secret = secrets.token_bytes(32)
-    token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()
+    secret = _session_secret(secret_path)
+    token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()  # changes when the PIN changes
     fails = defaultdict(deque)
 
     def authed() -> bool:
@@ -373,7 +398,7 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
         start_home_guard(live, home, logger, baseline, beacons)
     app = create_family_app(URLDetector(os.path.join(models, "url_model.joblib")),
                             SMSDetector(os.path.join(models, "sms_pipeline.joblib")), DecisionEngine(),
-                            LlamaAdvisoryRunner(), logger, pin, home)
+                            LlamaAdvisoryRunner(), logger, pin, home, secret_path=SECRET_PATH)
     scheme = "https" if tls else "http"
     print(f"[family] ShieldEdge family check on {scheme}://<this device's address>:{port}  ({pin_note})")
     print("[family] Open it on a phone connected to the same Wi-Fi. Nothing is sent to the internet.")

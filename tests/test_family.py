@@ -174,3 +174,20 @@ def test_access_point_dry_run():
     short = subprocess.run(["bash", "scripts/setup_access_point.sh"], capture_output=True, text=True, timeout=30,
                            env={**os.environ, "DRY_RUN": "1", "PASSWORD": "short"})
     assert short.returncode != 0
+
+
+def test_login_survives_restart_but_not_pin_change(tmp_path):
+    secret = str(tmp_path / "local" / "family_secret")
+    make = lambda pin: create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                                         DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")),
+                                         pin=pin, secret_path=secret)
+    c1 = make("4821").test_client()
+    assert c1.post("/api/login", json={"pin": "4821"}, environ_base=PHONE).status_code == 200
+    cookie = c1.get_cookie("se_family").value
+    assert oct(os.stat(secret).st_mode & 0o777) == "0o600"
+    c2 = make("4821").test_client()                     # service restarted, same PIN
+    c2.set_cookie("se_family", cookie)
+    assert c2.get("/api/session", environ_base=PHONE).get_json()["authed"] is True
+    c3 = make("9999").test_client()                     # PIN changed: everyone logs in again
+    c3.set_cookie("se_family", cookie)
+    assert c3.get("/api/session", environ_base=PHONE).get_json()["authed"] is False

@@ -45,6 +45,9 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 20. [x] **Let the Pi see the whole home network (research + guide):** compare (a) Pi as Wi-Fi access point (hostapd + NAT, Pi 5 built-in Wi-Fi), (b) router port mirroring (rare on home routers), (c) ARP-based interception (not acceptable: it is an attack technique even at home). Write the recommended setup and what it changes for the demo.
 
+21. [x] **Stay logged in across reboots:** the family page's session secret is regenerated at every start, so every phone must re-enter the PIN after each reboot or service restart. Keep a per-device secret in models/local/ (mode 600); changing the PIN still logs everyone out.
+22. [ ] **DNS watch (home phishing alerts):** read DNS queries in live mode and run the URL detector on the looked-up names, so the family page warns when any device at home opens a phishing domain (for example sbi-kyc-help.xyz). Needs the access-point setup to see other devices; the Pi's own lookups otherwise.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -88,3 +91,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: start on boot - `scripts/install_home_service.sh` (systemd unit, household PIN in a root-only env file and never in the unit or logs, capture rights only for the service via AmbientCapabilities since NoNewPrivileges blocks setcap; DRY_RUN and --remove), `docs/HOME_SETUP.md`. Stated an important limit honestly: a Pi on the Wi-Fi sees scans that reach it but not other devices' internet traffic; item 20 queued.
 - 23 Dec: Llama prompt eval re-run on the laptop: 20/21 valid (was 18/19), grounded 100%, 0 raw-input leaks, injections still flagged. The 2 extra cases are scan-like flows the Nov 19 run saw as SAFE; main gives ANOMALY too (model retrained Nov 20), so the old file was stale. The one rejection is correct (Llama called amaz0n-offers.shop 'an Amazon store').
 - 23 Dec: whole-home visibility - options compared in HOME_SETUP.md (client: partial; Pi as access point: full, recommended; port mirroring: rare; ARP spoofing: rejected). `scripts/setup_access_point.sh` (NetworkManager shared-mode AP on wlan0 with Ethernet uplink; DRY_RUN; --remove). Dry-run only; needs the Pi.
+- 23 Dec: family page logins survive restarts (per-device secret in models/local/family_secret, mode 600); changing the PIN still logs every phone out.
