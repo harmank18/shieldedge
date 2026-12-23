@@ -41,6 +41,29 @@ utilisation and optimisation techniques.
 **Llama never decides the verdict.** It only explains. If the runner is missing, slow or produces bad
 output, the user still gets the verdict and a template explanation.
 
+## How it fits together (Phase 2)
+
+```mermaid
+flowchart LR
+  subgraph Home["Home Wi-Fi"]
+    P1["Family phones<br/>(paste / Share / QR photo)"]
+    D1["TV, cameras, laptops"]
+  end
+  subgraph Pi["Raspberry Pi 5: ShieldEdge (offline)"]
+    F["Family page<br/>PIN, EN / हिंदी / Hinglish"]
+    DET["Detectors<br/>SMS · URL · UPI QR · .apk"]
+    HH["Household scam list<br/>(confirmed scams, hashed)"]
+    LG["Live guardian<br/>flow meter → kNN + baseline"]
+    SC["Scan / DNS / beacon<br/>detectors"]
+    TXT["Vetted explanations + steps<br/>(1930, Sanchar Saathi)"]
+    LL["Llama 3.2 1B via ExecuTorch<br/>(English detail, validated)"]
+  end
+  P1 --> F --> DET --> TXT --> F
+  DET <--> HH
+  F -. "Explain in more detail" .-> LL
+  D1 -. "packets (tcpdump)" .-> LG --> SC --> F
+```
+
 ## How a family uses ShieldEdge (Phase 2)
 
 ShieldEdge runs on one small device at home (a Raspberry Pi 5 next to the router). The family uses it from

@@ -359,6 +359,9 @@ advice when translating.
 | Live guardian throughput (i5 laptop) | 361 packets/s | 13,619 packets/s |
 | Family page answer time (i5 laptop, median) | – | 2–11 ms per message, 8 ms per QR photo |
 | Llama explanations passing validation (laptop) | 18/19 | 20/21, 0 raw-input leaks |
+| Investment scams, fresh held-out set (12 scam / 10 genuine) | – | 12/12 red, 1/10 genuine yellow (no rule needed) |
+| Red SCAM verdicts with no visible reason | possible (e.g. "please call me back when free" at 0.99) | none: model-only alarms are yellow; official recall and false alarms unchanged |
+| A scammer's number, UPI ID or domain seen again after the family confirmed a scam | judged afresh | flagged at once (household list, salted hashes) |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
 Official UCI and real-smishing results are unchanged by all Phase 2 changes.
