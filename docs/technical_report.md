@@ -372,6 +372,8 @@ advice when translating.
 | WhatsApp-formatted forwards (bold, emoji, "Forwarded"): verdicts changed on the held-out sets | 9/147 (5 scams to safe) | 0/147 |
 | Genuine messages linking to real company sites (designed on validation, test once) | false alarms 2.2% UCI / 13.4% Indian | 2.1% / 13.1%, recall unchanged |
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
+| SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port written, not yet compiled |
+| Android offline rules (clear-cut cases) | – | 10/80 held-out scams, 0/67 genuine flagged |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
 Official UCI and real-smishing results are unchanged by all Phase 2 changes.
