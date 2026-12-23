@@ -23,6 +23,7 @@ import ipaddress
 import itertools
 import json
 import os
+import re
 import secrets
 import tempfile
 import threading
@@ -41,6 +42,14 @@ COOKIE = "se_family"
 MAX_FAILS_PER_MIN = 5          # per address
 MAX_FAILS_PER_MIN_TOTAL = 20   # whole household: several devices cannot multiply the guessing rate
 MAX_PIXELS = 40_000_000        # refuse images that would decode to more than this (decompression bombs)
+
+
+_BARE_CONTACT = re.compile(r"^\s*(?:(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}|[\w.\-]+@[a-z][a-z0-9]{1,15})\s*$", re.I)
+
+
+def _bare_contact(text: str) -> bool:
+    """Just a mobile number or a UPI ID, nothing else."""
+    return bool(_BARE_CONTACT.match(text))
 
 
 def looks_like_url(text: str) -> bool:
@@ -341,6 +350,14 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         from shieldedge.upi_qr import analyse_upi, is_upi
         if is_upi(text):
             return jsonify(answer(with_household(analyse_upi(text), text, "SCAM"), lang, "UPI_QR", text))
+        if _bare_contact(text):
+            # "Is this number a scam?" A number or UPI ID alone cannot be judged by the models.
+            hits = household.matches(text)
+            if hits:
+                det = {"input_type": "SMS", "input": text, "verdict": "SCAM", "confidence": 0.95, "signals": hits}
+                return jsonify(answer(det, lang, "SMS", text))
+            return jsonify({"verdict": "UNKNOWN", "kind": "CONTACT", "confidence": 0.0, "lang": lang, "info": [],
+                            "explanation": "", "steps": [], "caveat": ""})
         kind = "URL" if looks_like_url(text) else "SMS"
         det = url_det.predict(text) if kind == "URL" else sms_det.predict(text)
         det = with_household(det, text, "PHISHING" if kind == "URL" else "SCAM")

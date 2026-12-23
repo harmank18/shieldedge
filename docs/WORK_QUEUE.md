@@ -76,6 +76,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 39. [x] **Demo rehearsal without sudo:** `scripts/demo_phase2.sh` builds a recorded home capture (normal traffic, a port scan, a phishing DNS lookup), starts the family page fed from it, and prints the address, PIN and the messages to paste for each storyboard shot.
 
+40. [x] **Bare phone numbers and UPI IDs on the family page:** "is this number a scam?" - red if the household already confirmed it, otherwise an honest "a number alone cannot be judged" with the warning signs, instead of a meaningless model verdict.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -140,3 +142,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: WhatsApp formatting. Measured 9/147 held-out verdicts changing (5 scams -> SAFE, e.g. a Hindi SIM-block scam) when messages get *bold* markers, emoji and 'Forwarded' labels; clean_text now strips them (keeps _ inside handles/links and the rupee sign). Now 0/147 change; official AI-generated Indian FPR 13.7% -> 13.4%, recall unchanged.
 - 23 Dec: SMS false alarms. Validation analysis: most Indian look-alike false alarms were genuine messages linking to real company domains (wipro.com, tatapower.com, zoom.us, ajio.com) counted as 'not a known official website'. Now risky only if the URL model flags the link or the message has a money lure. Validation: Indian FPR 14.0% -> 12.1%, recall unchanged; UCI lost 1 of 77 spam (a 2011 UK holiday advert). Test (once): UCI FPR 2.2% -> 2.1%, AI-generated Indian 13.4% -> 13.1%, real smishing unchanged, recall unchanged everywhere.
 - 23 Dec: demo rehearsal without sudo: `scripts/make_demo_capture.py` (normal home traffic, a phishing DNS lookup, a hacked TV scanning the router) and `scripts/demo_phase2.sh` (family page fed from it, throwaway stores, prints what to paste). Verified in headless Chrome: both home alerts appear in Hindi.
+- 23 Dec: bare phone numbers / UPI IDs on the family page: red with the household reason if the family confirmed them before; otherwise a yellow 'a number alone cannot be judged' with the tell-tale signs (EN/HI/Hinglish) instead of a meaningless model verdict.

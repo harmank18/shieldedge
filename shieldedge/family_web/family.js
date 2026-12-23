@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        unknown: "A number or UPI ID alone cannot be judged",
+        unknown_note: "ShieldEdge has no report of it in this house. It is a scam if it asks for an OTP, UPI PIN, card details, money to 'receive' money, or a screen-sharing app such as AnyDesk. Paste the whole message for a proper check.",
         trust: "In this house ShieldEdge was right {r} of {n} times you told it.",
         fb_q: "Was this answer right?", fb_yes: "Yes, right", fb_no: "No, wrong",
         fb_save: "Also save an anonymised copy on this home device to help improve ShieldEdge (names, numbers and private link parts are removed; nothing leaves the house).",
@@ -21,6 +23,8 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        unknown: "सिर्फ़ नंबर या UPI ID से फ़ैसला नहीं हो सकता",
+        unknown_note: "इस घर में इसकी कोई शिकायत दर्ज नहीं है। अगर यह OTP, UPI PIN, कार्ड की जानकारी, पैसे पाने के लिए पैसे, या AnyDesk जैसा स्क्रीन-शेयरिंग ऐप माँगे, तो यह धोखाधड़ी है। सही जाँच के लिए पूरा संदेश चिपकाएँ।",
         trust: "इस घर में आपके बताए {n} में से {r} बार ShieldEdge सही था।",
         fb_q: "क्या यह जवाब सही था?", fb_yes: "हाँ, सही", fb_no: "नहीं, गलत",
         fb_save: "ShieldEdge को बेहतर बनाने के लिए इसकी गुमनाम कॉपी इसी घर के डिवाइस पर सहेजें (नाम, नंबर और लिंक के निजी हिस्से हटा दिए जाते हैं; कुछ भी घर से बाहर नहीं जाता)।",
@@ -40,6 +44,8 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        unknown: "Sirf number ya UPI ID se faisla nahi ho sakta",
+        unknown_note: "Is ghar mein iski koi shikayat darj nahi hai. Agar yeh OTP, UPI PIN, card details, paise paane ke liye paise, ya AnyDesk jaisa screen-sharing app maange, toh yeh scam hai. Sahi check ke liye poora message paste karein.",
         trust: "Is ghar mein aapke bataye {n} mein se {r} baar ShieldEdge sahi tha.",
         fb_q: "Kya yeh jawab sahi tha?", fb_yes: "Haan, sahi", fb_no: "Nahi, galat",
         fb_save: "ShieldEdge ko behtar banane ke liye iski anonymous copy isi ghar ke device par save karein (naam, number aur link ke private hisse hata diye jaate hain; kuch bhi ghar se bahar nahi jaata).",
@@ -142,11 +148,11 @@ $("fbSave").checked = localStorage.getItem("se-save") === "1";
 function show(d) {
   $("result").hidden = false;
   const v = $("verdict");
-  const level = d.verdict === "SAFE" ? "safe" : d.verdict === "SUSPICIOUS" ? "warn" : d.verdict === "ERROR" ? "warn" : "bad";
+  const level = d.verdict === "SAFE" ? "safe" : ["SUSPICIOUS", "ERROR", "UNKNOWN"].includes(d.verdict) ? "warn" : "bad";
   v.className = "verdict " + level;
-  v.textContent = d.verdict === "ERROR" ? t("error") : t(level);
+  v.textContent = d.verdict === "ERROR" ? t("error") : d.verdict === "UNKNOWN" ? t("unknown") : t(level);
   const info = (d.info || []).join(" ");
-  $("explain").textContent = d.kind === "UPI_QR"
+  $("explain").textContent = d.verdict === "UNKNOWN" ? t("unknown_note") : d.kind === "UPI_QR"
     ? [d.verdict === "SAFE" ? info : (d.explanation || info), t("qr_pay_note")].join(" ")
     : d.verdict === "SAFE" ? t("safe_note") : (d.explanation || "");
   const steps = $("steps");

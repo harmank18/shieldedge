@@ -62,3 +62,19 @@ def test_wrong_safe_answer_also_teaches(tmp_path):
     r = c.post("/api/feedback", json={"verdict": "SAFE", "right": True, "text": "call 9000011111"}).get_json()
     assert r["learned"] == 0   # a correct SAFE answer teaches nothing
     assert json.load(open(tmp_path / "h.json"))["hashes"]
+
+
+def test_bare_number_or_upi_id(tmp_path):
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")), pin="482193",
+                            feedback_path=str(tmp_path / "fb.json"), collect_dir=str(tmp_path / "raw"),
+                            household_path=str(tmp_path / "h.json"))
+    c = app.test_client()
+    for text in ("9823012938", "+91 98230 12938", "fraud.payee@ybl"):
+        assert c.post("/api/check", json={"text": text}).get_json()["verdict"] == "UNKNOWN"
+    c.post("/api/feedback", json={"verdict": "SCAM", "right": True,
+                                  "text": "Electricity cut tonight, call 9823012938, pay fraud.payee@ybl"})
+    for text in ("098230-12938", "fraud.payee@ybl"):
+        d = c.post("/api/check", json={"text": text, "lang": "hi"}).get_json()
+        assert d["verdict"] == "SCAM" and "इस घर ने पहले धोखाधड़ी बताया था" in d["explanation"]
+    assert c.post("/api/check", json={"text": "Call me on 9823012938 tonight"}).get_json()["verdict"] == "SCAM"
