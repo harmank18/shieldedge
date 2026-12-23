@@ -130,3 +130,23 @@ def test_api_health_and_bad_input(tmp_path, monkeypatch):
     assert c.post("/analyze/url", json={}).status_code == 400
     r = c.post("/analyze/sms", json={"message": "Your SBI KYC expired, update at http://sbi-kyc.top now"})
     assert r.status_code == 200 and r.get_json()["verdict"] in {"SCAM", "SUSPICIOUS"}
+
+
+def test_sms_text_cleanup_and_lookalikes():
+    from shieldedge.sms_detector import clean_text, unlookalike
+    assert clean_text("blo\u200bcked acc\u200bount\ufeff") == "blocked account"
+    assert clean_text("आपका खा\u200dता") == "आपका खा\u200dता"  # joiner kept inside Devanagari
+    assert unlookalike("Y0ur acc0unt is bl0ck3d, upd@te n0w") == "Your account is blocked, update now"
+    keep = "Rs 4,999 to 9182736450@ybl or name@okaxis mail a@b.com A/c XX4521 5G COVID19 http://sbi-l0gin.xyz"
+    assert unlookalike(keep) == keep
+
+
+def test_sms_disguised_scams_still_caught():
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib")
+    plain = "Dear Axis Bank user, your debit card is temporarily blocked. Unblock now by verifying details: http://axis-card-unblock.top"
+    zw = " ".join(w[:len(w) // 2] + "\u200b" + w[len(w) // 2:] if len(w) > 3 and "://" not in w else w for w in plain.split(" "))
+    glyph = plain.replace("blocked", "bl0ck3d").replace("debit", "d3bit").replace("verifying", "v3rify1ng")
+    for text in (plain, zw, glyph):
+        assert det.predict(text)["verdict"] != "SAFE"
+    assert det.predict("Rs.2,500.00 debited from A/c XX4521 to VPA zomato@icici. Not you? Call 18002586161 -HDFC Bank")["verdict"] == "SAFE"

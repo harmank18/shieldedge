@@ -19,7 +19,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 5. [x] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
 6. [x] **Flow meter benchmark:** packets/s and flows/s on the laptop, with a script ready to rerun on the Pi.
 7. [x] **Experiment:** SMS model robustness to Hinglish and spelling variants of known scams (`harman-experiments`).
-8. [ ] **SMS text normalisation** (from experiment 7): strip zero-width/invisible characters + NFKC, and map look-alike digits inside letter words (bl0cked → blocked) before detection; no retraining. Re-run `experiments/sms_robustness/probe.py` (harman-experiments) to measure.
+8. [x] **SMS text normalisation** (from experiment 7): strip zero-width/invisible characters + NFKC, and map look-alike digits inside letter words (bl0cked → blocked) before detection; no retraining. Re-run `experiments/sms_robustness/probe.py` (harman-experiments) to measure.
 9. [ ] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
 
 ## Needs Harman (cannot be done without you)
@@ -41,3 +41,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: network-path benchmark `scripts/benchmark_flow.py`. It found live mode capped at 361 packets/s (per-flow model calls); batching per tick + no iterrows -> 12,363 packets/s on the laptop (34x).
 - 23 Dec: SMS robustness experiment (harman-experiments `9375f60`): weak on zero-width characters (67%), look-alikes (87%), Devanagari Hindi (67%); fix queued as item 8.
 - 23 Dec: commit messages and file names cleaned of tool attribution on all branches (history rewritten, force-pushed).
+- 23 Dec: SMS text cleanup (NFKC, invisible characters removed, look-alike digits mapped back inside letter words). Robustness probe: zero-width 67% -> 100%, look-alikes 87% -> 100%, still 0% false alarms; official evaluation unchanged for the deployed model.

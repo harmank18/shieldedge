@@ -17,6 +17,7 @@ SMS scam / smishing detector for ShieldEdge.
 
 import os
 import re
+import unicodedata
 
 import joblib
 
@@ -79,6 +80,39 @@ _M_URL = re.compile(r"(https?://\S+|www\.\S+|\b[a-z0-9\-]+(\.[a-z0-9\-]+)*\.(com
                     r"biz|online|site|shop|click|link)(/\S*)?)", re.I)
 _M_PHONE = re.compile(r"\+?\d[\d\s\-]{8,}\d")
 _M_NUM = re.compile(r"\b\d{5,}\b")
+
+
+_INVISIBLE = re.compile(r"[\u00ad\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_JOINER = re.compile(r"(?<![\u0900-\u097F])[\u200c\u200d]|[\u200c\u200d](?![\u0900-\u097F])")
+_LOOKALIKE = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+_SKIP_TOKEN = re.compile(r"://|www\.|@[\w\-]+\.[a-z]|\.[a-z]{2,}\b|^[Xx*]+\d+$", re.I)  # links, e-mails, XX4521
+
+
+def clean_text(text: str) -> str:
+    """Unicode NFKC and removal of invisible characters scammers insert to split words.
+
+    Zero-width joiners are kept next to Devanagari, where they shape conjuncts."""
+    text = unicodedata.normalize("NFKC", str(text))
+    return _JOINER.sub("", _INVISIBLE.sub("", text))
+
+
+def unlookalike(text: str) -> str:
+    """Map digits/symbols used as letters back inside letter words (bl0cked -> blocked).
+
+    Only tokens that are mostly letters are touched; numbers, amounts, masked accounts (XX4521),
+    links, e-mails and UPI IDs are left as they are."""
+    def fix(tok):
+        if _SKIP_TOKEN.search(tok) or UPI_PATTERN.search(tok):
+            return tok
+        core = tok.strip(".,!?;:()\"'")
+        if not re.fullmatch(r"[A-Za-z0-9@$]+", core or "-"):
+            return tok
+        letters = sum(c.isalpha() for c in core)
+        odd = sum(c in "013457@$" for c in core)
+        if letters < 2 or odd == 0 or odd >= letters or any(c.isdigit() and c not in "013457" for c in core):
+            return tok
+        return tok.replace(core, core.translate(_LOOKALIKE))
+    return " ".join(fix(t) for t in text.split(" "))
 
 
 def mask_for_model(text: str) -> str:
@@ -148,7 +182,9 @@ class SMSDetector:
                 self.pipeline = obj
 
     def analyse(self, text: str) -> dict:
-        lower = text.lower()
+        text = clean_text(text)
+        view = unlookalike(text)  # keyword view: look-alike digits mapped back to letters
+        lower = view.lower()
         links = analyse_links(text)
         phones = [p for p in PHONE_PATTERN.findall(text)]
         a = {
@@ -160,9 +196,9 @@ class SMSDetector:
             "risky_links": [(h, r) for h, r in links if r],
             "upi": bool(UPI_PATTERN.search(text)),
             "phones": phones,
-            "request": bool(REQUEST_PATTERNS.search(text)),
-            "payment_ask": bool(PAYMENT_ASK.search(text)),
-            "transactional": any(p.search(text) for p in TRANSACTIONAL_PATTERNS),
+            "request": bool(REQUEST_PATTERNS.search(view)),
+            "payment_ask": bool(PAYMENT_ASK.search(view)),
+            "transactional": any(p.search(view) for p in TRANSACTIONAL_PATTERNS),
             "devanagari": has_devanagari(text),
         }
         return a
@@ -195,7 +231,7 @@ class SMSDetector:
         signals = self.signals_from(a)
 
         if self.pipeline is not None:
-            p = float(self.pipeline.predict_proba([preprocess_text(text, self.mask_links)])[0][1])
+            p = float(self.pipeline.predict_proba([preprocess_text(unlookalike(clean_text(text)), self.mask_links)])[0][1])
         else:
             p = min(0.95, 0.05 + 0.2 * len(signals))
 
