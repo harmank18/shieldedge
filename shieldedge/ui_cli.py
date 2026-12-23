@@ -132,6 +132,7 @@ def main():
     g.add_argument("--url", help="analyse a URL for phishing")
     g.add_argument("--sms", help="analyse SMS text for scam/smishing")
     g.add_argument("--flows", metavar="CSV", help="analyse a pre-captured flow CSV (CICFlowMeter/CICIDS columns), one verdict per row")
+    g.add_argument("--pcap", metavar="FILE", help="build flows from a packet capture (.pcap/.pcapng) and analyse each one")
     g.add_argument("--flow", nargs=3, metavar=("DST_PORT", "BYTE_RATE", "PKT_RATE"),
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
@@ -206,8 +207,11 @@ def main():
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
         run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm)
-    elif args.flows:
-        results = net_det.predict_csv(args.flows)
+    elif args.flows or args.pcap:
+        results = net_det.predict_pcap(args.pcap) if args.pcap else net_det.predict_csv(args.flows)
+        if not results:
+            print("No TCP/UDP flows found.")
+            return
         flagged = [r for r in results if r["verdict"] != "SAFE"]
         has_truth = any("label" in r for r in results)
         print(f"\n{'Row':>5}  {'Verdict':<12} {'Conf':>6}  {'Dataset label' if has_truth else '':<20}Flow")

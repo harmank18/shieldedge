@@ -224,3 +224,17 @@ class NetworkDetector:
         if len(missing) > len(FLOW_FEATURE_NAMES) // 2:
             raise ValueError(f"{path}: not a CICFlowMeter-style flow CSV (missing {', '.join(missing)})")
         return self.predict_frame(feats, os.path.basename(path))
+
+    def predict_pcap(self, path: str) -> list:
+        """Build CICFlowMeter-style flows from a packet capture and score each one."""
+        try:
+            from flow_meter import pcap_to_flows
+        except ImportError:  # imported as part of the package
+            from shieldedge.flow_meter import pcap_to_flows
+        flows = pcap_to_flows(path)
+        if flows.empty:
+            return []
+        results = self.predict_frame(cic_to_features(flows), os.path.basename(path))
+        for r, (_, row) in zip(results, flows.iterrows()):
+            r["endpoints"] = f"{row['Src IP']}:{row['Src Port']} -> {row['Dst IP']}:{row['Dst Port']}"
+        return results

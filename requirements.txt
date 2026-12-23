@@ -21,3 +21,4 @@ pytest>=8.0
 # The Llama step uses the native ExecuTorch runner (executorch/llama_main),
 # so no Python ExecuTorch/PyTorch is needed at run time. Exporting the model
 # needs ExecuTorch 1.6 + torch, see executorch/export_llama.sh.
+dpkt>=1.9.8          # pcap -> flow features (shieldedge/flow_meter.py)
