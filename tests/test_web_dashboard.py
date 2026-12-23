@@ -117,3 +117,24 @@ def test_live_feed_bad_source_keeps_running(tmp_path, capsys):
     bad.write_bytes(b"hello")
     dash.live_loop(str(bad))
     assert "live capture stopped" in capsys.readouterr().out
+
+
+def test_home_view_from_live_capture(tmp_path):
+    from test_live import _capture
+    orig = wd.AlertLogger
+    wd.AlertLogger = lambda: AlertLogger(str(tmp_path / "alerts.db"))
+    try:
+        dash = wd.Dashboard(replay=False)
+    finally:
+        wd.AlertLogger = orig
+    client = wd.create_app(dash).test_client()
+    assert client.get("/api/home").get_json()["live"] is False
+    cap = tmp_path / "cap.pcap"
+    _capture(cap)
+    dash.live_loop(str(cap), safe_per_s=1000, baseline=False)
+    h = client.get("/api/home").get_json()
+    assert h["live"] is True and h["flows"] == 66 and h["n_devices"] >= 2
+    scanner = next(d for d in h["devices"] if d["ip"] == "10.0.0.66")
+    assert scanner["alerts"] == 1 and h["devices"][0]["ip"] == "10.0.0.66"    # devices with alerts first
+    assert h["alerts"][0]["kind"] == "port_scan"
+    assert 'id="homeCard"' in client.get("/").get_data(as_text=True)

@@ -120,6 +120,10 @@ def public(ev: dict) -> dict:
                                "signals", "label", "dataset", "phase", "threat", "advisory", "alert_id", "steps", "caveat")}
 
 
+def _new_home() -> dict:
+    return {"live": False, "devices": {}, "alerts": deque(maxlen=50), "flows": 0}
+
+
 class Dashboard:
     def __init__(self, replay: bool = True):
         self.url = URLDetector(os.path.join(MODELS, "url_model.joblib"))
@@ -131,6 +135,7 @@ class Dashboard:
         self.hub = Hub()
         self.hub.replay_on = replay
         self.llm_lock = threading.Lock()
+        self.home = _new_home()  # live home view
         self.llm_busy_id = None
         psutil.cpu_percent(percpu=True)  # prime the CPU counters
 
@@ -214,6 +219,7 @@ class Dashboard:
                 print(f"[dashboard] live capture uses the network baseline from {info['created']}")
 
         def on_flow(det):
+            self._home_flow(det)
             if det["verdict"] == "SAFE":
                 sec = int(time.time())
                 if budget["sec"] != sec:
@@ -224,8 +230,12 @@ class Dashboard:
             self._publish_live(det, f"{det.get('endpoints', '')}  {det['flow_summary']}".strip())
 
         def on_alert(det):
+            self._home_alert(det)
             self._publish_live(det, det["flow_summary"])
 
+        if not hasattr(self, "home"):
+            self.home = _new_home()
+        self.home["live"] = True
         try:
             stream, proc = open_source(source)
         except SystemExit as exc:
@@ -240,6 +250,40 @@ class Dashboard:
         finally:
             if proc is not None and proc.poll() is None:
                 proc.terminate()
+
+    # ------------------------------------------------------------------ home view
+    def _device(self, ip: str):
+        try:
+            if not ipaddress.ip_address(ip).is_private:
+                return None
+        except ValueError:
+            return None
+        return self.home["devices"].setdefault(ip, {"ip": ip, "flows": 0, "flagged": 0, "alerts": 0, "last": 0.0})
+
+    def _home_flow(self, det: dict):
+        self.home["flows"] += 1
+        src = det.get("endpoints", "").split(" -> ")[0].rsplit(":", 1)[0]
+        dev = self._device(src)
+        if dev is not None:
+            dev["flows"] += 1
+            dev["flagged"] += det["verdict"] != "SAFE"
+            dev["last"] = time.time()
+
+    def _home_alert(self, det: dict):
+        dev = self._device(str(det.get("src", "")))
+        if dev is not None:
+            dev["alerts"] += 1
+            dev["last"] = time.time()
+        self.home["alerts"].appendleft({"time": time.strftime("%H:%M:%S"), "kind": det.get("kind", "alert"),
+                                        "src": det.get("src", ""), "summary": det.get("flow_summary", ""),
+                                        "signal": (det.get("signals") or [""])[0]})
+
+    def home_summary(self) -> dict:
+        devices = sorted(self.home["devices"].values(), key=lambda d: (-d["alerts"], -d["last"]))
+        alerts = list(self.home["alerts"])
+        return {"live": self.home["live"], "flows": self.home["flows"], "devices": devices[:30],
+                "n_devices": len(devices), "alerts": alerts[:15],
+                "n_alerts": len(alerts), "n_blocked": sum(a["kind"] == "blocked" for a in alerts)}
 
     def _publish_live(self, det: dict, display: str):
         ev = self.make_event(det, "live", display)
@@ -440,6 +484,10 @@ def create_app(dash: Dashboard) -> Flask:
                 "uptime_s": round(time.time() - hub.started), "llm_busy_id": dash.llm_busy_id,
             })
 
+    @app.route("/api/home")
+    def home():
+        return jsonify(dash.home_summary())
+
     @app.route("/api/replay", methods=["POST"])
     def replay():
         hub.replay_on = bool((request.get_json(silent=True) or {}).get("on", not hub.replay_on))
@@ -482,7 +530,7 @@ def create_app(dash: Dashboard) -> Flask:
 
 
 def run(host: str = "127.0.0.1", port: int = 8080, replay: bool = True, live: str = None, baseline: bool = True):
-    dash = Dashboard(replay=replay)
+    dash = Dashboard(replay=replay and not live)  # with live capture, lead with the home; replay stays one click away
     threading.Thread(target=dash.replay_loop, daemon=True).start()
     if live:
         print(f"[dashboard] live capture from {live}")

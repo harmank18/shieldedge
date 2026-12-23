@@ -401,3 +401,36 @@ setInterval(loadStats, 1000);
 setInterval(loadDevice, 2000);
 setInterval(loadAlerts, 8000);
 window.addEventListener("resize", loadStats);
+
+// ------------------------------------------------------------------ live home view
+const KIND_NAMES = { port_scan: "scan", host_sweep: "sweep", dns: "phishing site", blocked: "blocked", beacon: "beacon", flow: "connection" };
+async function pollHome() {
+  let d;
+  try { d = await fetch("/api/home").then((r) => r.json()); } catch (e) { return; }
+  $("homeBody").hidden = !d.live;
+  $("homeState").textContent = d.live ? "live on this network · updates every 3 s" : "live capture is off: start with --live wlan0 to watch your home network";
+  if (!d.live) return;
+  $("hDevices").textContent = d.n_devices;
+  $("hFlows").textContent = d.flows.toLocaleString();
+  $("hAlerts").textContent = d.n_alerts;
+  $("hBlocked").textContent = d.n_blocked;
+  const body = $("hDevTable");
+  body.replaceChildren();
+  d.devices.forEach((v) => {
+    const tr = document.createElement("tr");
+    if (v.alerts) tr.className = "alerted";
+    const ago = v.last ? Math.max(0, Math.round(Date.now() / 1000 - v.last)) + " s ago" : "–";
+    [v.ip, v.flows, v.flagged, v.alerts, ago].forEach((x) => { const td = document.createElement("td"); td.textContent = x; tr.append(td); });
+    body.append(tr);
+  });
+  const list = $("hAlertList");
+  list.replaceChildren();
+  if (!d.alerts.length) list.append(el("li", "", "No alerts on the home network."));
+  d.alerts.forEach((a) => {
+    const li = document.createElement("li");
+    li.append(el("span", "k", KIND_NAMES[a.kind] || a.kind), document.createTextNode(`${a.time} · ${a.signal || a.summary}`));
+    list.append(li);
+  });
+}
+pollHome();
+setInterval(pollHome, 3000);
