@@ -88,6 +88,9 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 46. [x] **Full SMS model on the phone (away from home):** export + pure-Python reference done and proven equal to scikit-learn (max difference 1.3e-8 on 447 messages, 0.27 ms/message); Kotlin port written (MobileModel.kt) with a golden self-test button; not yet compiled.
 
+47. [ ] **Family page as a "home safety screen" (Harman approved, 24 Dec):** lead with status ("आपका घर सुरक्षित है", this week's blocked links and warned SMS, per named device such as "Papa's phone"); a "what ShieldEdge stopped" timeline from the shield, app and home alerts; a big "I clicked a link / I paid money" emergency flow (1930, block card/UPI in the bank app, change passwords, cybercrime.gov.in with pre-filled details); "check a message" moves to a second tab; bigger icons, fewer words, Hindi and read-aloud by default for elderly users. Screenshot at phone size.
+48. [ ] **Build and test the Android app (Harman approved installing the Android SDK, 24 Dec):** command-line SDK + build tools in the home folder, export the phone model, build the APK, run the golden self-test logic (JVM unit test of MobileModel against selftest.json).
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -164,3 +167,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 24 Dec: phone-side SMS model: `models/export_sms_mobile.py` (meta.json, vocab.json, coef.f32; 123,143 features x 5 calibrated folds, ~6.5 MB, generated at build time and git-ignored) and `shieldedge/mobile_sms.py` (pure-Python scorer, no scikit-learn). Matches the trained pipeline to 1.3e-8 on 447 messages; 0.27 ms per message.
 - 24 Dec: Kotlin port of the phone-side SMS model (`MobileModel.kt`: NFKC, invisible/emoji/WhatsApp cleanup, look-alike mapping, masking, word + char_wb TF-IDF, 5 calibrated folds; all regexes in Unicode mode to match Python). App uses it away from home (warn at >= scam threshold) next to the clear-cut rules. Exporter also writes 10 golden messages; the app's Self-test button compares them (tolerance 1e-4). Not compiled yet.
 - 24 Dec, 00:15: wrap-up. Report Table 4 and PHASE2_PLAN updated for the phone model and offline rules. Remaining work needs the Pi, a real home network, an Android SDK/phone or real SMS data (see Needs Harman). Hand-off to the overnight run.
+- 24 Dec: Harman: the family page itself still leads with copy-paste. Plan for the next session: items 47 (home safety screen) and 48 (Android SDK approved; build + test the app).
