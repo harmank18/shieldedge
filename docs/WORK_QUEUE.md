@@ -22,6 +22,12 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 8. [x] **SMS text normalisation** (from experiment 7): strip zero-width/invisible characters + NFKC, and map look-alike digits inside letter words (bl0cked → blocked) before detection; no retraining. Re-run `experiments/sms_robustness/probe.py` (harman-experiments) to measure.
 9. [x] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
 
+10. [ ] **Live feed in the web dashboard:** `--web --live SOURCE` streams live-guardian verdicts and scan alerts into the dashboard feed (the jury demo view), next to the dataset replay.
+11. [ ] **Self-review of harman-devs:** read the whole diff against main for bugs, edge cases and leftover rough edges; fix what is found.
+12. [ ] **Devanagari Hindi SMS rules:** Hindi pressure/reward/authority phrases for the rule layer, measured on a *new* held-out Hindi set written separately from the robustness probe (no tuning on the probe).
+13. [ ] **Demo script for Phase 2:** update `demo/demo_script.md` with the live scan demo, Hindi switch and disguised-SMS example.
+14. [ ] **Windowed network features (research):** check whether timestamped CIC-IDS-2017 CSVs are available offline-friendly; if so, prototype per-host rate/beaconing features on `harman-experiments`.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
