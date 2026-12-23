@@ -50,7 +50,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 23. [x] **Security review of the family server** (first ShieldEdge part reachable from the home network): auth on every route, input limits, rate-limit memory, cookie flags, CSP, error leaks, upload handling; fix and test what is found.
 24. [x] **Family check speed:** measure the time from paste/share to answer on the laptop (and a script to repeat it on the Pi).
-25. [ ] **Technical report: one consolidated Phase 2 section** with every measured number and limitation, for the submission pack.
+25. [x] **Technical report: one consolidated Phase 2 section** with every measured number and limitation, for the submission pack.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -99,3 +99,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: DNS watch (`shieldedge/dns_watch.py`, on in --live, --family --live and the dashboard live feed). Domain names alone were too noisy (7/64 everyday hostnames PHISHING), so alerts need PHISHING plus a cheap scam TLD, free hosting or brand+hyphens (`dns_alert_worthy`). Design lists: 0/64 benign, 16/16 scam; separate held-out lists: 1/62 benign (api.cred.club, then added CRED to the official list), 16/16 scam. Lists in data/curated/dns_names_test.csv. Official evaluation unchanged. Encrypted DNS (Private DNS / DoH) is invisible.
 - 23 Dec: family server security review. Fixed: non-ASCII PIN input crashed login (500); household-wide failure cap (20/min) on top of 5/min per address; failure records pruned; PIN rules (>= 4 digits, warning for trivial PINs); frame-ancestors/X-Frame-Options; secure cookie over HTTPS; image size checked before decoding (decompression bombs); JSON 413. Auth was already on every data route; output uses textContent only.
 - 23 Dec: family check speed (`scripts/benchmark_family.py`): laptop medians 1.8-11 ms per message (Hindi/Hinglish/English SMS, link, UPI text), 8.4 ms for a QR photo, p95 under 16 ms; server start 2.3 s. Pi run pending.
+- 23 Dec: technical report Phase 2 section rewritten: household tool, network guardian, detection changes, Table 4 (every before/after number with its test set) and remaining limits.

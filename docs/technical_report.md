@@ -318,35 +318,57 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - An evaluation of Llama 3.2 3B and QAT/SpinQuant INT4 checkpoints for explanation quality.
 - Text-to-speech output.
 
-**Phase 2 progress (December 2026, laptop; Pi 5 runs pending)**
-- *Live capture.* `flow_meter.py` builds bidirectional flows from packets with CICFlowMeter conventions (forward =
-  initiator, payload bytes, microsecond timings, FIN/RST and 120 s / 60 s timeouts), reading pcap and pcapng
-  without root. `live.py` streams `tcpdump -U -w -` through it and scores finished flows in one batch per second
-  of capture time. Scoring flows one at a time capped throughput at 361 packets/s; batching raised it to
-  13,619 packets/s end to end on the i5-1235U (flow meter alone: 77k packets/s). Unlike CICFlowMeter, a TCP flow is closed only after both FINs (plus a 1 s grace for the last ACK); closing at the first FIN left the peer's FIN/ACK as separate 2-3 packet flows, and every one of those fragments was flagged as anomalous in testing.
-- *Scan detection across flows.* The kNN model judges single flows and can miss a scan whose flows look normal.
-  `scan_detector.py` keeps a 60 s window per source: 15+ distinct ports on one target is a port scan; failed
-  attempts on one port to 15+ targets is a sweep. Only flows whose start was observed (SYN) and non-ephemeral UDP
-  count, and sweeps count only failed attempts, which keeps normal browsing silent.
-- *Hindi and Hinglish.* Llama 3.2 1B (INT4) was asked to explain verdicts in Hindi and Hinglish and to translate its
-  own validated English explanations. Explanations were empty or repetitive, and two translations reversed the
-  advice (for example "call the private phone number"). Hindi and Hinglish therefore come from vetted
-  translation tables for every detector signal and the playbook (`i18n.py`); Llama stays English-only, where the
-  validator works.
-- *Disguised SMS.* A robustness probe on the team-authored test scams found zero-width characters (67% caught),
-  look-alike digits (87%) and Devanagari Hindi rewrites (67%) as weak spots. Unicode normalisation, removal of
-  invisible characters and look-alike mapping for the model's view raised the first two to 100% with no false
-  alarms and no change on the held-out evaluation. Hindi needs real data.
-- *Built for a family, not a benchmark.* `family.py` serves a phone page on the home Wi-Fi (PIN, three languages,
-  Android share target over HTTPS, call-1930 button). With `--live` it also shows home Wi-Fi alerts (scans,
-  remote-control ports) on every family phone, de-duplicated so one scan gives one card. The README's "How a
-  family uses ShieldEdge" table walks through the situations it is designed for. Field testing on real home
-  networks and with real users is the January work.
-- *Devanagari Hindi SMS.* Hindi pressure, reward, authority, request and payment phrases plus Hindi
-  transactional patterns. On a held-out Hindi set written before the rules (20 scams, 15 genuine) the share of
-  scams flagged rose from 60% to 95% with no false alarms.
-- *Real Indian SMS.* A consent-based collection kit (consent form in English and Hindi, anonymiser that keeps scam
-  signals, contributor-level train/test split, evaluation script) feeds the training script when data exists.
+**Phase 2 progress (December 2026; laptop measurements, Raspberry Pi 5 runs from January)**
+
+*1. From a benchmark to a household tool.* Phase 1 classified inputs typed into a terminal. Phase 2 puts
+ShieldEdge in the home: the Pi serves a phone page on the home Wi-Fi (`family.py`) where any family member
+pastes or shares an SMS, WhatsApp forward, link or QR photo and gets a red/yellow/green answer, plain reasons
+and vetted steps in English, Hindi or Hinglish, with a call-1930 button, read-aloud, large text and ready-made
+report details for cybercrime.gov.in or Sanchar Saathi. It is PIN-protected (per-address and household-wide
+retry limits), stores only hashes and starts at boot (`scripts/install_home_service.sh`). With `--live` the same
+page shows home Wi-Fi alerts: devices scanning the network, remote-control ports, phishing domains looked up at
+home (DNS watch) and, experimentally, new "calling home" beacons. One scan yields one card.
+
+*2. Network guardian.* `flow_meter.py` builds bidirectional flows from packets (pcap/pcapng or a live tcpdump
+stream, no root needed for files). Unlike CICFlowMeter it closes a TCP flow only after both FINs plus a 1 s
+grace, because closing at the first FIN left the peer's FIN/ACK as separate fragments that were all flagged.
+`live.py` scores finished flows once per second in a batch; per-flow scoring had capped it at 361 packets/s.
+`scan_detector.py` finds port scans and sweeps across flows (60 s window, SYN-observed flows only, failed
+attempts only for sweeps; unanswered SYNs close after 5 s so stealth scans are seen quickly). `baseline.py`
+adds the home's own normal flows to the kNN reference set with thresholds unchanged, and never learns traffic
+from a device that scanned during the capture.
+
+*3. SMS, link and QR detection.* Unicode normalisation and look-alike mapping (`bl0ck3d`, zero-width
+characters); Devanagari Hindi rules; `.apk` and screen-sharing-app rules; digital-arrest, secrecy and
+safety-advisory rules; whole-word matching for short keywords (it had matched "lic" inside "police"); UPI QR
+analysis (a UPI QR always pays, so "scan to receive" is a scam). Hindi and Hinglish texts come from vetted
+translation tables, not from Llama: in a probe, Llama 3.2 1B wrote empty Hindi and twice reversed the safety
+advice when translating.
+
+**Table 4 – Phase 2 results (each test set written before the change it measures, unless noted).**
+
+| What | Before | After |
+|---|---|---|
+| Hindi (Devanagari) scams flagged, held-out set (20 scam / 15 genuine) | 60% (0 false alarms) | 95% (0 false alarms) |
+| Disguised scams flagged: zero-width / look-alike characters | 67% / 87% | 100% / 100% |
+| 2024-25 scam types (18 scam / 12 genuine)* | 17/18, 1 false alarm (police advisory) | 18/18, 0 false alarms |
+| Fake-app (.apk) and screen-sharing scams (7) | 5/7, no "if installed" step | 7/7 with an "if installed" step |
+| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.934 / 13.7% |
+| Phishing domains looked up at home (DNS watch): held-out lists | – | 16/16 caught, 1/62 everyday hostnames flagged (fixed by allowlisting cred.club) |
+| QUIC video sessions flagged as anomalies (held-out synthetic) | 100% without baseline | 0% with a learned baseline; scan probes unchanged |
+| Live guardian throughput (i5 laptop) | 361 packets/s | 13,619 packets/s |
+| Family page answer time (i5 laptop, median) | – | 2–11 ms per message, 8 ms per QR photo |
+| Llama explanations passing validation (laptop) | 18/19 | 20/21, 0 raw-input leaks |
+
+\* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
+Official UCI and real-smishing results are unchanged by all Phase 2 changes.
+
+*4. Limits that remain.* Everything above is measured on the laptop with team-written messages, synthetic or
+recorded traffic; real home networks, real users and the Pi are the January work. Indian SMS evidence is still
+mostly team-written or AI-generated until the consent-based collection (`data/collection/`) yields real messages.
+A Pi on the Wi-Fi sees scans that reach it but not other devices' internet traffic unless it is the access point
+(`scripts/setup_access_point.sh`). Encrypted DNS is invisible to the DNS watch. Beacon alerts are experimental and
+need 1–2 hour real baselines.
 
 ## 8. References
 
