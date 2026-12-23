@@ -109,6 +109,6 @@ def scan_alerts(flows, **kwargs) -> list:
     if flows is None or len(flows) == 0:
         return []
     alerts = []
-    for _, row in flows.sort_values("Timestamp").iterrows():
+    for row in flows.sort_values("Timestamp").to_dict("records"):
         alerts += det.add_flow(row)
     return alerts

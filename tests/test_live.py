@@ -72,3 +72,15 @@ def test_interface_failure_hint(monkeypatch):
     assert stream.read() == b""
     hint = live.capture_error_hint(proc)
     assert "permission" in hint and "setcap" in hint
+
+
+def test_benchmark_capture_smoke():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("benchmark_flow", os.path.join(BASE, "scripts", "benchmark_flow.py"))
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    data = bench.synthetic_capture(50)
+    alerts = []
+    stats = LiveGuardian(NetworkDetector(os.path.join(BASE, "models", "network_model.joblib")),
+                         on_alert=alerts.append).run(io.BytesIO(data))
+    assert stats["flows"] > 1000 and [a["kind"] for a in alerts] == ["port_scan"]

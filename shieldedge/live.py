@@ -3,7 +3,8 @@ Live network guardian: packets in, verdicts out, as flows finish.
 
 Reads a pcap byte stream (what `tcpdump -U -w -` writes) and runs it through the flow meter,
 the kNN flow model and the per-host scan detector. Flows are closed on packet time (FIN/RST,
-or idle/flow timeouts checked every `tick` seconds of capture time), so a recorded capture
+or idle/flow timeouts) and scored in one batch every `tick` seconds of capture time (at most
+~1 s of extra delay), so a recorded capture
 streamed through stdin behaves exactly like a live interface - which is how this is tested.
 
 Sources (shieldedge.py --live SOURCE):
@@ -42,7 +43,7 @@ class LiveGuardian:
             self.stats["flows"] += 1
             self.stats["flagged"] += r["verdict"] != "SAFE"
             self.on_flow(r)
-        for _, row in frame.iterrows():
+        for row in frame.to_dict("records"):
             for a in self.scan.add_flow(row):
                 self.stats["scan_alerts"] += 1
                 self.on_alert(a)
@@ -62,9 +63,11 @@ class LiveGuardian:
                 if last_tick is None:
                     last_tick = ts
                 if ts - last_tick >= self.tick:
+                    # Score finished flows once per tick, in one batch: per-flow calls into the
+                    # model cost ~20 ms each and capped live mode at a few hundred packets/s.
                     self.meter.expire(ts)
+                    self._process(self.meter.pop_finished())
                     last_tick = ts
-                self._process(self.meter.pop_finished())
         except KeyboardInterrupt:
             pass
         except (dpkt.NeedData, ValueError):  # stream cut mid-packet (capture stopped)
