@@ -320,8 +320,8 @@ tests/                        pytest suite
   scams imitate chat. Real Indian scam and genuine SMS collected with consent would be the most valuable addition.
 - **What the home Pi can see:** as an ordinary device on the Wi-Fi it sees its own traffic and broadcasts, so
   it catches devices that scan the home network (the Pi is one of the targets) but not other devices' traffic
-  to the internet (for example a camera beaconing out). Seeing all of it needs the Pi as the access point or
-  router, or a router with port mirroring ([docs/HOME_SETUP.md](docs/HOME_SETUP.md)).
+  to the internet (for example a camera beaconing out). `scripts/setup_access_point.sh` makes the Pi the home
+  Wi-Fi access point so it sees every device ([docs/HOME_SETUP.md](docs/HOME_SETUP.md)); not yet tried on the Pi.
 - **Network:** Phase 1 analysed pre-captured CICFlowMeter CSVs only. Phase 2 adds pcap and live capture and a
   per-device scan detector, tested so far on synthetic captures and the laptop, not yet on a real home network. The model
   is trained and tested on one testbed (CIC-IDS-2017); its 2.5% benign alarm rate and the botnet result (which uses

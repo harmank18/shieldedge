@@ -28,7 +28,25 @@ It prints the address of the family page and the household PIN. Check what it wo
 ## 4. On each family phone
 Join the home Wi-Fi, open the address, enter the PIN once, and choose **Add to Home screen**. For **Share → ShieldEdge** on Android, follow the HTTPS steps in [FAMILY_CHECK.md](FAMILY_CHECK.md).
 
+## Optional: let ShieldEdge see every device (Pi as the home Wi-Fi)
+As an ordinary device on the Wi-Fi, the Pi sees its own traffic and broadcasts. It catches a device that scans the home network, because the Pi is one of the targets, but not another device's traffic to the internet (for example a camera calling home, the `--beacons` case).
+
+| Option | Sees everything? | Effort | Verdict |
+|---|---|---|---|
+| Pi as an ordinary Wi-Fi client (default) | No: its own traffic, broadcasts and scans that reach it | none | fine for scan alerts and the phone page |
+| **Pi as the Wi-Fi access point** (cable to the router, its own Wi-Fi network) | **Yes**, for every device that joins it | 5 minutes, `scripts/setup_access_point.sh` | **recommended** when you want whole-home monitoring |
+| Router port mirroring | Yes | needs a router that supports it (rare at home) | use it if the router has it |
+| ARP spoofing / interception | Yes | — | **not used:** it is an attack technique and can break the network |
+
+```bash
+# Pi connected to the router by Ethernet
+sudo ./scripts/setup_access_point.sh                 # creates "ShieldEdge-Home" (prints the password once)
+# move phones, TV and cameras to ShieldEdge-Home, then learn the baseline on wlan0 and start the service:
+sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && venv/bin/python shieldedge.py --learn-baseline normal.pcap
+sudo IFACE=wlan0 ./scripts/install_home_service.sh
+```
+Trade-offs: the home now has a second network behind the router (double NAT is fine for browsing, video and UPI apps), and the Pi's built-in Wi-Fi (2.4 GHz in this setup) is slower than a good router when many devices stream at once. `sudo ./scripts/setup_access_point.sh --remove` undoes it.
+
 ## Good to know
-- The Pi needs to see the traffic. Plugged into the router by cable or on the Wi-Fi, it sees its own traffic and broadcast traffic, which includes most scans across the home network. Seeing *all* traffic between other devices and the internet needs the Pi to be the router or access point, or a router with port mirroring. That is a planned upgrade; for the demo, the Pi itself or a laptop next to it is the scanned or scanning device.
 - Nothing is sent outside the house. Logs keep only hashes: `venv/bin/python shieldedge.py --alerts`.
 - Service logs: `journalctl -u shieldedge-family -f`. Restart: `sudo systemctl restart shieldedge-family`.

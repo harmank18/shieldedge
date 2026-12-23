@@ -162,3 +162,15 @@ def test_home_service_dry_run():
     assert "--family --live wlan0 --port 8090 --beacons" in unit
     assert "EnvironmentFile=/etc/shieldedge/family.env" in unit and "AmbientCapabilities=CAP_NET_RAW" in unit
     assert "SHIELDEDGE_PIN=" not in unit.split("[Unit]")[1]  # the PIN never goes into the unit file
+
+
+def test_access_point_dry_run():
+    import subprocess
+    out = subprocess.run(["bash", "scripts/setup_access_point.sh"], capture_output=True, text=True, timeout=30,
+                         env={**os.environ, "DRY_RUN": "1", "PASSWORD": "family-test-1"})
+    assert out.returncode == 0, out.stderr
+    assert "802-11-wireless.mode ap" in out.stdout and "ipv4.method shared" in out.stdout
+    assert "ShieldEdge-Home" in out.stdout and "Password:" not in out.stdout
+    short = subprocess.run(["bash", "scripts/setup_access_point.sh"], capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "DRY_RUN": "1", "PASSWORD": "short"})
+    assert short.returncode != 0
