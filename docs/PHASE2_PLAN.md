@@ -47,6 +47,19 @@ work before adding anything new.
   the detectors (for example sklearn → ONNX) and add a share-intent for links and SMS.
 - Text-to-speech output.
 
+## Progress (as of 23 Dec 2026, branch `harman-devs`)
+
+| Scope item | Status |
+|---|---|
+| Live network guardian | **Code done on the laptop:** pcap flow meter, `--pcap`, `--live`, per-device scan/sweep detector, 12k packets/s. **To do:** real-network test (needs sudo), the Pi run, and the dashboard live feed. Windowed features and a retrain on timestamped CIC-IDS CSVs are still open. |
+| Real Indian SMS | **Kit ready** (`data/collection/`). **To do:** collect from 6+ contributors, then retrain and evaluate. |
+| Submission pack | README and technical report updated for the new features; re-measure everything on the Pi in January. |
+| Hindi/Hinglish | **Done**, via vetted translations; Llama 1B was tested and rejected for Hindi (see `harman-experiments`). The wording needs a native-speaker check. |
+| Disguised SMS (new, from testing) | **Done:** invisible and look-alike characters handled. |
+| Faster/better Llama, Pi re-benchmark, Android, TTS | Not started (need the Pi or the ExecuTorch source tree). |
+
+Details and the running log are in `docs/WORK_QUEUE.md`.
+
 ## Timeline
 
 | Dates | Focus |

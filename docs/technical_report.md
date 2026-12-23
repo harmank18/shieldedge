@@ -317,6 +317,28 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - An evaluation of Llama 3.2 3B and QAT/SpinQuant INT4 checkpoints for explanation quality.
 - Text-to-speech output.
 
+**Phase 2 progress (December 2026, laptop; Pi 5 runs pending)**
+- *Live capture.* `flow_meter.py` builds bidirectional flows from packets with CICFlowMeter conventions (forward =
+  initiator, payload bytes, microsecond timings, FIN/RST and 120 s / 60 s timeouts), reading pcap and pcapng
+  without root. `live.py` streams `tcpdump -U -w -` through it and scores finished flows in one batch per second
+  of capture time. Scoring flows one at a time capped throughput at 361 packets/s; batching raised it to
+  12,363 packets/s end to end on the i5-1235U (flow meter alone: 75k packets/s).
+- *Scan detection across flows.* The kNN model judges single flows and can miss a scan whose flows look normal.
+  `scan_detector.py` keeps a 60 s window per source: 15+ distinct ports on one target is a port scan; failed
+  attempts on one port to 15+ targets is a sweep. Only flows whose start was observed (SYN) and non-ephemeral UDP
+  count, and sweeps count only failed attempts, which keeps normal browsing silent.
+- *Hindi and Hinglish.* Llama 3.2 1B (INT4) was asked to explain verdicts in Hindi and Hinglish and to translate its
+  own validated English explanations. Explanations were empty or repetitive, and two translations reversed the
+  advice (for example "call the private phone number"). Hindi and Hinglish therefore come from vetted
+  translation tables for every detector signal and the playbook (`i18n.py`); Llama stays English-only, where the
+  validator works.
+- *Disguised SMS.* A robustness probe on the team-authored test scams found zero-width characters (67% caught),
+  look-alike digits (87%) and Devanagari Hindi rewrites (67%) as weak spots. Unicode normalisation, removal of
+  invisible characters and look-alike mapping for the model's view raised the first two to 100% with no false
+  alarms and no change on the held-out evaluation. Hindi needs real data.
+- *Real Indian SMS.* A consent-based collection kit (consent form in English and Hindi, anonymiser that keeps scam
+  signals, contributor-level train/test split, evaluation script) feeds the training script when data exists.
+
 ## 8. References
 
 1. Meta AI, *Llama 3.2 model card*, 2024. Llama 3.2 Community License.

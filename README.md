@@ -135,6 +135,19 @@ replaced by the template explanation (`results/prompt_eval_*.json`).
 
 ---
 
+## Phase 2 additions (in progress)
+
+Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network validation follow.
+
+| Feature | What it does | Measured |
+|---|---|---|
+| **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 12,363 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
+| **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
+| **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |
+| **Hindi and Hinglish advice** (`--lang`, dashboard switch) | Vetted translations of every detector signal and of the remediation playbook | Llama 3.2 1B was tested for Hindi/Hinglish and rejected: empty or repetitive text, and translations that reversed the safety advice |
+| **Disguised SMS** | Unicode NFKC, invisible characters removed, look-alike digits mapped back (`bl0ck3d`) | zero-width disguised scams caught 67% → 100%, look-alikes 87% → 100%, no false alarms; held-out scores unchanged |
+| **Real Indian SMS kit** (`data/collection/`) | Consent form (EN + HI), anonymiser, contributor-split prepare script, evaluation; collected data is git-ignored | ready for collection |
+
 ## Quick start
 
 ```bash
@@ -155,6 +168,9 @@ python shieldedge.py --sms "Rs.2,500.00 debited from A/c XX4521 to VPA zomato@ic
 python shieldedge.py --flows data/samples/demo_flows.csv                      # 20 real CIC-IDS-2017 flows
 python shieldedge.py --qr path/to/qr.png                                      # decode QR, analyse its URL
 python shieldedge.py --url "..." --fast                                       # skip Llama (template only)
+python shieldedge.py --sms "..." --lang hi                                    # explanation + steps in Hindi (or hinglish)
+python shieldedge.py --pcap capture.pcap                                      # flows + scan alerts from a packet capture
+sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # live guardian on your own network
 
 python shieldedge.py --alerts            # local audit log (hashes only)
 python shieldedge.py --mark-safe 12      # report alert #12 as a false positive
@@ -223,6 +239,11 @@ shieldedge/
   url_detector.py             URL normalisation, 22 features, allowlist/brand rules, stacked model
   sms_detector.py             SMS model + link / transactional / Hinglish rules
   network_detector.py         CICFlowMeter CSV mapping, kNN novelty model, flow rules
+  flow_meter.py               pcap/pcapng -> bidirectional flows with CICFlowMeter features (no root)
+  scan_detector.py            per-device port-scan / network-sweep detection across flows
+  live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
+  i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
+  anonymise.py                removes personal data from collected SMS, keeps scam signals
   decision_engine.py          sanitised evidence, advisory trigger, uncertainty caveat
   prompt_constructor.py       Llama 3 chat prompt (evidence fenced as data, pre-filled reply opening)
   llama_runner.py             ExecuTorch llama_main bridge, streaming, output validation, fallback
@@ -230,9 +251,10 @@ shieldedge/
   sanitize.py, storage.py     input sanitising; hash-only SQLite log (mark safe / clear)
   qr_scanner.py, dashboard.py, api_server.py, device.py, ui_cli.py
 models/                       train_*.py, evaluate_models.py, trained .joblib models (5 MB)
-data/                         download_datasets.py, build_network_dataset.py, curated/ (India sets), samples/
+data/                         download_datasets.py, build_network_dataset.py, curated/ (India sets), samples/,
+                              collection/ (consent form, template, prepare.py for team-collected SMS)
 executorch/                   export_llama.sh (+ llama_main, .pte - not in git)
-scripts/                      benchmark_llm.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
+scripts/                      benchmark_llm.py, benchmark_flow.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
                               benchmark_device.sh, offline_proof.sh
 results/                      generated metrics and benchmarks (labelled by device)
 docs/                         shieldedge_report.pdf (final report), technical_report.md (detailed notes),
@@ -262,7 +284,8 @@ tests/                        pytest suite
   from the same generator, so the 0.895 there is optimistic for real Indian SMS. Even so, 13.7% of those genuine
   look-alikes are flagged. More casual chats are flagged than before (2.2% on UCI), because modern "wrong number"
   scams imitate chat. Real Indian scam and genuine SMS collected with consent would be the most valuable addition.
-- **Network:** per-flow analysis of pre-captured CICFlowMeter CSVs only, with no live capture in Phase 1. The model
+- **Network:** Phase 1 analysed pre-captured CICFlowMeter CSVs only. Phase 2 adds pcap and live capture and a
+  per-device scan detector, tested so far on synthetic captures and the laptop, not yet on a real home network. The model
   is trained and tested on one testbed (CIC-IDS-2017); its 2.5% benign alarm rate and the botnet result (which uses
   the C2 port) need validation on other networks. This Hugging Face copy has no usable timestamps, so timing
   features (beaconing, per-second rates across flows) are not used.
