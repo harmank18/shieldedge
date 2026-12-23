@@ -230,7 +230,7 @@ class LlamaAdvisoryRunner:
     def generate_advisory(self, evidence: dict, prompt: str, stream=None, use_llm: bool = True, lang: str = "en") -> dict:
         if i18n.check_lang(lang) != "en":
             return self.localized_advisory(evidence, lang)
-        steps = remediation_steps(evidence.get("input_type"), evidence.get("verdict"))
+        steps = remediation_steps(evidence.get("input_type"), evidence.get("verdict"), evidence.get("signals"))
         caveat = evidence.get("caveat", "")
         result = {"source": "ShieldEdge template engine", "metrics": None, "validation": []}
         explanation = None
@@ -273,7 +273,7 @@ class LlamaAdvisoryRunner:
         """Hindi / Hinglish advisory from the vetted translation layer (never from Llama; see i18n.py)."""
         verdict = evidence.get("verdict")
         explanation = i18n.template_explanation(evidence, lang)
-        steps = i18n.remediation_steps(evidence.get("input_type"), verdict, lang)
+        steps = i18n.remediation_steps(evidence.get("input_type"), verdict, lang, evidence.get("signals"))
         note = i18n.caveat(verdict, lang)
         return {
             "source": f"ShieldEdge vetted {'Hindi' if lang == 'hi' else 'Hinglish'} template",

@@ -42,10 +42,21 @@ REMEDIATION = {
 SUSPICIOUS_STEP = "If unsure, verify through the organisation's official app or website that you open yourself - not through this message or link."
 
 
-def remediation_steps(input_type: str, verdict: str) -> list:
+APP_STEP = ("Do not install it. If you already did: switch off mobile data and Wi-Fi, uninstall the app from "
+            "Settings > Apps, then call your bank on the number printed on your card and call 1930.")
+APP_SIGNAL_PREFIXES = ("Asks you to install an app file", "Asks you to install a screen-sharing app")
+
+
+def needs_app_step(signals) -> bool:
+    return any(str(s).startswith(APP_SIGNAL_PREFIXES) for s in (signals or []))
+
+
+def remediation_steps(input_type: str, verdict: str, signals=()) -> list:
     steps = list(REMEDIATION.get(input_type, REMEDIATION["URL"]))
     if verdict == "SUSPICIOUS":
         steps.insert(0, SUSPICIOUS_STEP)
+    if needs_app_step(signals):
+        steps.insert(0, APP_STEP)
     return steps
 
 

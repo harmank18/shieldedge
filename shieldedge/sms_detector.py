@@ -22,7 +22,8 @@ import unicodedata
 import joblib
 
 from shieldedge.sanitize import mask_phone, safe_host
-from shieldedge.url_detector import SHORTENER_DOMAINS, extract_url_features, impersonated_brand, official_brand
+from shieldedge.url_detector import (APK_PATTERN, APK_SIGNAL, SHORTENER_DOMAINS, extract_url_features,
+                                     impersonated_brand, official_brand)
 
 URGENCY_KEYWORDS = [
     "suspended", "blocked", "block", "disconnected", "deactivated", "immediately", "24 hours", "24 hrs", "2 hours",
@@ -69,6 +70,11 @@ DEVANAGARI_TRANSACTIONAL = [
     re.compile(r"ओटीपी है.{0,60}साझा न करें|साझा न करें.{0,60}ओटीपी"),
     re.compile(r"रिचार्ज सफल|बुक हो गया है|भेज दिया गया है|कन्फ़र्म है|कन्फर्म है|स्वीकार हो गया है"),
 ]
+
+REMOTE_ACCESS_APPS = re.compile(r"\b(anydesk|any desk|teamviewer|team viewer|quicksupport|quick support|rustdesk|"
+                                r"airdroid|ammyy|supremo|alpemix)\b", re.I)
+INSTALL_WORDS = re.compile(r"\b(install|download|share (the )?(\d+ digit )?code|open (the )?app)\b|इंस्टॉल|डाउनलोड", re.I)
+REMOTE_SIGNAL = "Asks you to install a screen-sharing app ({app}); scammers use it to watch and control your phone"
 
 REQUEST_PATTERNS = re.compile(
     r"\b(click|visit|call|whatsapp|send|pay|share|reply|press \d|download|register|claim|redeem|update|verify|join)\b", re.I)
@@ -225,6 +231,9 @@ class SMSDetector:
             "payment_ask": bool(PAYMENT_ASK.search(view) or DEVANAGARI_PAYMENT_ASK.search(view)),
             "transactional": any(p.search(view) for p in TRANSACTIONAL_PATTERNS + DEVANAGARI_TRANSACTIONAL),
             "devanagari": has_devanagari(text),
+            "apk": bool(APK_PATTERN.search(text)),
+            "remote_app": (REMOTE_ACCESS_APPS.search(view).group(1) if REMOTE_ACCESS_APPS.search(view)
+                           and INSTALL_WORDS.search(view) else ""),
         }
         return a
 
@@ -249,6 +258,10 @@ class SMSDetector:
             s.append(f"Asks you to contact a private mobile number ({mask_phone(a['phones'][0])})")
         if a["devanagari"]:
             s.append("Written in Devanagari script")
+        if a["apk"]:
+            s.insert(0, APK_SIGNAL)
+        if a["remote_app"]:
+            s.insert(0, REMOTE_SIGNAL.format(app=a["remote_app"].title().replace(" ", "")))
         return s
 
     def predict(self, text: str) -> dict:
@@ -264,13 +277,16 @@ class SMSDetector:
         contact_channel = bool(a["risky_links"] or a["upi"] or (a["phones"] and not a["links"]))
 
         # Rule layer (each rule is explainable to the user)
+        if a["apk"] or a["remote_app"]:
+            p = max(p, self.t_scam)  # app files and screen-sharing requests have no genuine use in an SMS
         if a["risky_links"] and (pressure or a["authority"] or a["request"]):
             p = max(p, self.t_scam)
         elif contact_channel and pressure and (a["authority"] or a["request"]):
             p = max(p, self.t_scam)
         elif a["payment_ask"] and pressure:
             p = max(p, self.t_susp)
-        if a["transactional"] and not a["risky_links"] and not a["payment_ask"] and not (a["phones"] and pressure):
+        if (a["transactional"] and not a["risky_links"] and not a["payment_ask"] and not (a["phones"] and pressure)
+                and not a["apk"] and not a["remote_app"]):
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
 

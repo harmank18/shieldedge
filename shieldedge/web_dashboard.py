@@ -145,7 +145,8 @@ class Dashboard:
             "signals": evidence["signals"], "label": label, "dataset": dataset, "phase": phase,
             "threat": evidence["verdict"] in THREAT_VERDICTS, "advisory": evidence["requires_advisory"],
             "alert_id": None, "evidence": evidence,
-            "steps": remediation_steps(evidence["input_type"], evidence["verdict"]) if evidence["requires_advisory"] else [],
+            "steps": remediation_steps(evidence["input_type"], evidence["verdict"], evidence["signals"])
+            if evidence["requires_advisory"] else [],
             "caveat": evidence["caveat"] if evidence["requires_advisory"] else "",
         }
 

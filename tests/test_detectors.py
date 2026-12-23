@@ -162,3 +162,36 @@ def test_hindi_held_out_set():
     genuine = [x for x, lab in zip(v, d.label) if lab == "ham"]
     assert sum(x != "SAFE" for x in scams) >= 18          # measured 19/20
     assert all(x == "SAFE" for x in genuine)               # measured 0/15 false alarms
+
+
+@pytest.mark.parametrize("text", [
+    "Dear customer, your SBI reward points 7,250 expire today. Install SBI Rewards app to redeem: http://sbi-rewards.in/SBIRewards.apk",
+    "Shaadi ka card bheja hai, zaroor aana! Wedding_Invitation_Card.apk",
+    "Aapka parcel atka hua hai. India Post app install karo: indiapost-track.apk",
+    "This is HDFC customer care. To process your refund please install AnyDesk and share the 9 digit code with our executive.",
+])
+def test_app_install_scams(text):
+    from shieldedge.sms_detector import SMSDetector
+    from shieldedge.llama_runner import LlamaAdvisoryRunner
+    from shieldedge.decision_engine import DecisionEngine
+    r = SMSDetector("models/sms_pipeline.joblib").predict(text)
+    assert r["verdict"] == "SCAM" and r["signals"][0].startswith("Asks you to install")
+    adv = LlamaAdvisoryRunner().template_advisory(DecisionEngine().evaluate(r), lang="hi")
+    assert adv["remediation"][0].startswith("इसे इंस्टॉल न करें")
+
+
+@pytest.mark.parametrize("text", [
+    "Download the official YONO SBI app from Google Play Store or App Store. SBI never asks for your PIN or OTP. -SBI",
+    "Update your Airtel Thanks app to get the latest offers. -Airtel",
+    "Our IT team will connect with AnyDesk tomorrow at 10 am as discussed in the meeting.",
+])
+def test_genuine_app_mentions_stay_safe(text):
+    from shieldedge.sms_detector import SMSDetector
+    assert SMSDetector("models/sms_pipeline.joblib").predict(text)["verdict"] == "SAFE"
+
+
+def test_apk_link_url():
+    from shieldedge.url_detector import URLDetector
+    u = URLDetector("models/url_model.joblib")
+    assert u.predict("http://sbi-rewards.in/SBIRewards.apk")["verdict"] == "PHISHING"
+    assert u.predict("https://play.google.com/store/apps/details?id=com.sbi.lotusintouch")["verdict"] == "SAFE"

@@ -240,6 +240,16 @@ def feature_vector(features: dict) -> list:
     return [features[k] for k in FEATURE_NAMES]
 
 
+def urlsplit_path(url: str) -> str:
+    """Path part of a URL (with or without a scheme), for file-type checks."""
+    from urllib.parse import urlsplit
+    u = url if "://" in url else "http://" + url
+    try:
+        return urlsplit(u).path
+    except ValueError:
+        return ""
+
+
 def explain_signals(url: str, f: dict) -> list:
     p = normalise_url(url)
     host = p["host"]
@@ -273,6 +283,13 @@ def explain_signals(url: str, f: dict) -> list:
     if f["url_length"] > 100:
         s.append("Unusually long address")
     return s
+
+
+# App files sent as links or attachments: installed outside the Play Store they can read OTPs and
+# take over the phone ("SBI rewards", "e-challan", "wedding card" .apk scams). Shared with sms_detector.
+APK_PATTERN = re.compile(r"[\w\-%]+\.apk\b", re.I)
+APK_SIGNAL = ("Asks you to install an app file (.apk) from outside the Play Store; it can read your OTPs and take "
+              "over your phone")  # keep under the 120-character signal cap (sanitize.safe_signal)
 
 
 # ----------------------------------------------------------------------------- detector
@@ -320,6 +337,9 @@ class URLDetector:
             p = min(max(p, self.t_susp), self.t_phish - 1e-3)
 
         official = official_brand(host)
+        if not official and APK_PATTERN.search(urlsplit_path(url)):
+            p = max(p, self.t_phish)
+            signals = [APK_SIGNAL] + signals
         if official:
             # Allowlisted official domain: never call it phishing, but keep HTTP warning if any.
             p = min(p, 0.05)

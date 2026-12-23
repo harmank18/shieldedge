@@ -17,7 +17,7 @@ guessed, so a new detector signal can never be mistranslated.
 
 import re
 
-from shieldedge.advisory_playbook import REMEDIATION
+from shieldedge.advisory_playbook import REMEDIATION, needs_app_step
 
 LANGS = ("en", "hi", "hinglish")
 
@@ -101,6 +101,13 @@ _SIGNALS = [
      "आपसे एक निजी मोबाइल नंबर ({1}) पर संपर्क करने को कहता है",
      "Aapse ek private mobile number ({1}) par contact karne ko kehta hai"),
     (r"Written in Devanagari script", "देवनागरी लिपि में लिखा है", "Devanagari lipi mein likha hai"),
+    # App installs (SMS and URL)
+    (r"Asks you to install an app file \(\.apk\) from outside the Play Store; it can read your OTPs and take over your phone",
+     "Play Store के बाहर से ऐप फ़ाइल (.apk) इंस्टॉल करने को कहता है; ऐसा ऐप आपके OTP पढ़ सकता है और फ़ोन पर कब्ज़ा कर सकता है",
+     "Play Store ke bahar se app file (.apk) install karne ko kehta hai; aisa app aapke OTP padh sakta hai aur phone par kabza kar sakta hai"),
+    (r"Asks you to install a screen-sharing app \((\S+)\); scammers use it to watch and control your phone",
+     "स्क्रीन-शेयरिंग ऐप ({1}) इंस्टॉल करने को कहता है; धोखेबाज़ इससे आपका फ़ोन देखते और चलाते हैं",
+     "Screen-sharing app ({1}) install karne ko kehta hai; scammers isse aapka phone dekhte aur chalate hain"),
     # UPI QR codes
     (r"This QR code makes a payment of Rs (\S+) to (.+)",
      "यह QR कोड {2} को {1} रुपये का भुगतान करता है", "Yeh QR code {2} ko Rs {1} ka payment karta hai"),
@@ -272,11 +279,19 @@ def template_explanation(evidence: dict, lang: str) -> str:
     return f"{first} {t['why'][itype]}"
 
 
-def remediation_steps(input_type: str, verdict: str, lang: str) -> list:
+APP_STEP_I18N = {
+    "hi": "इसे इंस्टॉल न करें। अगर कर लिया है: मोबाइल डेटा और Wi-Fi बंद करें, सेटिंग्स > ऐप्स से ऐप हटाएँ, फिर अपने कार्ड पर लिखे नंबर से बैंक को और 1930 पर कॉल करें।",
+    "hinglish": "Ise install na karein. Agar kar liya hai: mobile data aur Wi-Fi band karein, Settings > Apps se app hata dein, phir card par likhe number se bank ko aur 1930 par call karein.",
+}
+
+
+def remediation_steps(input_type: str, verdict: str, lang: str, signals=()) -> list:
     table = REMEDIATION_I18N[lang]
     steps = list(table.get(input_type, table["URL"]))
     if verdict == "SUSPICIOUS":
         steps.insert(0, table["suspicious"])
+    if needs_app_step(signals):
+        steps.insert(0, APP_STEP_I18N[lang])
     return steps
 
 

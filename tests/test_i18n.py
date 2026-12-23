@@ -13,13 +13,15 @@ from shieldedge.url_detector import URLDetector
 
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 
-URLS = ["http://sbi-net-banking-update.xyz/login", "https://secure-update-account.weebly.com/", "https://bit.ly/3xYz12",
+URLS = ["http://sbi-net-banking-update.xyz/login", "http://sbi-rewards.in/SBIRewards.apk", "https://secure-update-account.weebly.com/", "https://bit.ly/3xYz12",
         "http://103.211.42.17/sbi/login.html", "https://amaz0n-offers.shop/", "https://www.onlinesbi.sbi/"]
 SMS = ["Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz",
        "Your electricity will be disconnected tonight at 9.30 pm. Call electricity officer 9823012938 immediately",
        "Congratulations! You won Rs 25,00,000 in KBC Lucky Draw. Contact on WhatsApp 7019283746 to claim.",
        "Rs 4,999 credited to your account by mistake. Please return it to 9182736450@ybl immediately.",
-       "आपका खाता बंद हो जाएगा, तुरंत KYC करें http://kyc-help.top"]
+       "आपका खाता बंद हो जाएगा, तुरंत KYC करें http://kyc-help.top",
+       "Shaadi ka card bheja hai, zaroor aana! Wedding_Invitation_Card.apk",
+       "This is HDFC customer care. To process your refund please install AnyDesk and share the 9 digit code."]
 FLOWS = [{"dst_port": 4444, "byte_rate": 2_000_000, "packet_rate": 600},
          {"dst_port": 9878, "duration": 0.00005, "total_fwd_packets": 1, "total_bwd_packets": 1, "is_tcp": 1,
           "syn_flag_count": 1, "rst_flag_count": 1, "packet_rate": 40000, "byte_rate": 0}]
@@ -62,7 +64,8 @@ def test_localized_advisory_never_uses_llama(evidence, lang, monkeypatch):
             continue
         adv = runner.generate_advisory(ev, prompt="unused", lang=lang)
         assert adv["source"].startswith("ShieldEdge vetted")
-        assert len(adv["remediation"]) == 3 + (ev["verdict"] == "SUSPICIOUS")
+        from shieldedge.advisory_playbook import needs_app_step
+        assert len(adv["remediation"]) == 3 + (ev["verdict"] == "SUSPICIOUS") + needs_app_step(ev["signals"])
         # the steps are pure template text; the explanation may quote Hindi words the detector found
         assert bool(DEVANAGARI.search("".join(adv["remediation"]))) == (lang == "hi")
         if lang == "hi":
