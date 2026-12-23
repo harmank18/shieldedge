@@ -18,8 +18,9 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 4. [x] **Scan detector per host:** a time-window aggregator over flows (one source touching many ports or hosts in N seconds → port-scan or sweep alert). It catches scans even when the 2017-trained kNN misses them, and works with `--pcap`.
 5. [x] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
 6. [x] **Flow meter benchmark:** packets/s and flows/s on the laptop, with a script ready to rerun on the Pi.
-7. [ ] **Experiment:** SMS model robustness to Hinglish and spelling variants of known scams (`harman-experiments`).
-8. [ ] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
+7. [x] **Experiment:** SMS model robustness to Hinglish and spelling variants of known scams (`harman-experiments`).
+8. [ ] **SMS text normalisation** (from experiment 7): strip zero-width/invisible characters + NFKC, and map look-alike digits inside letter words (bl0cked → blocked) before detection; no retraining. Re-run `experiments/sms_robustness/probe.py` (harman-experiments) to measure.
+9. [ ] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -38,3 +39,5 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: per-host scan/sweep detector (`shieldedge/scan_detector.py`), shown by `--pcap` and explained in EN/HI/Hinglish; streaming API ready for live mode.
 - 23 Dec: live guardian `--live SOURCE` (stdin / file / FIFO / interface via tcpdump), flows scored as they close + scan alerts with EN/HI/Hinglish advice; `SHIELDEDGE_DB` env var so tests never touch the real audit log.
 - 23 Dec: network-path benchmark `scripts/benchmark_flow.py`. It found live mode capped at 361 packets/s (per-flow model calls); batching per tick + no iterrows -> 12,363 packets/s on the laptop (34x).
+- 23 Dec: SMS robustness experiment (harman-experiments `9375f60`): weak on zero-width characters (67%), look-alikes (87%), Devanagari Hindi (67%); fix queued as item 8.
+- 23 Dec: commit messages and file names cleaned of tool attribution on all branches (history rewritten, force-pushed).
