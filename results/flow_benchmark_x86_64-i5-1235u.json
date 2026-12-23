@@ -9,31 +9,31 @@
  },
  "sessions": 2000,
  "packets": 33252,
- "flows": 4600,
+ "flows": 3000,
  "capture_mb": 16.96,
  "scan_alerts": 1,
  "repeats": 3,
- "flow_meter_pkts_per_s": 75026,
- "knn_flows_per_s": 17699,
- "scan_detector_flows_per_s": 47675,
- "live_end_to_end_pkts_per_s": 12363,
- "live_end_to_end_flows_per_s": 1710,
+ "flow_meter_pkts_per_s": 77414,
+ "knn_flows_per_s": 18221,
+ "scan_detector_flows_per_s": 33407,
+ "live_end_to_end_pkts_per_s": 13619,
+ "live_end_to_end_flows_per_s": 1229,
  "seconds_best": {
-  "flow_meter": 0.443,
-  "knn": 0.26,
-  "scan": 0.096,
-  "live": 2.69
+  "flow_meter": 0.43,
+  "knn": 0.165,
+  "scan": 0.09,
+  "live": 2.442
  },
  "seconds_median": {
-  "flow_meter": 0.448,
-  "knn": 0.269,
-  "scan": 0.102,
-  "live": 2.7
+  "flow_meter": 0.432,
+  "knn": 0.17,
+  "scan": 0.092,
+  "live": 2.727
  },
  "live_stats": {
   "packets": 33252,
-  "flows": 4600,
-  "flagged": 1779,
+  "flows": 3000,
+  "flagged": 179,
   "scan_alerts": 1
  }
 }

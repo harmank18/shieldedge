@@ -8,8 +8,11 @@ Conventions follow CICFlowMeter as used for CIC-IDS-2017:
 - a flow is keyed by the 5-tuple and is bidirectional; "forward" is the direction of its first packet;
 - packet lengths are transport *payload* bytes;
 - durations and inter-arrival times are in microseconds;
-- a flow ends on FIN or RST, or after FLOW_TIMEOUT seconds since its first packet
-  (and IDLE_TIMEOUT seconds without packets);
+- a flow ends on RST, once both sides have sent FIN (after FIN_GRACE seconds, so the closing ACK
+  stays in the flow, or at once if a new SYN reuses the ports), or after FLOW_TIMEOUT seconds since
+  its first packet (and IDLE_TIMEOUT seconds without packets). CICFlowMeter ends a flow at the
+  first FIN, which leaves the peer's FIN/ACK as a separate 2-3 packet "flow"; those fragments
+  looked anomalous to the model, so they are kept in their session here;
 - the initial forward TCP window is -1 for non-TCP flows.
 
 Reading a pcap needs no special privileges. Only TCP and UDP over IPv4/IPv6 are counted.
@@ -23,6 +26,7 @@ import pandas as pd
 
 FLOW_TIMEOUT = 120.0   # seconds, CICFlowMeter default activity timeout
 IDLE_TIMEOUT = 60.0    # seconds without packets before a flow is closed
+FIN_GRACE = 1.0        # seconds after both FINs before the flow is closed (catches the last ACK)
 
 # pcap link-layer types we can decode
 DLT_EN10MB, DLT_RAW, DLT_RAW_ALT, DLT_LINUX_SLL, DLT_LINUX_SLL2 = 1, 101, 12, 113, 276
@@ -51,7 +55,13 @@ class _Flow:
     bwd_bytes: int = 0
     flags: dict = field(default_factory=lambda: {"F": 0, "S": 0, "R": 0, "P": 0, "A": 0})
     init_win: int = -1
-    closed: bool = False
+    closed: bool = False      # RST seen: finished now
+    fin_fwd: bool = False
+    fin_bwd: bool = False
+
+    @property
+    def fin_done(self) -> bool:
+        return self.fin_fwd and self.fin_bwd
 
     def add(self, ts: float, forward: bool, payload: int, tcp=None):
         if forward:
@@ -70,7 +80,12 @@ class _Flow:
             self.flags["A"] += bool(f & dpkt.tcp.TH_ACK)
             if forward and self.fwd_pkts == 1:
                 self.init_win = tcp.win
-            if f & (dpkt.tcp.TH_FIN | dpkt.tcp.TH_RST):
+            if f & dpkt.tcp.TH_FIN:
+                if forward:
+                    self.fin_fwd = True
+                else:
+                    self.fin_bwd = True
+            if f & dpkt.tcp.TH_RST:
                 self.closed = True
 
     def row(self) -> dict:
@@ -147,7 +162,9 @@ class FlowMeter:
         rkey = (dst, t.dport, src, t.sport, proto)
         key, forward = (fkey, True) if fkey in self.active else ((rkey, False) if rkey in self.active else (fkey, True))
         flow = self.active.get(key)
-        if flow is not None and (ts - flow.first_ts > self.flow_timeout or ts - flow.last_ts > self.idle_timeout):
+        new_syn = tcp is not None and tcp.flags & dpkt.tcp.TH_SYN and not tcp.flags & dpkt.tcp.TH_ACK
+        if flow is not None and (ts - flow.first_ts > self.flow_timeout or ts - flow.last_ts > self.idle_timeout
+                                 or (flow.fin_done and (new_syn or ts - flow.last_ts > FIN_GRACE))):
             self.finished.append(self.active.pop(key))
             flow, key, forward = None, fkey, True
         if flow is None:
@@ -160,7 +177,8 @@ class FlowMeter:
     def expire(self, now: float) -> None:
         """Close flows that have timed out at time `now` (used by live capture)."""
         for key in [k for k, f in self.active.items()
-                    if now - f.first_ts > self.flow_timeout or now - f.last_ts > self.idle_timeout]:
+                    if now - f.first_ts > self.flow_timeout or now - f.last_ts > self.idle_timeout
+                    or (f.fin_done and now - f.last_ts > FIN_GRACE)]:
             self.finished.append(self.active.pop(key))
 
     def pop_finished(self) -> list:

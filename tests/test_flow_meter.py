@@ -99,3 +99,22 @@ def test_empty_capture(tmp_path):
     path = tmp_path / "empty.pcap"
     _write(path, [])
     assert pcap_to_flows(str(path)).empty
+
+
+def test_tcp_close_stays_in_one_flow(tmp_path):
+    """The peer's FIN and the last ACK belong to the session, not to a new 2-packet flow."""
+    c, s = "10.0.0.5", "93.184.216.34"
+    t = 1_700_000_000.0
+    pkts = [(t, _frame(c, s, 50000, 443, S)), (t + 0.01, _frame(s, c, 443, 50000, S | A)),
+            (t + 0.02, _frame(c, s, 50000, 443, P | A, b"x" * 200)), (t + 0.03, _frame(s, c, 443, 50000, P | A, b"y" * 900)),
+            (t + 0.04, _frame(c, s, 50000, 443, F | A)), (t + 0.05, _frame(s, c, 443, 50000, F | A)),
+            (t + 0.06, _frame(c, s, 50000, 443, A)),
+            # port reused right away by a new connection: must start a new flow
+            (t + 0.30, _frame(c, s, 50000, 443, S)), (t + 0.31, _frame(s, c, 443, 50000, R | A))]
+    path = tmp_path / "close.pcap"
+    _write(str(path), pkts)
+    flows = pcap_to_flows(str(path))
+    assert len(flows) == 2
+    first = flows.iloc[0]
+    assert first["Total Fwd Packet"] == 4 and first["Total Bwd packets"] == 3 and first["FIN Flag Count"] == 2
+    assert flows.iloc[1]["RST Flag Count"] == 1

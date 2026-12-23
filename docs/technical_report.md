@@ -322,7 +322,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
   initiator, payload bytes, microsecond timings, FIN/RST and 120 s / 60 s timeouts), reading pcap and pcapng
   without root. `live.py` streams `tcpdump -U -w -` through it and scores finished flows in one batch per second
   of capture time. Scoring flows one at a time capped throughput at 361 packets/s; batching raised it to
-  12,363 packets/s end to end on the i5-1235U (flow meter alone: 75k packets/s).
+  13,619 packets/s end to end on the i5-1235U (flow meter alone: 77k packets/s). Unlike CICFlowMeter, a TCP flow is closed only after both FINs (plus a 1 s grace for the last ACK); closing at the first FIN left the peer's FIN/ACK as separate 2-3 packet flows, and every one of those fragments was flagged as anomalous in testing.
 - *Scan detection across flows.* The kNN model judges single flows and can miss a scan whose flows look normal.
   `scan_detector.py` keeps a 60 s window per source: 15+ distinct ports on one target is a port scan; failed
   attempts on one port to 15+ targets is a sweep. Only flows whose start was observed (SYN) and non-ephemeral UDP

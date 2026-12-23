@@ -23,32 +23,36 @@ def _bench():
     return mod
 
 
-def _capture(tmp_path, name, sessions, seed, scan):
+def _capture(tmp_path, name, sessions, seed, scan, quic=0):
     p = tmp_path / f"{name}.pcap"
-    p.write_bytes(_bench().synthetic_capture(sessions, seed, scan))
+    p.write_bytes(_bench().synthetic_capture(sessions, seed, scan, quic))
     return p
 
 
-def _flagged(det, flows, scan_src=None):
+SCANNER = "192.168.1.66"
+
+
+def _flagged(det, flows, scanner: bool):
+    """Flagged share among the scanner's flows (scanner=True) or among all other, normal flows."""
     res = det.predict_frame(cic_to_features(flows), "t")
-    rows = list(flows.itertuples(index=False))
-    pick = [r for r, row in zip(res, rows) if (getattr(row, "_0") == scan_src) == (scan_src is not None)]
+    pick = [r for r, src in zip(res, flows["Src IP"]) if (src == SCANNER) == scanner]
     return sum(r["verdict"] != "SAFE" for r in pick) / len(pick)
 
 
 def test_baseline_cuts_false_alarms_keeps_scan_sensitivity(tmp_path):
     det = NetworkDetector(MODEL)
-    learn = pcap_to_flows(str(_capture(tmp_path, "normal", 600, 1, False)))
-    test = pcap_to_flows(str(_capture(tmp_path, "test", 400, 2, True)))
+    # QUIC video (UDP 443) is common at home but rare in the 2017 training data, so it is flagged
+    learn = pcap_to_flows(str(_capture(tmp_path, "normal", 300, 1, False, quic=150)))
+    test = pcap_to_flows(str(_capture(tmp_path, "test", 200, 2, True, quic=100)))
     bundle = learn_baseline(det, learn, source="normal.pcap")
     info = bundle["meta"]["baseline"]
     assert info["flagged_after"] < info["flagged_before"]
-    normal_before, scan_before = _flagged(det, test), _flagged(det, test, "192.168.1.66")
+    normal_before, scan_before = _flagged(det, test, False), _flagged(det, test, True)
     path = save_baseline(bundle, str(tmp_path / "local" / "b.joblib"))
     det2 = NetworkDetector(MODEL)
     assert load_baseline(det2, path)["local_flows"] == info["local_flows"]
-    normal_after, scan_after = _flagged(det2, test), _flagged(det2, test, "192.168.1.66")
-    assert normal_after < normal_before / 2
+    normal_after, scan_after = _flagged(det2, test, False), _flagged(det2, test, True)
+    assert normal_before > 0.2 and normal_after < normal_before / 2
     assert scan_after >= scan_before - 0.02          # scan probes still stand out as before
     assert len(scan_alerts(test)) == 1               # the scan detector does not use the baseline at all
     assert det.bundle is not bundle                  # learning never changes the loaded model in place
@@ -69,7 +73,7 @@ def test_missing_baseline_is_ignored(tmp_path):
 
 
 def test_cli_learn_and_use_baseline(tmp_path):
-    cap = _capture(tmp_path, "normal", 600, 1, False)
+    cap = _capture(tmp_path, "normal", 300, 1, False, quic=100)
     env = dict(os.environ, SHIELDEDGE_BASELINE=str(tmp_path / "local" / "b.joblib"), SHIELDEDGE_DB=str(tmp_path / "a.db"))
     run = lambda *a: subprocess.run([sys.executable, os.path.join(BASE, "shieldedge.py"), *a], capture_output=True,
                                     cwd=BASE, env=env, timeout=300)

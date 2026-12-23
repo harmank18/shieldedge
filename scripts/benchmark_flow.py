@@ -1,8 +1,8 @@
 """
 Benchmark the network path: pcap -> flow meter -> kNN flow model -> scan detector -> live guardian.
 
-Builds a synthetic capture (realistic mix: web sessions with payload, DNS over UDP, and a port
-scan), then times each stage separately and end to end. Synthetic traffic keeps the numbers
+Builds a synthetic capture (realistic mix: web sessions with payload, DNS over UDP, optional QUIC
+video sessions, and a port scan), then times each stage separately and end to end. Synthetic traffic keeps the numbers
 reproducible and private; it is not a substitute for a real capture.
 
 Usage : python scripts/benchmark_flow.py [--sessions 2000] [--repeats 3]
@@ -47,7 +47,7 @@ def frame(src, dst, sport, dport, flags=0, payload=b"", udp=False):
     return bytes(dpkt.ethernet.Ethernet(src=b"\x00" * 6, dst=b"\x01" * 6, type=dpkt.ethernet.ETH_TYPE_IP, data=ip))
 
 
-def synthetic_capture(sessions: int, seed: int = 0, scan: bool = True) -> bytes:
+def synthetic_capture(sessions: int, seed: int = 0, scan: bool = True, quic: int = 0) -> bytes:
     rng = random.Random(seed)
     pkts, t = [], 1_700_000_000.0
     for i in range(sessions):
@@ -66,6 +66,16 @@ def synthetic_capture(sessions: int, seed: int = 0, scan: bool = True) -> bytes:
         seq += [(client, server, sport, 443, F | A, b""), (server, client, 443, sport, F | A, b"")]
         for k, (s, d, sp, dp, fl, pl) in enumerate(seq):
             pkts.append((t + 0.005 * k, frame(s, d, sp, dp, fl, pl)))
+    for i in range(quic):  # QUIC (UDP 443) video sessions: little upstream, bursts of full-size packets down
+        t += rng.expovariate(5)
+        client, server, sport = f"192.168.1.{rng.randint(2, 40)}", f"172.217.{rng.randint(0, 255)}.{rng.randint(1, 254)}", 20000 + i
+        k = 0
+        for _ in range(rng.randint(20, 80)):
+            pkts.append((t + 0.01 * k, frame(client, server, sport, 443, payload=b"q" * rng.randint(30, 120), udp=True)))
+            k += 1
+            for _ in range(rng.randint(2, 6)):
+                pkts.append((t + 0.01 * k, frame(server, client, 443, sport, payload=b"v" * 1250, udp=True)))
+                k += 1
     t += 1
     for port in range(1, 1001 if scan else 1):  # one port scan
         pkts.append((t + port * 0.001, frame("192.168.1.66", "192.168.1.1", 40000, port, S)))
