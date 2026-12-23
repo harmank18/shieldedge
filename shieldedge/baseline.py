@@ -79,6 +79,8 @@ def learn_baseline(det, flows, holdout: float = 0.3, seed: int = 0, source: str 
     finally:
         det.bundle = old_bundle
     bundle["meta"]["baseline"].update(flagged_before=round(before, 3), flagged_after=round(after, 3))
+    from shieldedge.beacon import known_series_from
+    bundle["known_series"] = known_series_from(flows)  # for beacon alerts: what was already normal here
     return bundle
 
 
@@ -98,5 +100,5 @@ def load_baseline(det, path: str = None) -> dict:
     if isinstance(obj, dict) and "pipeline" in obj and "baseline" in obj.get("meta", {}):
         det.bundle = obj
         det.medians = obj.get("medians", det.medians)
-        return obj["meta"]["baseline"]
+        return dict(obj["meta"]["baseline"], known_series=obj.get("known_series", []))
     return {}

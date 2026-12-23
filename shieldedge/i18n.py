@@ -143,6 +143,11 @@ _SIGNALS = [
     (r"(\d+) of (\d+) of these connection attempts were refused or unanswered",
      "इन {2} कनेक्शन कोशिशों में से {1} ठुकरा दी गईं या उनका जवाब नहीं आया",
      "In {2} connection attempts mein se {1} reject hue ya unka jawab nahi aaya"),
+    (r"Device (\S+) contacts (\S+) every (\d+) s like clockwork, new since the baseline",
+     "डिवाइस {1} हर {3} सेकंड पर घड़ी की तरह {2} से संपर्क करता है, और यह बेसलाइन के बाद शुरू हुआ",
+     "Device {1} har {3} second par ghadi ki tarah {2} se contact karta hai, aur yeh baseline ke baad shuru hua"),
+    (r"Malware often calls its controller at a fixed interval",
+     "मैलवेयर अक्सर तय समय पर अपने नियंत्रक से संपर्क करता है", "Malware aksar tay samay par apne controller se contact karta hai"),
     (r"Only partial flow data was available \((\d+/\d+) features\)",
      "पूरा फ़्लो डेटा उपलब्ध नहीं था ({1} फ़ीचर)", "Poora flow data available nahi tha ({1} features)"),
 ]

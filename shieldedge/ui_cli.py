@@ -140,6 +140,19 @@ def use_baseline(net_det, disabled=False):
     if info:
         print(f"{DIM}Using your network baseline from {info['created']} ({info['local_flows']} flows; "
               f"--no-baseline to ignore).{RESET}")
+    return info
+
+
+def make_beacon_detector(info):
+    """Beacon alerts need the baseline's list of normal series; without it they would cry wolf."""
+    from shieldedge.beacon import BeaconDetector
+
+    if not info or not info.get("known_series"):
+        print(f"{YELLOW}--beacons needs a network baseline learned with this version (--learn-baseline); "
+              f"beacon alerts are off.{RESET}")
+        return None
+    print(f"{DIM}Beacon alerts on: new clockwork-regular connections from a single device.{RESET}")
+    return BeaconDetector(info["known_series"])
 
 
 def learn_network_baseline(path, net_det):
@@ -165,7 +178,7 @@ def learn_network_baseline(path, net_det):
           "while nothing suspicious is happening.")
 
 
-def run_live(source, net_det, engine, runner, logger, lang="en"):
+def run_live(source, net_det, engine, runner, logger, lang="en", beacon=None):
     """Live guardian: print a line per flagged flow and per scan alert, as flows finish."""
     import dpkt
 
@@ -190,7 +203,7 @@ def run_live(source, net_det, engine, runner, logger, lang="en"):
         print()
 
     try:
-        stats = LiveGuardian(net_det, on_flow, on_alert).run(stream)
+        stats = LiveGuardian(net_det, on_flow, on_alert, beacon=beacon).run(stream)
     except (ValueError, dpkt.UnpackError):  # no pcap header: tcpdump failed to start, or not a pcap stream
         if proc is not None:
             proc.wait(timeout=5)
@@ -217,6 +230,9 @@ def main():
                    help="learn this network's normal traffic from a capture (record ~10 min while nothing unusual "
                         "happens); --live and --pcap then use it")
     g.add_argument("--no-baseline", action="store_true", help="ignore the learned network baseline")
+    g.add_argument("--beacons", action="store_true",
+                   help="with --live/--family: also alert on new clockwork-regular connections (possible malware "
+                        "calling home); needs a learned baseline; experimental")
     g.add_argument("--flow", nargs=3, metavar=("DST_PORT", "BYTE_RATE", "PKT_RATE"),
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
@@ -273,7 +289,7 @@ def main():
     if args.family:
         from shieldedge.family import run as run_family
         run_family(host=args.host or "0.0.0.0", port=args.port or 8090, pin=args.pin, tls=args.tls,
-                   live=args.live, baseline=not args.no_baseline)
+                   live=args.live, baseline=not args.no_baseline, beacons=args.beacons)
         return
     if args.host is None:
         args.host = "127.0.0.1"
@@ -309,8 +325,9 @@ def main():
     elif args.learn_baseline:
         learn_network_baseline(args.learn_baseline, net_det)
     elif args.live:
-        use_baseline(net_det, args.no_baseline)
-        run_live(args.live, net_det, engine, runner, logger, args.lang)
+        info = use_baseline(net_det, args.no_baseline)
+        beacon = make_beacon_detector(info) if args.beacons else None
+        run_live(args.live, net_det, engine, runner, logger, args.lang, beacon)
     elif args.flows or args.pcap:
         host_alerts = []
         if args.pcap:

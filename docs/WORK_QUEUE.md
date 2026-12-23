@@ -36,7 +36,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 14. [x] **Windowed network features (research):** check whether timestamped CIC-IDS-2017 CSVs are available offline-friendly; if so, prototype per-host rate/beaconing features on `harman-experiments`.
 
 15. [x] **APK / fake app links:** "Download the SBI rewards / RTO challan / customer-support app" links to an .apk are among the most damaging scams in India (the app reads OTPs and takes over the phone). Flag .apk links and "install this app" wording in SMS/URL checks, with clear steps (do not install; if installed: switch off mobile data and Wi-Fi, uninstall, call the bank, 1930).
-16. [ ] **Beacon alerts from the baseline (from experiment 14):** store the regular (device, destination, port) series seen while learning the baseline; in live mode alert only on *new* regular series used by a single device. Needs real 1-2 h captures before it may alert families; ship it behind a flag first.
+16. [x] **Beacon alerts from the baseline (from experiment 14):** store the regular (device, destination, port) series seen while learning the baseline; in live mode alert only on *new* regular series used by a single device. Needs real 1-2 h captures before it may alert families; ship it behind a flag first.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -45,6 +45,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - Try live mode on the real Wi-Fi: `sudo tcpdump -i wlan0 -U -w - | venv/bin/python shieldedge.py --live -` (find the interface name with `ip link`), browse for a minute, then run `nmap -sT -p 1-2000 <router IP>` from the same laptop.
 - Record ~10 minutes of normal traffic and learn the baseline: `sudo timeout 600 tcpdump -i wlan0 -w normal.pcap` then `venv/bin/python shieldedge.py --learn-baseline normal.pcap`; then re-run live mode and note the flagged share.
 - Try the family phone check on a real phone (`--family`), and the HTTPS share setup in docs/FAMILY_CHECK.md on an Android phone.
+- To try `--beacons`: record 1-2 hours of normal home traffic for the baseline (longer than the 10-minute one), then run live mode with `--beacons` for an evening and note any alerts.
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
@@ -74,3 +75,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family page - read aloud with the phone's own voice (hi-IN / en-IN, slower), A+ large text (remembered), and "Report it" details after a scam verdict (fraud type, scammer numbers / UPI IDs / links, message, time; toll-free bank numbers excluded; clipboard fallback for plain HTTP).
 - 23 Dec: experiment 14 (harman-experiments `2cbf86e`): timestamped CIC-IDS CSVs need a registration download (not done); own flow-meter timestamps are the better source. Beaconing on simulated home traffic: regularity alone 1/4 correct; + single device + new since baseline 1/1. Product item queued as 16; APK scams queued as 15.
 - 23 Dec: APK and screen-sharing-app scams. Before: 5/7 test scams caught (missed the WhatsApp wedding-card .apk and a bare .apk name), and no steps for an already-installed app. Now 7/7 SCAM, genuine app messages SAFE, .apk URLs PHISHING (Play Store official), and a first step 'do not install / if installed: data off, uninstall, bank, 1930' in EN/HI/Hinglish. Official eval: AI-generated Indian recall 0.931 -> 0.934, FPR unchanged; nothing else changed.
+- 23 Dec: beacon alerts (`shieldedge/beacon.py`, `--beacons` for --live and --family): new, clockwork-regular (CV < 0.15, 10 s-1 h), single-device series not in the baseline; the baseline now stores its (device, destination, port) series. Off by default; refuses to run without a baseline. Simulated tests only.

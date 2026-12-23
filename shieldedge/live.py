@@ -26,10 +26,12 @@ from shieldedge.scan_detector import ScanDetector
 
 
 class LiveGuardian:
-    def __init__(self, net_det, on_flow=None, on_alert=None, tick: float = 1.0, scan: ScanDetector = None):
+    def __init__(self, net_det, on_flow=None, on_alert=None, tick: float = 1.0, scan: ScanDetector = None,
+                 beacon=None):
         self.net_det = net_det
         self.meter = FlowMeter()
         self.scan = scan or ScanDetector()
+        self.beacon = beacon  # optional BeaconDetector (needs a learned baseline)
         self.on_flow = on_flow or (lambda r: None)      # called for every scored flow
         self.on_alert = on_alert or (lambda a: None)    # called for every scan/sweep alert
         self.tick = tick
@@ -44,7 +46,8 @@ class LiveGuardian:
             self.stats["flagged"] += r["verdict"] != "SAFE"
             self.on_flow(r)
         for row in frame.to_dict("records"):
-            for a in self.scan.add_flow(row):
+            alerts = self.scan.add_flow(row) + (self.beacon.add_flow(row) if self.beacon else [])
+            for a in alerts:
                 self.stats["scan_alerts"] += 1
                 self.on_alert(a)
 

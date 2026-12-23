@@ -98,3 +98,12 @@ def test_cli_missing_capture(tmp_path):
     out = subprocess.run([sys.executable, os.path.join(BASE, "shieldedge.py"), "--learn-baseline", str(tmp_path / "x.pcap")],
                          capture_output=True, cwd=BASE, timeout=120)
     assert out.returncode != 0 and b"Capture not found" in out.stderr and b"Traceback" not in out.stderr
+
+
+def test_baseline_remembers_series_for_beacon_alerts(tmp_path):
+    flows = pcap_to_flows(str(_capture(tmp_path, "n", 300, 1, False, quic=20)))
+    bundle = learn_baseline(NetworkDetector(MODEL), flows)
+    assert len(bundle["known_series"]) > 100 and all(s.count("|") == 2 for s in bundle["known_series"])
+    path = save_baseline(bundle, str(tmp_path / "b.joblib"))
+    info = load_baseline(NetworkDetector(MODEL), path)
+    assert info["known_series"] == bundle["known_series"]

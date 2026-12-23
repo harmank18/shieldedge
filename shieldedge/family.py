@@ -104,16 +104,24 @@ class HomeAlerts:
             return [a for a in self.items if a["id"] > since_id]
 
 
-def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = True):
+def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = True, beacons: bool = False):
     """Run the live guardian on `source` in a background thread, feeding `home`."""
     from shieldedge.live import LiveGuardian, capture_error_hint, open_source
     from shieldedge.network_detector import NetworkDetector
 
     models = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
     net = NetworkDetector(os.path.join(models, "network_model.joblib"))
+    info = {}
     if baseline:
         from shieldedge.baseline import load_baseline
-        home.status["baseline"] = (load_baseline(net) or {}).get("created")
+        info = load_baseline(net) or {}
+        home.status["baseline"] = info.get("created")
+    beacon = None
+    if beacons and info.get("known_series"):
+        from shieldedge.beacon import BeaconDetector
+        beacon = BeaconDetector(info["known_series"])
+    elif beacons:
+        print("[family] --beacons needs a learned network baseline (--learn-baseline); beacon alerts are off")
 
     def log_and(fn):
         def inner(det):
@@ -128,7 +136,7 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
         try:
             stream, proc = open_source(source)
             home.status.update(running=True, source=source)
-            LiveGuardian(net, log_and(home.on_flow), log_and(home.on_alert)).run(stream)
+            LiveGuardian(net, log_and(home.on_flow), log_and(home.on_alert), beacon=beacon).run(stream)
         except BaseException as exc:  # keep the phone page up whatever happens to the capture
             print(f"[family] home network watch stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
         finally:
@@ -346,7 +354,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     return app
 
 
-def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live: str = None, baseline: bool = True):
+def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live: str = None, baseline: bool = True,
+        beacons: bool = False):
     from shieldedge.decision_engine import DecisionEngine
     from shieldedge.llama_runner import LlamaAdvisoryRunner
     from shieldedge.sms_detector import SMSDetector
@@ -359,7 +368,7 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
     home = HomeAlerts() if live else None
     if live:
         print(f"[family] watching the home network from {live}; alerts appear on the family page")
-        start_home_guard(live, home, logger, baseline)
+        start_home_guard(live, home, logger, baseline, beacons)
     app = create_family_app(URLDetector(os.path.join(models, "url_model.joblib")),
                             SMSDetector(os.path.join(models, "sms_pipeline.joblib")), DecisionEngine(),
                             LlamaAdvisoryRunner(), logger, pin, home)
