@@ -1,0 +1,33 @@
+# Phase 2 work queue (23–27 Dec 2026)
+
+Harman is away for 4 days; Phase 2 development continues from this queue.
+Work goes through this queue one task at a time and keeps the log at the bottom up to date.
+
+## Rules
+- Work only on `harman-devs`; put experiments (anything exploratory or unproven) on `harman-experiments`.
+- **Never merge into `main`.** Harman reviews and merges when back.
+- Every commit must pass the full test suite (`venv/bin/python -m pytest`).
+- Laptop only: no sudo, no live capture on real interfaces, no Pi. Code that needs them gets tests on recorded or synthetic data, and the real test goes on the "needs Harman" list.
+- Never commit private data: captures, real SMS, `.env`, model weights.
+- Keep changes small and reviewable: one task per commit (or a few commits).
+
+## Queue (top = next)
+1. [x] Hindi / Hinglish advisories (`--lang`, API `lang`): `33406bd`
+2. [ ] **Web dashboard language switch:** EN / हिंदी / Hinglish selector, which the jury will see in the demo.
+3. [ ] **Indian SMS data tooling:** consent text (EN + HI), an anonymiser (names, numbers, UPI IDs, account numbers, links → placeholders, while keeping the scam signals), a labelling CSV format, and a retrain + re-evaluate script that runs once real data exists.
+4. [ ] **Scan detector per host:** a time-window aggregator over flows (one source touching many ports or hosts in N seconds → port-scan or sweep alert). It catches scans even when the 2017-trained kNN misses them, and works with `--pcap`.
+5. [ ] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
+6. [ ] **Flow meter benchmark:** packets/s and flows/s on the laptop, with a script ready to rerun on the Pi.
+7. [ ] **Experiment:** SMS model robustness to Hinglish and spelling variants of known scams (`harman-experiments`).
+8. [ ] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
+
+## Needs Harman (cannot be done without you)
+- Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
+  - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
+  - `sudo timeout 60 tcpdump -i any -w ~/shieldedge/capture_scan.pcap & sleep 3; nmap -sT -p 1-2000 127.0.0.1`
+- Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
+- Decide on merging `harman-devs` into `main`.
+- Pi 5 arrives on 6 Jan: run the setup and benchmarks.
+
+## Log
+- 23 Dec: pytest/ROS fix (`55b7d78`), pcap flow meter (`a387c07`), Hindi/Hinglish (`33406bd`), Llama-Hindi experiment (`c8a86d0`, harman-experiments).
