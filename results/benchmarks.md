@@ -11,12 +11,12 @@ All numbers come from the deployed decision path (model + rules + thresholds). P
 | URL phishing | Mitake held-out (unseen domains) | 122,149 (43,265) | 92.9% | 95.9% | 0.944 | 4.0% | 0.992 |
 | URL phishing | Mitake held-out, baseline (char-only, half data) | 122,149 (43,265) | 92.9% | 94.9% | 0.939 | 4.0% | 0.991 |
 | URL phishing | India challenge set (curated) | 65 (30) | 90.9% | 100.0% | 0.952 | 8.6% | 0.998 |
-| SMS scam | UCI SMS Spam held-out (deduplicated) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
+| SMS scam | UCI SMS Spam held-out (deduplicated) | 1,034 (131) | 86.4% | 92.4% | 0.893 | 2.1% | 0.986 |
 | SMS scam | UCI SMS Spam held-out (deduplicated), previous model (baseline) | 1,034 (131) | 96.2% | 95.4% | 0.958 | 0.6% | 0.998 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni), previous model (baseline) | 1,510 (1,045) | 100.0% | 51.4% | 0.679 | 0.0% | 0.987 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.6% | 93.4% | 0.904 | 13.4% | 0.951 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 75.0% | 83.7% | 0.791 | 28.4% | 0.839 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.9% | 93.4% | 0.906 | 13.1% | 0.952 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 75.2% | 83.7% | 0.792 | 28.1% | 0.844 |
 | SMS scam | India SMS test set (team-authored) | 60 (30) | 100.0% | 100.0% | 1.000 | 0.0% | 1.000 |
 | SMS scam | India SMS test set (team-authored), previous model (baseline) | 60 (30) | 90.9% | 100.0% | 0.952 | 10.0% | 0.999 |
 | Network anomaly | CIC-IDS-2017 Friday (train: Monday benign) | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
@@ -40,9 +40,9 @@ DDoS and botnet C2 flows have ordinary values feature by feature, so the Isolati
 
 | Detector | Mean (ms) | Std (ms) |
 |---|---|---|
-| URL | 8.11 | 0.45 |
-| SMS | 3.62 | 0.34 |
-| Network (1 flow) | 10.65 | 1.87 |
+| URL | 8.30 | 0.37 |
+| SMS | 3.76 | 0.23 |
+| Network (1 flow) | 11.55 | 1.03 |
 
 200 timed calls after 10 warm-up calls, single Python process.
 

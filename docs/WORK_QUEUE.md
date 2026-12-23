@@ -72,6 +72,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 37. [x] **WhatsApp formatting robustness:** *bold*, emoji and "Forwarded many times" labels changed 9 of 147 held-out verdicts (5 scams to SAFE); now stripped in text cleanup, 0 of 147 change.
 
+38. [x] **Fewer false alarms on genuine Indian messages (designed on validation, measured once on test):** unknown but clean-looking domains no longer count as risky links unless the URL model finds them suspicious or the message dangles money; "Written in Devanagari script" no longer counts as a reason for red.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -133,3 +135,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: investment scams. Fresh held-out set (12 scam / 10 genuine) written first: 12/12 scams already red with reasons, 1/10 genuine yellow (an NSDL IPO-allotment notice). No investment rule added (not needed; the 2025-set crypto message was a one-off). The IPO-notice false alarm is recorded, not tuned away.
 - 23 Dec: technical report Table 4 updated (investment set, explainable red verdicts, household list); README gets a Phase 2 architecture diagram (mermaid).
 - 23 Dec: WhatsApp formatting. Measured 9/147 held-out verdicts changing (5 scams -> SAFE, e.g. a Hindi SIM-block scam) when messages get *bold* markers, emoji and 'Forwarded' labels; clean_text now strips them (keeps _ inside handles/links and the rupee sign). Now 0/147 change; official AI-generated Indian FPR 13.7% -> 13.4%, recall unchanged.
+- 23 Dec: SMS false alarms. Validation analysis: most Indian look-alike false alarms were genuine messages linking to real company domains (wipro.com, tatapower.com, zoom.us, ajio.com) counted as 'not a known official website'. Now risky only if the URL model flags the link or the message has a money lure. Validation: Indian FPR 14.0% -> 12.1%, recall unchanged; UCI lost 1 of 77 spam (a 2011 UK holiday advert). Test (once): UCI FPR 2.2% -> 2.1%, AI-generated Indian 13.4% -> 13.1%, real smishing unchanged, recall unchanged everywhere.

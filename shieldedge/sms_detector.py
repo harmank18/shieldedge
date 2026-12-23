@@ -223,9 +223,28 @@ def analyse_links(text: str) -> list:
         elif f["has_ip"]:
             reason = "is a raw IP address"
         else:
-            reason = "is not a known official website"
+            # Unknown but clean-looking domains (wipro.com, tatapower.com, zoom.us) are common in genuine
+            # messages: only call them risky when the URL model itself finds the link suspicious.
+            reason = "is not a known official website" if _url_suspicious(token) else "WEAK:is not a known official website"
         out.append((host, reason))
     return out
+
+
+_URL_MODEL = None
+
+
+def _url_suspicious(token: str) -> bool:
+    global _URL_MODEL
+    if _URL_MODEL is None:
+        from shieldedge.url_detector import URLDetector
+        _URL_MODEL = URLDetector(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                              "models", "url_model.joblib"))
+    if _URL_MODEL.bundle is None:
+        return True  # no URL model: keep the old, cautious behaviour
+    try:
+        return _URL_MODEL.predict(token if "://" in token else "https://" + token)["verdict"] != "SAFE"
+    except Exception:
+        return True  # fail safe: keep the old, cautious behaviour
 
 
 class SMSDetector:
@@ -255,7 +274,7 @@ class SMSDetector:
             "hindi": [w for w in HINDI_KEYWORDS + DEVANAGARI_PRESSURE + DEVANAGARI_REWARD if w in lower],
             "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS + DEVANAGARI_AUTHORITY if _has_word(w, lower)}),
             "links": links,
-            "risky_links": [(h, r) for h, r in links if r],
+            "risky_links": [(h, r) for h, r in links if r and not r.startswith("WEAK:")],
             "upi": bool(UPI_PATTERN.search(text)),
             "phones": phones,
             "request": bool(REQUEST_PATTERNS.search(view)) or any(w in view for w in DEVANAGARI_REQUEST),
@@ -269,6 +288,10 @@ class SMSDetector:
             "remote_app": (REMOTE_ACCESS_APPS.search(view).group(1) if REMOTE_ACCESS_APPS.search(view)
                            and INSTALL_WORDS.search(view) else ""),
         }
+        # A clean-looking unknown domain is only risky next to a money lure (prize, payment ask, UPI ID);
+        # genuine job offers and bill reminders often link to such domains.
+        if a["reward"] or a["payment_ask"] or a["upi"]:
+            a["risky_links"] += [(h, r[5:]) for h, r in links if r and r.startswith("WEAK:")]
         return a
 
     @staticmethod
@@ -336,11 +359,11 @@ class SMSDetector:
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
 
-        if p >= self.t_scam and not signals:
+        if p >= self.t_scam and not [x for x in signals if x != "Written in Devanagari script"]:
             # A red SCAM needs at least one reason the user can see. Model-only alarms are mostly look-alike
             # chats ("please call me back"): say we are not certain instead (still a warning).
             p = self.t_scam - 1e-3
-            signals = [UNEXPLAINED_SIGNAL]
+            signals = [UNEXPLAINED_SIGNAL] + signals
         if p >= self.t_scam:
             verdict = "SCAM"
         elif p >= self.t_susp:
