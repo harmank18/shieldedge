@@ -12,6 +12,7 @@ Data (training parts only; every test part is held out):
   * Ridham115 Indian SMS (AI-generated, partly audited; English, Hinglish, Hindi, Tamil, Telugu,
     Bengali, Marathi), split 40% train / 20% validation / 40% test, stratified.
   * data/curated/india_sms_train.csv (team-authored Indian messages).
+  * data/collected/train.csv (team-collected, consented, anonymised Indian SMS), only if it exists.
 Leakage control: any training message whose normalised, masked text equals a validation or test
 message (of any dataset) is dropped. Mishra & Soni partly overlaps UCI.
 
@@ -86,11 +87,26 @@ def load():
     team["source"] = "team_authored"
     team_test = pd.read_csv(os.path.join(CURATED_DIR, "india_sms_test.csv"))
 
+    # Team-collected, consented, anonymised Indian SMS (data/collection/prepare.py). Used only if present;
+    # its test part is held out like every other test set (models/eval_collected_sms.py scores it).
+    collected_dir = os.path.join(os.path.dirname(CURATED_DIR), "collected")
+    collected, collected_test = pd.DataFrame(columns=["text", "y", "source"]), pd.Series(dtype=str)
+    if os.path.exists(os.path.join(collected_dir, "train.csv")):
+        from shieldedge.anonymise import rehydrate
+        collected = pd.read_csv(os.path.join(collected_dir, "train.csv"), dtype=str).fillna("")
+        collected["text"] = collected.message.map(rehydrate)
+        collected["y"] = (collected.label == "scam").astype(int)
+        collected["source"] = "collected"
+    if os.path.exists(os.path.join(collected_dir, "test.csv")):
+        from shieldedge.anonymise import rehydrate
+        collected_test = pd.read_csv(os.path.join(collected_dir, "test.csv"), dtype=str).fillna("").message.map(rehydrate)
+
     val = {"UCI": u_val, "smishing": real["val"], "indian": i_val}
     test = {"UCI": u_test, "smishing": real["test"], "indian": i_test}
     held = set(map(norm, pd.concat([*(d.text for d in val.values()), *(d.text for d in test.values()),
-                                    team_test.message])))
-    train = pd.concat([u_train, real["train"], synth, i_train, team], ignore_index=True)
+                                    team_test.message, collected_test])))
+    train = pd.concat([u_train, real["train"], synth, i_train, team, collected[["text", "y", "source"]]],
+                      ignore_index=True)
     before = len(train)
     train = train[~train.text.map(norm).isin(held)].drop_duplicates("text")
     print(f"Train: {len(train):,} messages after removing {before - len(train)} that match a val/test message "

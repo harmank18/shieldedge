@@ -1,0 +1,3 @@
+message,label,category,language,contributor,received,notes
+"Rs 3,000.00 credited to your A/c XX0000 on 10-11-26 by UPI from <NAME> Avl Bal Rs 12,431.55 -SBI",ham,bank_alert,en,EXAMPLE,2026-11,synthetic example row - delete
+"Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz/<PATH>",scam,kyc,hinglish,EXAMPLE,2026-11,synthetic example row - delete
