@@ -130,6 +130,36 @@ def run_benchmark(url_det, sms_det, net_det, n=200):
     print(f"\nPython process RSS with all three detectors loaded: {psutil.Process().memory_info().rss / 2**20:.0f} MB")
 
 
+def use_baseline(net_det, disabled=False):
+    """Switch to the learned network baseline (own traffic only, never the CIC-IDS evaluation)."""
+    if disabled:
+        return
+    from shieldedge.baseline import load_baseline
+
+    info = load_baseline(net_det)
+    if info:
+        print(f"{DIM}Using your network baseline from {info['created']} ({info['local_flows']} flows; "
+              f"--no-baseline to ignore).{RESET}")
+
+
+def learn_network_baseline(path, net_det):
+    from shieldedge.baseline import learn_baseline, save_baseline
+    from shieldedge.flow_meter import pcap_to_flows
+
+    flows = pcap_to_flows(path)
+    try:
+        bundle = learn_baseline(net_det, flows, source=path)
+    except ValueError as exc:
+        sys.exit(f"Baseline not created: {exc}")
+    info = bundle["meta"]["baseline"]
+    out = save_baseline(bundle)
+    print(f"Learned {info['local_flows']} flows of normal traffic from {os.path.basename(path)}.")
+    print(f"On {info['holdout_flows']} held-back flows from the same capture, flagged share went from "
+          f"{info['flagged_before']:.1%} to {info['flagged_after']:.1%}.")
+    print(f"Saved to {out} (this device only). Anything in the capture now counts as normal, so record it "
+          "while nothing suspicious is happening.")
+
+
 def run_live(source, net_det, engine, runner, logger, lang="en"):
     """Live guardian: print a line per flagged flow and per scan alert, as flows finish."""
     import dpkt
@@ -178,6 +208,10 @@ def main():
     g.add_argument("--live", metavar="SOURCE",
                    help="live guardian: '-' reads a pcap stream from stdin (sudo tcpdump -i wlan0 -U -w - | ... --live -), "
                         "a path reads a capture file or FIFO, an interface name (e.g. wlan0) starts tcpdump itself")
+    g.add_argument("--learn-baseline", metavar="PCAP",
+                   help="learn this network's normal traffic from a capture (record ~10 min while nothing unusual "
+                        "happens); --live and --pcap then use it")
+    g.add_argument("--no-baseline", action="store_true", help="ignore the learned network baseline")
     g.add_argument("--flow", nargs=3, metavar=("DST_PORT", "BYTE_RATE", "PKT_RATE"),
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
@@ -228,7 +262,8 @@ def main():
         return
     if args.web:
         from shieldedge.web_dashboard import run
-        run(host=args.host, port=args.port or 8080, replay=not args.no_replay, live=args.live)
+        run(host=args.host, port=args.port or 8080, replay=not args.no_replay, live=args.live,
+            baseline=not args.no_baseline)
         return
     if args.serve:
         from shieldedge.api_server import app
@@ -254,11 +289,15 @@ def main():
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
         run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm, lang=args.lang)
+    elif args.learn_baseline:
+        learn_network_baseline(args.learn_baseline, net_det)
     elif args.live:
+        use_baseline(net_det, args.no_baseline)
         run_live(args.live, net_det, engine, runner, logger, args.lang)
     elif args.flows or args.pcap:
         host_alerts = []
         if args.pcap:
+            use_baseline(net_det, args.no_baseline)
             results, host_alerts = net_det.analyse_pcap(args.pcap)
         else:
             results = net_det.predict_csv(args.flows)

@@ -144,6 +144,7 @@ Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network vali
 | **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 12,363 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
 | **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
 | **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |
+| **Learn my network** (`--learn-baseline normal.pcap`) | Adds the user's own normal flows to the kNN reference set (thresholds unchanged, stored only on the device); used by `--live`, `--pcap` and the dashboard live feed | synthetic held-out web traffic flagged 46% → 0%, scan probes flagged as before; to be re-measured on a real home network |
 | **Hindi and Hinglish advice** (`--lang`, dashboard switch) | Vetted translations of every detector signal and of the remediation playbook | Llama 3.2 1B was tested for Hindi/Hinglish and rejected: empty or repetitive text, and translations that reversed the safety advice |
 | **Disguised SMS** | Unicode NFKC, invisible characters removed, look-alike digits mapped back (`bl0ck3d`) | zero-width disguised scams caught 67% → 100%, look-alikes 87% → 100%, no false alarms; held-out scores unchanged |
 | **Real Indian SMS kit** (`data/collection/`) | Consent form (EN + HI), anonymiser, contributor-split prepare script, evaluation; collected data is git-ignored | ready for collection |
@@ -170,6 +171,7 @@ python shieldedge.py --qr path/to/qr.png                                      # 
 python shieldedge.py --url "..." --fast                                       # skip Llama (template only)
 python shieldedge.py --sms "..." --lang hi                                    # explanation + steps in Hindi (or hinglish)
 python shieldedge.py --pcap capture.pcap                                      # flows + scan alerts from a packet capture
+sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && python shieldedge.py --learn-baseline normal.pcap   # learn normal traffic once
 sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # live guardian on your own network
 
 python shieldedge.py --alerts            # local audit log (hashes only)
@@ -242,6 +244,7 @@ shieldedge/
   flow_meter.py               pcap/pcapng -> bidirectional flows with CICFlowMeter features (no root)
   scan_detector.py            per-device port-scan / network-sweep detection across flows
   live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
+  baseline.py                 learns the user's normal traffic into the flow model (stored locally)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
   anonymise.py                removes personal data from collected SMS, keeps scam signals
   decision_engine.py          sanitised evidence, advisory trigger, uncertainty caveat

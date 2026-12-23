@@ -196,7 +196,7 @@ class Dashboard:
             time.sleep(max(0.0, FLOW_INTERVAL_S - (time.time() - t0)))
 
     # ------------------------------------------------------------------ live capture
-    def live_loop(self, source: str, safe_per_s: float = 5.0):
+    def live_loop(self, source: str, safe_per_s: float = 5.0, baseline: bool = True):
         """Feed the dashboard from the live guardian (packets -> flows -> verdicts, scan alerts).
 
         Flagged flows and scan alerts are always published and logged; SAFE flows are capped at
@@ -204,6 +204,13 @@ class Dashboard:
         from shieldedge.live import LiveGuardian, capture_error_hint, open_source
 
         budget = {"sec": None, "n": 0}
+        net = self.net
+        if baseline:  # own traffic: use the learned network baseline; the CIC replay keeps the original model
+            from shieldedge.baseline import load_baseline
+            net = NetworkDetector(os.path.join(MODELS, "network_model.joblib"))
+            info = load_baseline(net)
+            if info:
+                print(f"[dashboard] live capture uses the network baseline from {info['created']}")
 
         def on_flow(det):
             if det["verdict"] == "SAFE":
@@ -224,7 +231,7 @@ class Dashboard:
             print(f"[dashboard] live capture unavailable: {exc}")
             return
         try:
-            stats = LiveGuardian(self.net, on_flow, on_alert).run(stream)
+            stats = LiveGuardian(net, on_flow, on_alert).run(stream)
             print(f"[dashboard] live capture ended: {stats}")
         except Exception as exc:  # bad stream or tcpdump without capture rights: keep the dashboard up
             print(f"[dashboard] live capture stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
@@ -471,12 +478,12 @@ def create_app(dash: Dashboard) -> Flask:
     return app
 
 
-def run(host: str = "127.0.0.1", port: int = 8080, replay: bool = True, live: str = None):
+def run(host: str = "127.0.0.1", port: int = 8080, replay: bool = True, live: str = None, baseline: bool = True):
     dash = Dashboard(replay=replay)
     threading.Thread(target=dash.replay_loop, daemon=True).start()
     if live:
         print(f"[dashboard] live capture from {live}")
-        threading.Thread(target=dash.live_loop, args=(live,), daemon=True).start()
+        threading.Thread(target=dash.live_loop, args=(live, 5.0, baseline), daemon=True).start()
     app = create_app(dash)
     if host not in ("127.0.0.1", "localhost", "::1"):
         print(f"[dashboard] WARNING: binding to {host} exposes the dashboard to the network.")

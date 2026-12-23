@@ -54,7 +54,7 @@ def test_truncated_stream_is_handled(tmp_path):
 def test_cli_live_stdin(tmp_path):
     path = tmp_path / "cap.pcap"
     _capture(path)
-    env = dict(os.environ, SHIELDEDGE_DB=str(tmp_path / "alerts.db"))
+    env = dict(os.environ, SHIELDEDGE_DB=str(tmp_path / "alerts.db"), SHIELDEDGE_BASELINE=str(tmp_path / "none.joblib"))
     out = subprocess.run([sys.executable, os.path.join(BASE, "shieldedge.py"), "--live", "-", "--lang", "hinglish"],
                          input=path.read_bytes(), capture_output=True, cwd=BASE, env=env, timeout=300)
     text = out.stdout.decode()

@@ -47,7 +47,7 @@ def frame(src, dst, sport, dport, flags=0, payload=b"", udp=False):
     return bytes(dpkt.ethernet.Ethernet(src=b"\x00" * 6, dst=b"\x01" * 6, type=dpkt.ethernet.ETH_TYPE_IP, data=ip))
 
 
-def synthetic_capture(sessions: int, seed: int = 0) -> bytes:
+def synthetic_capture(sessions: int, seed: int = 0, scan: bool = True) -> bytes:
     rng = random.Random(seed)
     pkts, t = [], 1_700_000_000.0
     for i in range(sessions):
@@ -67,7 +67,7 @@ def synthetic_capture(sessions: int, seed: int = 0) -> bytes:
         for k, (s, d, sp, dp, fl, pl) in enumerate(seq):
             pkts.append((t + 0.005 * k, frame(s, d, sp, dp, fl, pl)))
     t += 1
-    for port in range(1, 1001):  # one port scan
+    for port in range(1, 1001 if scan else 1):  # one port scan
         pkts.append((t + port * 0.001, frame("192.168.1.66", "192.168.1.1", 40000, port, S)))
         pkts.append((t + port * 0.001 + 0.0002, frame("192.168.1.1", "192.168.1.66", port, 40000, R | A)))
     pkts.sort(key=lambda p: p[0])

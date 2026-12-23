@@ -48,3 +48,6 @@ models/sms_pipeline_baseline.joblib
 
 # Team-collected SMS (private, consented; never commit)
 data/collected/
+
+# Per-device learned network baseline (contains statistics of private traffic)
+models/local/
