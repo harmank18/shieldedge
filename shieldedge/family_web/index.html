@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1016">
-  <title>ShieldEdge - check a message</title>
+  <title>ShieldEdge - home safety</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg">
   <link rel="stylesheet" href="/static/family.css">
@@ -12,7 +12,7 @@
 <body>
   <header>
     <img src="/static/icon.svg" alt="" class="logo">
-    <h1 data-t="title">Check a message</h1>
+    <h1 data-t="app_title">ShieldEdge</h1>
     <button id="bigText" class="tool" aria-pressed="false" title="Larger text">A+</button>
     <div class="langs" role="group" aria-label="Language">
       <button data-lang="en">English</button>
@@ -29,6 +29,67 @@
         <button type="submit" class="big" data-t="pin_go">Continue</button>
       </form>
       <p id="pinErr" class="err" role="alert"></p>
+    </section>
+
+    <nav id="tabs" class="tabs" hidden>
+      <button id="tabHome" class="on" data-t="tab_home">Home</button>
+      <button id="tabCheck" data-t="tab_check">Check a message</button>
+    </nav>
+
+    <section id="safeBox" hidden>
+      <div id="status" class="status ok" role="status">
+        <div id="statusIcon" class="status-icon" aria-hidden="true">✓</div>
+        <div>
+          <div id="statusTitle" class="status-title"></div>
+          <div id="statusSub" class="status-sub"></div>
+        </div>
+      </div>
+      <button id="sosBtn" class="sos">
+        <span data-t="sos_btn">I clicked a link / I paid money</span>
+        <small data-t="sos_sub">Tap here: what to do in the first 10 minutes</small>
+      </button>
+      <button id="speakHome" class="big secondary" data-t="speak">Read it aloud</button>
+      <h2 data-t="week_title">This week ShieldEdge</h2>
+      <div class="tiles">
+        <div class="tile"><span id="nBlocked" class="num">0</span><span data-t="n_blocked">scam websites blocked</span></div>
+        <div class="tile"><span id="nWarned" class="num">0</span><span data-t="n_warned">scam messages caught</span></div>
+        <div class="tile"><span id="nHome" class="num">0</span><span data-t="n_home">Wi-Fi problems found</span></div>
+      </div>
+      <div id="homeBox" hidden>
+        <h2 data-t="home_title">Home Wi-Fi</h2>
+        <p id="homeStatus" class="hint"></p>
+        <div id="homeAlerts"></div>
+      </div>
+      <h2 data-t="stopped_title">What ShieldEdge stopped</h2>
+      <ol id="timeline" class="timeline"></ol>
+      <p id="timelineEmpty" class="hint" data-t="stopped_none">Nothing yet. ShieldEdge is watching quietly.</p>
+      <details class="name-box">
+        <summary data-t="name_title">Name this phone</summary>
+        <p class="hint" data-t="name_help">So the list says "Papa's phone" instead of a number.</p>
+        <form id="nameForm" class="name-form">
+          <input id="deviceName" class="sender" maxlength="30" autocomplete="off">
+          <button type="submit" class="tool" data-t="save">Save</button>
+        </form>
+      </details>
+    </section>
+
+    <section id="sosBox" hidden>
+      <button id="sosBack" class="tool" data-t="back">← Back</button>
+      <h2 class="sos-title" data-t="sos_title">Don't panic. Do these now, in this order:</h2>
+      <ol class="sos-steps">
+        <li><a class="call" href="tel:1930" data-t="sos_1930">Call 1930 (cyber fraud helpline) right now</a>
+            <p class="hint" data-t="sos_1930_why">The sooner you call, the better the chance the bank can freeze the money. Tell them the time, amount and UPI ID or account it went to.</p></li>
+        <li><strong data-t="sos_block">Block your card and UPI</strong>
+            <p class="hint" data-t="sos_block_how">Open your bank app and block the card / turn off UPI, or call the number on the back of your card. Do not use any number from the scam message.</p></li>
+        <li><strong data-t="sos_apps">Remove any app they told you to install</strong>
+            <p class="hint" data-t="sos_apps_how">AnyDesk, TeamViewer, QuickSupport or an .apk file: uninstall it. If you shared your screen, switch the phone to flight mode first.</p></li>
+        <li><strong data-t="sos_pw">Change passwords and PINs</strong>
+            <p class="hint" data-t="sos_pw_how">Change your UPI PIN, net-banking password and email password from a different, safe phone if you can.</p></li>
+        <li><a class="big secondary link" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-t="sos_report">File a complaint at cybercrime.gov.in</a>
+            <p class="hint" data-t="sos_report_how">Keep screenshots of the message, the payment and the caller's number. They are needed for the complaint.</p></li>
+        <li><strong data-t="sos_tell">Tell the family</strong>
+            <p class="hint" data-t="sos_tell_how">Scammers often call back pretending to be police or the bank "to help recover the money". That is a second scam. Real police never ask for money.</p></li>
+      </ol>
     </section>
 
     <section id="checkBox" hidden>
@@ -68,11 +129,6 @@
           <p id="fbThanks" class="hint" role="status"></p>
         </div>
       </div>
-    </section>
-    <section id="homeBox" hidden>
-      <h2 data-t="home_title">Home Wi-Fi</h2>
-      <p id="homeStatus" class="hint"></p>
-      <div id="homeAlerts"></div>
     </section>
   </main>
   <script src="/static/family.js"></script>

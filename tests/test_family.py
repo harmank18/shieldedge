@@ -287,3 +287,64 @@ def test_trust_counts_in_session(tmp_path):
         c.post("/api/feedback", json={"verdict": "SCAM", "right": right})
     assert c.get("/api/session").get_json()["feedback"] == {"right": 5, "total": 6}
     assert "feedback" not in c.get("/api/session", environ_base=PHONE).get_json()  # not before the PIN
+
+
+def test_home_safety_screen_summary(tmp_path):
+    """The home screen: protection status, this week's counts, the timeline and family device names."""
+    app, home = _home_app(tmp_path)
+    c = app.test_client()
+    assert c.get("/api/summary", environ_base=PHONE).status_code == 401
+    d = c.get("/api/summary").get_json()
+    assert d["week"]["home_alerts"] == 1 and d["protected"]["shield"] is False
+    assert d["protected"]["watch"] is bool(home.status.get("running"))  # the test capture has ended
+    assert d["timeline"][0]["kind"] == "port_scan"
+    # a scam the family checked is counted; a safe one is not; the message text is never stored
+    c.post("/api/check", json={"text": SCAM, "lang": "hi"})
+    c.post("/api/check", json={"text": "Hi beta, call me when free", "lang": "hi"})
+    # a blocked website from the scam shield
+    home.on_alert({"kind": "blocked", "src": "192.168.1.23", "target": "sbi-kyc.top", "verdict": "PHISHING"})
+    # the companion app reports a warning it showed
+    c.post("/api/login", json={"pin": "4821"}, environ_base=PHONE)
+    assert c.post("/api/event", json={"detail": "SMS"}, environ_base=PHONE).get_json()["ok"]
+    c.post("/api/devices", json={"name": "  Papa's   phone "}, environ_base=PHONE)
+    d = c.get("/api/summary", environ_base=PHONE).get_json()
+    assert d["week"] == {"blocked": 1, "warned": 2, "home_alerts": 1}
+    assert d["you"] == "192.168.1.23" and d["names"]["192.168.1.23"] == "Papa's phone"
+    kinds = [e["kind"] for e in d["timeline"]]
+    assert kinds[:3] == ["app_warning", "blocked", "checked_scam"]
+    blocked = d["timeline"][1]
+    assert blocked["detail"] == "sbi-kyc.top" and blocked["name"] == "Papa's phone"
+    state = open(os.path.join(os.environ["SHIELDEDGE_FAMILY_STATE"], "family_events.json"), encoding="utf-8").read()
+    assert "ब्लॉक" not in state and "Hi beta" not in state
+
+
+def test_family_events_rolling_and_private(tmp_path):
+    from shieldedge.family_events import KEEP, FamilyEvents
+    ev = FamilyEvents(str(tmp_path))
+    for i in range(KEEP + 20):
+        ev.add("blocked", "10.0.0.2", f"x{i}.top", ts=1_000_000 + i)
+    assert len(ev.events) == KEEP
+    again = FamilyEvents(str(tmp_path))  # survives a restart
+    assert len(again.events) == KEEP and again.events[-1]["detail"] == f"x{KEEP + 19}.top"
+    assert oct(os.stat(again.path).st_mode & 0o777) == "0o600"
+    s = again.summary(now=1_000_000 + KEEP + 20)
+    assert s["week"]["blocked"] == KEEP and len(s["timeline"]) == 20
+    again.name("10.0.0.2", "")  # empty name removes it
+    assert "10.0.0.2" not in again.names
+
+
+def test_page_has_home_screen_and_emergency_steps(app_db):
+    html = app_db[0].test_client().get("/").get_data(as_text=True)
+    for marker in ('id="safeBox"', 'id="sosBox"', 'href="tel:1930"', "cybercrime.gov.in", 'id="timeline"'):
+        assert marker in html
+
+
+def test_scan_card_folds_earlier_flow_events():
+    from shieldedge.family import HomeAlerts
+    from shieldedge.family_events import FamilyEvents
+    import tempfile
+    home = HomeAlerts()
+    home.events = FamilyEvents(tempfile.mkdtemp())
+    home.add({"endpoints": "192.168.1.40:5555->192.168.1.1:23", "flow_summary": "telnet"}, "flow")
+    home.on_alert({"kind": "port_scan", "src": "192.168.1.40", "target": "192.168.1.1"})
+    assert [e["kind"] for e in home.events.events] == ["port_scan"]

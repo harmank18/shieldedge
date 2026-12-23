@@ -78,10 +78,7 @@ class HomeAlerts:
         self.status = {"running": False, "source": None, "baseline": None, "flows": 0}
         self._last_flow_alert = {}
         self._scanners = {}
-
-    def add(self, det: dict, kind: str):
-        with self.lock:
-            self.items.append({"id": next(self.ids), "ts": time.time(), "kind": kind, "det": det})
+        self.events = None  # FamilyEvents, set by create_family_app
 
     # Signals that do not justify telling the family on their own: model-only scores, and the per-flow
     # scan rule (the scan detector reports the whole scan once instead of every probe).
@@ -106,10 +103,21 @@ class HomeAlerts:
         src, now = det.get("src", ""), time.time()
         self._scanners[src] = now
         with self.lock:  # single-flow cards from the scanner are part of the scan: fold them in
-            for a in [a for a in self.items if a["kind"] == "flow" and a["det"].get("endpoints", "").startswith(src + ":")
-                      and now - a["ts"] < self.REPEAT_S]:
+            folded = [a for a in self.items if a["kind"] == "flow" and a["det"].get("endpoints", "").startswith(src + ":")
+                      and now - a["ts"] < self.REPEAT_S]
+            for a in folded:
                 self.items.remove(a)
+        if folded and self.events is not None:
+            self.events.forget("flow", src, [a["ts"] for a in folded])
         self.add(det, det.get("kind", "scan"))
+
+    def add(self, det: dict, kind: str):
+        ts = time.time()
+        with self.lock:
+            self.items.append({"id": next(self.ids), "ts": ts, "kind": kind, "det": det})
+        if self.events is not None:  # the family's "what ShieldEdge stopped" timeline
+            src = det.get("src") or det.get("endpoints", "").split(":")[0]
+            self.events.add(kind, src, det.get("target") or det.get("flow_summary", ""), ts=ts)
 
     def recent(self, since_id: int = 0) -> list:
         with self.lock:
@@ -238,13 +246,22 @@ def _save_anonymised(directory, text: str, verdict: str, right: bool) -> bool:
 
 def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None,
                       secret_path: str = None, feedback_path: str = None, collect_dir: str = None,
-                      household_path: str = None) -> Flask:
+                      household_path: str = None, events_dir: str = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE + 64 * 1024
     secret = _session_secret(secret_path)
     feedback_path = feedback_path or os.path.join(LOCAL_DIR, "family_feedback.json")
     from shieldedge.household import HouseholdList, apply as apply_household
     household = HouseholdList(household_path)
+    from shieldedge.family_events import FamilyEvents
+    events = FamilyEvents(events_dir)
+    if home is not None:
+        with home.lock:  # alerts raised before the page started still belong on the timeline
+            early = list(home.items)
+        for a in early:
+            src = a["det"].get("src") or a["det"].get("endpoints", "").split(":")[0]
+            events.add(a["kind"], src, a["det"].get("target") or a["det"].get("flow_summary", ""), ts=a["ts"])
+        home.events = events
 
     def with_household(det: dict, text: str, verdict_if_known: str) -> dict:
         """Flag at once anything containing a contact point the family already confirmed as a scam."""
@@ -405,6 +422,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             logger.log_alert(ev["input_type"], text_for_log, ev["verdict"], ev["confidence"])
             if ev["verdict"] in ("SCAM", "PHISHING"):
                 out["report"] = report_text(det, kind, text_for_log)
+                detail = {"URL": ev.get("target", "") or "link", "UPI_QR": "UPI QR"}.get(kind, "SMS")
+                events.add("checked_scam", request.remote_addr or "", detail)
         else:
             out.update(explanation="", steps=[], caveat="")
         if kind == "UPI_QR":  # always say whom the QR pays, even when nothing else is wrong
@@ -501,6 +520,36 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             saved = _save_anonymised(collect_dir, text, verdict, right)
         return jsonify({"ok": True, "saved": saved, "learned": learned, "stats": stats})
 
+    @app.route("/api/summary")
+    def summary():
+        """Home safety screen: is the home protected, what was stopped this week, the timeline."""
+        if not authed():
+            abort(401)
+        out = events.summary()
+        out["protected"] = {"shield": bool(home is not None and home.status.get("shield")),
+                            "watch": bool(home is not None and home.status.get("running"))}
+        out["you"] = request.remote_addr or ""
+        return jsonify(out)
+
+    @app.route("/api/devices", methods=["POST"])
+    def devices():
+        """Give a device a family name, e.g. 'Papa's phone'."""
+        if not authed():
+            abort(401)
+        d = request.get_json(silent=True) or {}
+        device = str(d.get("device") or request.remote_addr or "")
+        events.name(device, str(d.get("name", "")))
+        return jsonify({"ok": True, "names": events.names})
+
+    @app.route("/api/event", methods=["POST"])
+    def app_event():
+        """The companion app reports a warning it showed on the phone (type only, no message text)."""
+        if not authed():
+            abort(401)
+        d = request.get_json(silent=True) or {}
+        events.add("app_warning", request.remote_addr or "", str(d.get("detail", "SMS"))[:30])
+        return jsonify({"ok": True})
+
     @app.route("/api/home")
     def home_alerts():
         """Home Wi-Fi alerts for the family page, explained in the requested language."""
@@ -593,6 +642,8 @@ def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
         logger.log_alert("URL", det["input"], det["verdict"], det["confidence"])
 
     shield = DnsShield(url_det, upstream=upstream or default_upstream(), block_ip=block_ip, on_block=on_block)
+    if home is not None:
+        home.status["shield"] = True
     try:
         server = shield.serve("0.0.0.0", port)
     except OSError as exc:

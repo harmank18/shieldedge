@@ -2,6 +2,24 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        app_title: "ShieldEdge", tab_home: "Home", tab_check: "Check a message",
+        week_title: "This week ShieldEdge", n_blocked: "scam websites blocked", n_warned: "scam messages caught", n_home: "Wi-Fi problems found",
+        sos_btn: "I clicked a link / I paid money", sos_sub: "Tap here: what to do in the first 10 minutes",
+        stopped_title: "What ShieldEdge stopped", stopped_none: "Nothing yet. ShieldEdge is watching quietly.",
+        name_title: "Name this phone", name_help: "So the list says \"Papa's phone\" instead of a number.", save: "Save", back: "← Back", name_saved: "Saved",
+        sos_title: "Don't panic. Do these now, in this order:",
+        sos_1930: "Call 1930 (cyber fraud helpline) right now",
+        sos_1930_why: "The sooner you call, the better the chance the bank can freeze the money. Tell them the time, amount and UPI ID or account it went to.",
+        sos_block: "Block your card and UPI", sos_block_how: "Open your bank app and block the card / turn off UPI, or call the number on the back of your card. Do not use any number from the scam message.",
+        sos_apps: "Remove any app they told you to install", sos_apps_how: "AnyDesk, TeamViewer, QuickSupport or an .apk file: uninstall it. If you shared your screen, switch the phone to flight mode first.",
+        sos_pw: "Change passwords and PINs", sos_pw_how: "Change your UPI PIN, net-banking password and email password from a different, safe phone if you can.",
+        sos_report: "File a complaint at cybercrime.gov.in", sos_report_how: "Keep screenshots of the message, the payment and the caller's number. They are needed for the complaint.",
+        sos_tell: "Tell the family", sos_tell_how: "Scammers often call back pretending to be police or the bank \"to help recover the money\". That is a second scam. Real police never ask for money.",
+        st_ok: "Your home is protected", st_alert: "Problem found on the home Wi-Fi", st_alert_sub: "See below for what to do.",
+        st_off: "Home protection is off", st_off_sub: "Message checks work, but the Wi-Fi watch and scam shield are not running.",
+        on_shield: "Scam shield on", on_watch: "Wi-Fi watch on",
+        ev_blocked: "Blocked a scam website: {d}", ev_checked_scam: "Caught a scam ({d})", ev_app_warning: "Warned about a scam message on the phone",
+        ev_home: "A device on the Wi-Fi acted like it was hacked", ev_dns: "A device tried to open a scam website", ev_beacon: "A device kept contacting a suspicious server", device: "Device {ip}", this_phone: "This phone",
         sender_label: "Who sent it? (optional: the name or number at the top of the SMS, e.g. VM-SBIINB or +91 98…)",
         unknown: "A number or UPI ID alone cannot be judged",
         unknown_note: "ShieldEdge has no report of it in this house. It is a scam if it asks for an OTP, UPI PIN, card details, money to 'receive' money, or a screen-sharing app such as AnyDesk. Paste the whole message for a proper check.",
@@ -24,6 +42,24 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        app_title: "ShieldEdge", tab_home: "घर", tab_check: "संदेश जाँचें",
+        week_title: "इस हफ़्ते ShieldEdge ने", n_blocked: "धोखाधड़ी वाली वेबसाइटें रोकीं", n_warned: "धोखाधड़ी वाले संदेश पकड़े", n_home: "Wi-Fi पर समस्याएँ पकड़ीं",
+        sos_btn: "मैंने लिंक खोला / पैसे भेज दिए", sos_sub: "यहाँ दबाएँ: पहले 10 मिनट में क्या करें",
+        stopped_title: "ShieldEdge ने क्या रोका", stopped_none: "अभी तक कुछ नहीं। ShieldEdge चुपचाप नज़र रख रहा है।",
+        name_title: "इस फ़ोन का नाम रखें", name_help: "ताकि सूची में नंबर की जगह \"पापा का फ़ोन\" लिखा आए।", save: "सहेजें", back: "← वापस", name_saved: "सहेज लिया",
+        sos_title: "घबराएँ नहीं। अभी ये काम इसी क्रम में करें:",
+        sos_1930: "अभी 1930 (साइबर धोखाधड़ी हेल्पलाइन) पर कॉल करें",
+        sos_1930_why: "जितनी जल्दी कॉल करेंगे, बैंक के पैसे रोक पाने की संभावना उतनी ज़्यादा है। समय, रकम और जिस UPI ID या खाते में पैसे गए, वह बताएँ।",
+        sos_block: "अपना कार्ड और UPI बंद करें", sos_block_how: "बैंक ऐप खोलकर कार्ड ब्लॉक करें / UPI बंद करें, या कार्ड के पीछे लिखे नंबर पर कॉल करें। धोखाधड़ी वाले संदेश का कोई नंबर इस्तेमाल न करें।",
+        sos_apps: "उनके कहने पर डाला गया ऐप हटाएँ", sos_apps_how: "AnyDesk, TeamViewer, QuickSupport या कोई .apk फ़ाइल: उसे अनइंस्टॉल करें। अगर स्क्रीन शेयर की थी, तो पहले फ़ोन को फ़्लाइट मोड में डालें।",
+        sos_pw: "पासवर्ड और PIN बदलें", sos_pw_how: "UPI PIN, नेट-बैंकिंग पासवर्ड और ईमेल पासवर्ड बदलें, हो सके तो किसी दूसरे सुरक्षित फ़ोन से।",
+        sos_report: "cybercrime.gov.in पर शिकायत दर्ज करें", sos_report_how: "संदेश, भुगतान और कॉल करने वाले के नंबर के स्क्रीनशॉट रखें। शिकायत में इनकी ज़रूरत पड़ती है।",
+        sos_tell: "परिवार को बताएँ", sos_tell_how: "धोखेबाज़ अक्सर दोबारा पुलिस या बैंक बनकर \"पैसे वापस दिलाने\" के लिए कॉल करते हैं। वह दूसरी धोखाधड़ी है। असली पुलिस कभी पैसे नहीं माँगती।",
+        st_ok: "आपका घर सुरक्षित है", st_alert: "घर के Wi-Fi पर समस्या मिली", st_alert_sub: "नीचे देखें क्या करना है।",
+        st_off: "घर की सुरक्षा बंद है", st_off_sub: "संदेश जाँच काम करती है, पर Wi-Fi निगरानी और स्कैम शील्ड चालू नहीं हैं।",
+        on_shield: "स्कैम शील्ड चालू", on_watch: "Wi-Fi निगरानी चालू",
+        ev_blocked: "धोखाधड़ी वाली वेबसाइट रोकी: {d}", ev_checked_scam: "धोखाधड़ी पकड़ी ({d})", ev_app_warning: "फ़ोन पर धोखाधड़ी वाले संदेश की चेतावनी दी",
+        ev_home: "Wi-Fi पर एक डिवाइस हैक हुए जैसा बर्ताव कर रहा था", ev_dns: "एक डिवाइस ने धोखाधड़ी वाली वेबसाइट खोलने की कोशिश की", ev_beacon: "एक डिवाइस बार-बार किसी संदिग्ध सर्वर से जुड़ रहा था", device: "डिवाइस {ip}", this_phone: "यह फ़ोन",
         sender_label: "किसने भेजा? (वैकल्पिक: SMS के ऊपर लिखा नाम या नंबर, जैसे VM-SBIINB या +91 98…)",
         unknown: "सिर्फ़ नंबर या UPI ID से फ़ैसला नहीं हो सकता",
         unknown_note: "इस घर में इसकी कोई शिकायत दर्ज नहीं है। अगर यह OTP, UPI PIN, कार्ड की जानकारी, पैसे पाने के लिए पैसे, या AnyDesk जैसा स्क्रीन-शेयरिंग ऐप माँगे, तो यह धोखाधड़ी है। सही जाँच के लिए पूरा संदेश चिपकाएँ।",
@@ -46,6 +82,24 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        app_title: "ShieldEdge", tab_home: "Ghar", tab_check: "Message check",
+        week_title: "Is hafte ShieldEdge ne", n_blocked: "scam websites rokin", n_warned: "scam messages pakde", n_home: "Wi-Fi problems pakdi",
+        sos_btn: "Maine link khola / paise bhej diye", sos_sub: "Yahan dabayein: pehle 10 minute mein kya karein",
+        stopped_title: "ShieldEdge ne kya roka", stopped_none: "Abhi tak kuch nahi. ShieldEdge chupchaap nazar rakh raha hai.",
+        name_title: "Is phone ka naam rakhein", name_help: "Taaki list mein number ki jagah \"Papa ka phone\" likha aaye.", save: "Save", back: "← Wapas", name_saved: "Save ho gaya",
+        sos_title: "Ghabrayein nahi. Abhi yeh kaam isi order mein karein:",
+        sos_1930: "Abhi 1930 (cyber fraud helpline) par call karein",
+        sos_1930_why: "Jitni jaldi call karenge, bank ke paise rok paane ka chance utna zyada. Time, amount aur jis UPI ID ya account mein paise gaye, woh batayein.",
+        sos_block: "Apna card aur UPI band karein", sos_block_how: "Bank app kholkar card block karein / UPI band karein, ya card ke peeche likhe number par call karein. Scam message ka koi number use na karein.",
+        sos_apps: "Unke kehne par daala gaya app hatayein", sos_apps_how: "AnyDesk, TeamViewer, QuickSupport ya koi .apk file: use uninstall karein. Agar screen share ki thi, toh pehle phone flight mode mein daalein.",
+        sos_pw: "Password aur PIN badlein", sos_pw_how: "UPI PIN, net-banking password aur email password badlein, ho sake toh kisi doosre safe phone se.",
+        sos_report: "cybercrime.gov.in par complaint karein", sos_report_how: "Message, payment aur call karne wale ke number ke screenshots rakhein. Complaint mein inki zaroorat padti hai.",
+        sos_tell: "Family ko batayein", sos_tell_how: "Scammers aksar dobara police ya bank bankar \"paise wapas dilane\" ke liye call karte hain. Woh doosra scam hai. Asli police kabhi paise nahi maangti.",
+        st_ok: "Aapka ghar surakshit hai", st_alert: "Ghar ke Wi-Fi par problem mili", st_alert_sub: "Neeche dekhein kya karna hai.",
+        st_off: "Ghar ki suraksha band hai", st_off_sub: "Message check kaam karta hai, par Wi-Fi nigrani aur scam shield chalu nahi hain.",
+        on_shield: "Scam shield chalu", on_watch: "Wi-Fi nigrani chalu",
+        ev_blocked: "Scam website block ki: {d}", ev_checked_scam: "Scam pakda ({d})", ev_app_warning: "Phone par scam message ki warning di",
+        ev_home: "Wi-Fi par ek device hack hue jaisa behave kar raha tha", ev_dns: "Ek device ne scam website kholne ki koshish ki", ev_beacon: "Ek device baar-baar kisi suspicious server se jud raha tha", device: "Device {ip}", this_phone: "Yeh phone",
         sender_label: "Kisne bheja? (optional: SMS ke upar likha naam ya number, jaise VM-SBIINB ya +91 98…)",
         unknown: "Sirf number ya UPI ID se faisla nahi ho sakta",
         unknown_note: "Is ghar mein iski koi shikayat darj nahi hai. Agar yeh OTP, UPI PIN, card details, paise paane ke liye paise, ya AnyDesk jaisa screen-sharing app maange, toh yeh scam hai. Sahi check ke liye poora message paste karein.",
@@ -69,7 +123,7 @@ const T = {
         empty: "Pehle koi message paste karein.", error: "Abhi check nahi ho paaya. Kya ShieldEdge device on hai?" },
 };
 let lang = localStorage.getItem("se-lang");
-if (!T[lang]) lang = (navigator.language || "").startsWith("hi") ? "hi" : "en";
+if (!T[lang]) lang = "hi";  // most family members read Hindi; one tap switches
 const t = (k) => T[lang][k];
 
 function applyLang() {
@@ -78,7 +132,7 @@ function applyLang() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
-  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); pollHome(); showTrust();
+  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); refresh(); showTrust();
   if (!$("result").hidden && $("msg").value.trim()) check();
 }));
 
@@ -182,10 +236,12 @@ function show(d) {
 }
 
 let homeSeen = Number(sessionStorage.getItem("se-home-seen") || 0);
+let homeState = { enabled: false, watching: false, alerts: 0 };
 async function pollHome() {
-  if ($("checkBox").hidden) return;
+  if ($("tabs").hidden) return;
   let d;
   try { d = await fetch(`/api/home?lang=${lang}`).then((r) => r.json()); } catch (e) { return; }
+  homeState = { enabled: !!d.enabled, watching: !!d.watching, alerts: (d.alerts || []).length };
   if (!d.enabled) { $("homeBox").hidden = true; return; }
   $("homeBox").hidden = false;
   const list = $("homeAlerts");
@@ -254,15 +310,104 @@ function showTrust() {
   el.textContent = t("trust").replace("{r}", trustStats.right).replace("{n}", trustStats.total);
 }
 
-function showPin() { $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").focus(); }
-function showCheck() { $("pinBox").hidden = true; $("checkBox").hidden = false; pollHome(); }
-setInterval(pollHome, 15000);
+// ------------------------------------------------------------- home safety screen
+const EV_ICON = { blocked: "🛡", checked_scam: "✉", app_warning: "📱", dns: "🔗" };
+let summary = null;
+function fmtTime(ts) {
+  return new Date(ts * 1000).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN",
+                                            { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+function deviceLabel(dev) {
+  if (summary && summary.names[dev]) return summary.names[dev];
+  if (summary && dev === summary.you) return t("this_phone");
+  return t("device").replace("{ip}", dev);
+}
+function eventText(e) {
+  const key = { blocked: "ev_blocked", checked_scam: "ev_checked_scam", app_warning: "ev_app_warning",
+                dns: "ev_dns", beacon: "ev_beacon" }[e.kind] || "ev_home";
+  return t(key).replace("{d}", e.detail || "");
+}
+async function refreshSummary() {
+  if ($("tabs").hidden) return;
+  try {
+    const r = await fetch("/api/summary");
+    if (r.status === 401) { showPin(); return; }
+    summary = await r.json();
+  } catch (e) { return; }
+  $("nBlocked").textContent = summary.week.blocked;
+  $("nWarned").textContent = summary.week.warned;
+  $("nHome").textContent = summary.week.home_alerts;
+  const on = [];
+  if (summary.protected.shield) on.push(t("on_shield"));
+  if (summary.protected.watch || homeState.watching) on.push(t("on_watch"));
+  const box = $("status");
+  if (homeState.alerts) {
+    box.className = "status alert"; $("statusIcon").textContent = "!";
+    $("statusTitle").textContent = t("st_alert"); $("statusSub").textContent = t("st_alert_sub");
+  } else if (!on.length) {
+    box.className = "status off"; $("statusIcon").textContent = "–";
+    $("statusTitle").textContent = t("st_off"); $("statusSub").textContent = t("st_off_sub");
+  } else {
+    box.className = "status ok"; $("statusIcon").textContent = "✓";
+    $("statusTitle").textContent = t("st_ok"); $("statusSub").textContent = on.join(" · ");
+  }
+  const list = $("timeline");
+  list.replaceChildren();
+  summary.timeline.forEach((e) => {
+    const li = document.createElement("li");
+    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = EV_ICON[e.kind] || "⚠";
+    const body = document.createElement("div");
+    const what = document.createElement("div"); what.textContent = eventText(e);
+    const when = document.createElement("div"); when.className = "when";
+    when.textContent = `${fmtTime(e.ts)} · ${e.name || deviceLabel(e.device)}`;
+    body.append(what, when); li.append(ic, body); list.append(li);
+  });
+  $("timelineEmpty").hidden = summary.timeline.length > 0;
+  if (document.activeElement !== $("deviceName")) $("deviceName").value = summary.names[summary.you] || "";
+}
+async function refresh() { await pollHome(); await refreshSummary(); }
+
+let tab = "home";
+function setTab(name) {
+  tab = name;
+  $("safeBox").hidden = name !== "home"; $("checkBox").hidden = name !== "check"; $("sosBox").hidden = name !== "sos";
+  $("tabHome").classList.toggle("on", name === "home"); $("tabCheck").classList.toggle("on", name === "check");
+  if (name === "home") refresh();
+  window.scrollTo(0, 0);
+}
+$("tabHome").addEventListener("click", () => setTab("home"));
+$("tabCheck").addEventListener("click", () => setTab("check"));
+$("sosBtn").addEventListener("click", () => setTab("sos"));
+$("sosBack").addEventListener("click", () => setTab("home"));
+$("nameForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  await fetch("/api/devices", { method: "POST", headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ name: $("deviceName").value.trim() }) }).catch(() => {});
+  $("deviceName").blur(); refreshSummary();
+});
+$("speakHome").addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) return;
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  const parts = [$("statusTitle").textContent, $("statusSub").textContent, t("week_title"),
+                 `${$("nBlocked").textContent} ${t("n_blocked")}`, `${$("nWarned").textContent} ${t("n_warned")}`,
+                 `${$("nHome").textContent} ${t("n_home")}`];
+  const u = new SpeechSynthesisUtterance(parts.join(". "));
+  u.lang = VOICE_LANG[lang]; u.rate = 0.9;
+  speechSynthesis.speak(u);
+});
+
+function showPin() {
+  $("pinBox").hidden = false; ["tabs", "safeBox", "checkBox", "sosBox"].forEach((id) => { $(id).hidden = true; });
+  $("pin").focus();
+}
+function showCheck(startTab) { $("pinBox").hidden = true; $("tabs").hidden = false; setTab(startTab || tab); }
+setInterval(refresh, 15000);
 
 $("pinForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
                                         body: JSON.stringify({ pin: $("pin").value.trim() }) });
-  if (r.ok) { $("pinErr").textContent = ""; showCheck(); if ($("msg").value.trim()) check(); return; }
+  if (r.ok) { $("pinErr").textContent = ""; const has = !!$("msg").value.trim(); showCheck(has ? "check" : "home"); if (has) check(); return; }
   const d = await r.json().catch(() => ({}));
   $("pinErr").textContent = t(d.error === "too_many" ? "too_many" : "wrong_pin");
 });
@@ -296,6 +441,6 @@ $("qrIn").addEventListener("change", async () => {
   const s = await fetch("/api/session").then((r) => r.json()).catch(() => ({ authed: false }));
   trustStats = s.feedback || null;
   showTrust();
-  if (s.authed) { showCheck(); if (shared) check(); } else { showPin(); }
+  if (s.authed) { showCheck(shared ? "check" : "home"); if (shared) check(); } else { showPin(); }
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();

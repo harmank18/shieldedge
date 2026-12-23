@@ -1,6 +1,17 @@
-# Family phone check
+# Family phone page
 
-The ShieldEdge device (Raspberry Pi 5, or a laptop) serves a page on the home Wi-Fi. Anyone in the family can open it on their phone and check a suspicious SMS, WhatsApp forward or link. The answer comes back in English, Hindi or Hinglish, with what to do. Nothing leaves the house.
+The ShieldEdge device (Raspberry Pi 5, or a laptop) serves a page on the home Wi-Fi. It opens on the **Home** tab, a home safety screen that needs no typing: is the home protected, what ShieldEdge stopped this week, and a big red **"I clicked a link / I paid money"** button. **Check a message** is the second tab, for when someone wants to ask about an SMS, WhatsApp forward, link or QR code. Everything is in Hindi (the default), Hinglish or English. Nothing leaves the house.
+
+| Home (Hindi, a hacked TV found on the Wi-Fi) | "I clicked a link / I paid money" |
+|---|---|
+| ![Home safety screen in Hindi](family_home_safety_hindi.png) | ![Emergency steps in Hindi](family_emergency_hindi.png) |
+
+**Home tab**
+- **Status card:** green "आपका घर सुरक्षित है" (your home is protected) with what is running (scam shield, Wi-Fi watch); red when the Wi-Fi watch has found a problem; amber when the home protection is not running.
+- **This week:** scam websites blocked by the shield, scam messages caught (checked here or warned by the companion app at home), Wi-Fi problems found.
+- **What ShieldEdge stopped:** a timeline with the time and the family member's device ("Papa ka phone"; each phone can name itself under "Name this phone"). It stores only the kind of event, the device address and a domain or type, never message text (`models/local/family_events.json`, mode 600, last 300 events).
+- **Emergency steps** in the order that matters: call 1930, block card/UPI from the bank app, remove screen-sharing apps, change PINs and passwords, complain at cybercrime.gov.in with screenshots, and warn the family about "recovery" calls (a second scam).
+- **Read aloud** reads the status and the week's numbers.
 
 ![Hindi electricity cut-off scam checked on a phone](family_check_hindi.png)
 

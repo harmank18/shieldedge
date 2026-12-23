@@ -5,7 +5,7 @@
 #   PORT=8091 PIN=246810 ./scripts/demo_phase2.sh
 # It builds a recorded home capture (normal traffic, a phishing lookup, a hacked TV scanning the
 # router), starts the family page with the home Wi-Fi watch reading it, and prints what to paste.
-# Uses a throwaway audit log, feedback store and household list, so the real ones stay untouched.
+# Uses a throwaway audit log, feedback store, household list and family timeline, so the real ones stay untouched.
 # On the Pi, use the real thing instead: docs/HOME_SETUP.md and demo/phase2_demo_script.md.
 # ==============================================================================
 set -euo pipefail
@@ -16,11 +16,13 @@ PIN="${PIN:-482193}"
 TMP="$(mktemp -d)"
 venv/bin/python scripts/make_demo_capture.py "$TMP/demo_home.pcap"
 export SHIELDEDGE_DB="$TMP/alerts.db" SHIELDEDGE_HOUSEHOLD="$TMP/household.json" \
-       SHIELDEDGE_COLLECT_DIR="$TMP/collected" SHIELDEDGE_BASELINE="$TMP/no_baseline.joblib"
+       SHIELDEDGE_COLLECT_DIR="$TMP/collected" SHIELDEDGE_BASELINE="$TMP/no_baseline.joblib" \
+       SHIELDEDGE_FAMILY_STATE="$TMP/family_state"
 cat <<MSG
 
 Open http://127.0.0.1:$PORT  (PIN $PIN on other devices; on this laptop no PIN is asked)
-The "Home Wi-Fi" section shows the phishing lookup and the TV scanning the router.
+The Home tab shows the status, this week's numbers and what ShieldEdge stopped (the phishing
+lookup and the TV scanning the router). "Check a message" is the second tab.
 Paste these, one at a time (storyboard: demo/phase2_demo_script.md):
   1. आपका SBI खाता आज ब्लॉक हो जाएगा। तुरंत पैन अपडेट करें: http://sbi-pan-seva.top
   2. Your electricity will be disconnected tonight. Call electricity officer 9823012938 immediately
