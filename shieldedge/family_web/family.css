@@ -32,3 +32,8 @@ ol { padding-left:22px; } li { margin-bottom:8px; }
 .ok-line { color:var(--safe); }
 label.big { display:block; text-align:center; cursor:pointer; }
 .big.secondary { background:var(--panel); color:var(--text); border:1px solid var(--line); }
+.tool { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:16px; font-weight:700; }
+.tool[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+body.large { font-size:23px; }
+body.large h1 { font-size:26px; } body.large .verdict { font-size:27px; } body.large textarea { font-size:22px; }
+body.large .big { font-size:24px; } body.large .hint { font-size:18px; }

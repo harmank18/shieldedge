@@ -129,3 +129,25 @@ def test_home_alert_filter():
 def test_home_disabled_without_live(app_db):
     d = app_db[0].test_client().get("/api/home").get_json()
     assert d == {"enabled": False, "alerts": []}
+
+
+def test_report_details_only_about_the_scammer(app_db):
+    c = app_db[0].test_client()
+    msg = "Rs 4,999 credited by mistake. Return it to 9182736450@ybl or call 9823012938 immediately. -Team"
+    d = c.post("/api/check", json={"text": msg, "lang": "hi"}).get_json()
+    assert d["verdict"] == "SCAM"
+    r = d["report"]
+    assert "9823012938" in r and "9182736450@ybl" in r and "Received / checked:" in r
+    assert "fraudulent SMS" in r
+    upi = c.post("/api/check", json={"text": "upi://pay?pa=9876543210@ybl&pn=SBI%20Refund&am=4999&tn=Receive%20refund",
+                                     "lang": "en"}).get_json()
+    assert "Payee UPI ID: 9876543210@ybl" in upi["report"] and "Amount in QR: Rs 4999" in upi["report"]
+    safe = c.post("/api/check", json={"text": "https://netbanking.hdfcbank.com/netbanking/"}).get_json()
+    assert "report" not in safe
+    toll = c.post("/api/check", json={"text": "Your SBI account is blocked today, update KYC at http://sbi-kyc.top or call 1800-425-3800"}).get_json()
+    assert "1800" not in toll.get("report", "").split("Message text:")[0]  # bank toll-free numbers are not 'scammer numbers'
+
+
+def test_page_has_read_aloud_and_large_text(app_db):
+    page = app_db[0].test_client().get("/").get_data(as_text=True)
+    assert 'id="speak"' in page and 'id="bigText"' in page and 'id="copyReport"' in page

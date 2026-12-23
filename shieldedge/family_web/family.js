@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        report_title: "Report it", report_help: "Copy these details into a complaint at cybercrime.gov.in, Sanchar Saathi (Chakshu), or read them out when you call 1930.", copy: "Copy report details", copied: "Copied",
+        speak: "Read it aloud", stop: "Stop reading",
         qr: "Check a QR code (photo or screenshot)", no_qr: "No QR code found in that picture. Try a closer, sharper photo.",
         qr_pay_note: "Only scan it if YOU want to pay them. You never need to scan a QR code to receive money.",
         home_title: "Home Wi-Fi", home_watching: "ShieldEdge is watching your home Wi-Fi. No problems found.",
@@ -14,6 +16,8 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        report_title: "शिकायत करें", report_help: "ये जानकारी cybercrime.gov.in या संचार साथी (चक्षु) की शिकायत में चिपकाएँ, या 1930 पर कॉल करते समय पढ़कर बताएँ।", copy: "शिकायत की जानकारी कॉपी करें", copied: "कॉपी हो गया",
+        speak: "सुनें", stop: "रोकें",
         qr: "QR कोड जाँचें (फ़ोटो या स्क्रीनशॉट)", no_qr: "इस तस्वीर में कोई QR कोड नहीं मिला। पास से साफ़ फ़ोटो लें।",
         qr_pay_note: "इसे तभी स्कैन करें जब आप ख़ुद उन्हें पैसे देना चाहते हों। पैसे पाने के लिए कभी QR स्कैन नहीं करना पड़ता।",
         home_title: "घर का Wi-Fi", home_watching: "ShieldEdge आपके घर के Wi-Fi पर नज़र रख रहा है। कोई समस्या नहीं मिली।",
@@ -26,6 +30,8 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        report_title: "Shikayat karein", report_help: "Yeh details cybercrime.gov.in ya Sanchar Saathi (Chakshu) ki shikayat mein paste karein, ya 1930 par call karte waqt padhkar batayein.", copy: "Report details copy karein", copied: "Copy ho gaya",
+        speak: "Sunein", stop: "Rokein",
         qr: "QR code check karein (photo ya screenshot)", no_qr: "Is photo mein koi QR code nahi mila. Paas se saaf photo lein.",
         qr_pay_note: "Ise tabhi scan karein jab aap khud unhe paise dena chahte hon. Paise paane ke liye kabhi QR scan nahi karna padta.",
         home_title: "Ghar ka Wi-Fi", home_watching: "ShieldEdge aapke ghar ke Wi-Fi par nazar rakh raha hai. Koi problem nahi mili.",
@@ -92,6 +98,10 @@ function show(d) {
   $("stepsTitle").hidden = !(d.steps || []).length;
   $("call1930").hidden = level !== "bad";
   $("caveat").textContent = d.caveat || "";
+  $("reportBox").hidden = !d.report;
+  $("reportText").value = d.report || "";
+  $("copyReport").textContent = t("copy");
+  if ("speechSynthesis" in window) { speechSynthesis.cancel(); $("speak").hidden = false; $("speak").textContent = t("speak"); }
   v.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -125,6 +135,40 @@ async function pollHome() {
     homeSeen = newest; sessionStorage.setItem("se-home-seen", String(newest));
   }
 }
+
+// ------------------------------------------------------------- read aloud and large text
+const VOICE_LANG = { en: "en-IN", hi: "hi-IN", hinglish: "en-IN" };
+function speakResult() {
+  if (!("speechSynthesis" in window)) return;
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); $("speak").textContent = t("speak"); return; }
+  const parts = [$("verdict").textContent, $("explain").textContent];
+  const steps = [...$("steps").children].map((li, i) => `${i + 1}. ${li.textContent}`);
+  if (steps.length) parts.push(t("what_to_do"), ...steps);
+  const u = new SpeechSynthesisUtterance(parts.join(". "));
+  u.lang = VOICE_LANG[lang];
+  u.rate = 0.9;  // a little slower than default, easier to follow
+  const voice = speechSynthesis.getVoices().find((v) => v.lang === u.lang || v.lang.startsWith(u.lang.split("-")[0]));
+  if (voice) u.voice = voice;
+  u.onend = u.onerror = () => { $("speak").textContent = t("speak"); };
+  $("speak").textContent = t("stop");
+  speechSynthesis.speak(u);
+}
+$("speak").addEventListener("click", speakResult);
+$("copyReport").addEventListener("click", async () => {
+  const box = $("reportText");
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(box.value);
+    else { box.select(); document.execCommand("copy"); }  // plain HTTP on the home network
+    $("copyReport").textContent = t("copied");
+  } catch (e) { box.select(); }
+});
+function setLarge(on) {
+  document.body.classList.toggle("large", on);
+  $("bigText").setAttribute("aria-pressed", String(on));
+  localStorage.setItem("se-large", on ? "1" : "0");
+}
+$("bigText").addEventListener("click", () => setLarge(!document.body.classList.contains("large")));
+setLarge(localStorage.getItem("se-large") === "1");
 
 function showPin() { $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").focus(); }
 function showCheck() { $("pinBox").hidden = true; $("checkBox").hidden = false; pollHome(); }

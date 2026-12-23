@@ -25,6 +25,13 @@ The page picks Hindi automatically on phones set to Hindi. The language buttons 
 
 For flagged messages the page shows a red or yellow warning, the reasons (masked numbers, the suspicious link), the vetted steps (do not click, never share OTP/UPI PIN, report on Sanchar Saathi or cybercrime.gov.in) and a big **Call 1930** button.
 
+## Made for the whole family
+- **सुनें / Read it aloud:** a speaker button reads the verdict, the reasons and the steps with the phone's own voice (Hindi voice for Hindi, Indian English otherwise), a little slower than normal. Useful for grandparents and for anyone who reads slowly.
+- **A+:** larger text everywhere. The phone remembers the setting.
+- **शिकायत करें / Report it:** after a scam verdict the page prepares the details a complaint needs: the type of fraud, the *scammer's* phone numbers, UPI IDs and links, the message and the time. Copy them into cybercrime.gov.in or Sanchar Saathi (Chakshu), or read them out on a 1930 call. Nothing about the family is included, and bank toll-free numbers are not listed as scammer numbers.
+
+![Wrong-payment scam with report details, Hindi, large text](family_report_hindi.png)
+
 ## Home Wi-Fi alerts
 The same page can show what ShieldEdge sees on the home network, for every device on the Wi-Fi (phones, smart TV, cameras), not just the one it runs on:
 ```bash

@@ -236,6 +236,37 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         det = url_det.predict(text) if kind == "URL" else sms_det.predict(text)
         return jsonify(answer(det, lang, kind, text))
 
+    def report_text(det: dict, kind: str, text: str) -> str:
+        """Details to paste into a 1930 / cybercrime.gov.in / Sanchar Saathi complaint.
+
+        Only the scammer's side (their numbers, links, UPI IDs), never anything about the family."""
+        from shieldedge.sms_detector import PHONE_PATTERN, UPI_PATTERN, URL_PATTERN, SAFE_SENDER_NUMBERS
+        when = time.strftime("%d %b %Y, %H:%M")
+        if kind == "UPI_QR":
+            u = det.get("upi", {})
+            lines = ["Type: fraudulent UPI QR code (payment request sent as a 'receive money' QR)",
+                     f"Payee UPI ID: {u.get('pa', '')}", f"Payee name shown: {u.get('pn', '')}"]
+            if u.get("am"):
+                lines.append(f"Amount in QR: Rs {u['am']}")
+            if u.get("tn"):
+                lines.append(f"Note in QR: {u['tn'][:80]}")
+        else:
+            lines = ["Type: " + ("phishing link" if kind == "URL" else "fraudulent SMS / WhatsApp message")]
+            phones = [p for p in dict.fromkeys(PHONE_PATTERN.findall(text)) if not SAFE_SENDER_NUMBERS.search(p)]
+            upis = list(dict.fromkeys(m.group(0) for m in UPI_PATTERN.finditer(text)))
+            links = list(dict.fromkeys(m.group(0).rstrip(".,)") for m in URL_PATTERN.finditer(text)
+                                       if "@" not in m.group(0)))
+            if phones:
+                lines.append("Scammer phone number(s): " + ", ".join(phones[:3]))
+            if upis:
+                lines.append("Scammer UPI ID(s): " + ", ".join(upis[:3]))
+            if links:
+                lines.append("Link(s) in the message: " + ", ".join(links[:3]))
+            lines.append("Message text: " + " ".join(text.split())[:300])
+        lines.append(f"Received / checked: {when}")
+        lines.append("Checked with ShieldEdge (offline scam detector); not clicked, not paid.")
+        return "\n".join(lines)
+
     def answer(det: dict, lang: str, kind: str, text_for_log: str) -> dict:
         ev = engine.evaluate(det)
         out = {"verdict": ev["verdict"], "kind": kind, "confidence": ev["confidence"], "lang": lang, "info": []}
@@ -243,6 +274,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             adv = runner.template_advisory(ev, lang=lang)
             out.update(explanation=adv["explanation"], steps=adv["remediation"], caveat=adv.get("caveat") or ev["caveat"])
             logger.log_alert(ev["input_type"], text_for_log, ev["verdict"], ev["confidence"])
+            if ev["verdict"] in ("SCAM", "PHISHING"):
+                out["report"] = report_text(det, kind, text_for_log)
         else:
             out.update(explanation="", steps=[], caveat="")
         if kind == "UPI_QR":  # always say whom the QR pays, even when nothing else is wrong

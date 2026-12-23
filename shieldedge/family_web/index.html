@@ -13,6 +13,7 @@
   <header>
     <img src="/static/icon.svg" alt="" class="logo">
     <h1 data-t="title">Check a message</h1>
+    <button id="bigText" class="tool" aria-pressed="false" title="Larger text">A+</button>
     <div class="langs" role="group" aria-label="Language">
       <button data-lang="en">English</button>
       <button data-lang="hi">हिंदी</button>
@@ -40,10 +41,17 @@
 
       <div id="result" hidden aria-live="polite">
         <div id="verdict" class="verdict"></div>
+        <button id="speak" class="big secondary" data-t="speak" hidden>Read it aloud</button>
         <p id="explain"></p>
         <h2 id="stepsTitle" data-t="what_to_do">What to do</h2>
         <ol id="steps"></ol>
         <a id="call1930" class="call" href="tel:1930" hidden data-t="call">Lost money? Call 1930 now</a>
+        <div id="reportBox" hidden>
+          <h2 data-t="report_title">Report it</h2>
+          <p class="hint" data-t="report_help">Copy these details into a complaint at cybercrime.gov.in, Sanchar Saathi (Chakshu), or read them out when you call 1930.</p>
+          <textarea id="reportText" rows="7" readonly></textarea>
+          <button id="copyReport" class="big secondary" data-t="copy">Copy report details</button>
+        </div>
         <p id="caveat" class="hint"></p>
       </div>
     </section>
