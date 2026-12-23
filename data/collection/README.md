@@ -2,6 +2,8 @@
 
 ShieldEdge's SMS model has seen little **real** Indian traffic: the Indian sets are mostly AI-generated or team-written. This folder is the kit for collecting real messages from friends and family, with their consent, without putting anyone's personal data at risk.
 
+**Easiest source: the family page.** With the family's consent ticked, every "was this right?" answer on the family phone page adds an anonymised, labelled row to `data/collected/raw/family_page.csv` (see `docs/FAMILY_CHECK.md`). Messages from friends and relatives can still be added by hand, as below.
+
 ## Steps
 1. **Consent first.** Go through `CONSENT.md` (English + Hindi) with each person and give them a contributor code (C01, C02, …). Keep the signed or recorded consent off GitHub.
 2. **Copy messages** into a CSV with the columns of `template.csv` and save it under `data/collected/raw/` (for example `data/collected/raw/C01.csv`). Delete the two example rows. **`data/collected/` is git-ignored: never move these files elsewhere in the repo.**

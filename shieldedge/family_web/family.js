@@ -2,6 +2,10 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        fb_q: "Was this answer right?", fb_yes: "Yes, right", fb_no: "No, wrong",
+        fb_save: "Also save an anonymised copy on this home device to help improve ShieldEdge (names, numbers and private link parts are removed; nothing leaves the house).",
+        fb_thanks: "Thank you!", fb_saved: "Thank you! An anonymised copy was saved on this device.",
+        fb_notsaved: "Thank you! The copy was not saved because it still looked personal.",
         report_title: "Report it", report_help: "Copy these details into a complaint at cybercrime.gov.in, Sanchar Saathi (Chakshu), or read them out when you call 1930.", copy: "Copy report details", copied: "Copied",
         speak: "Read it aloud", stop: "Stop reading",
         qr: "Check a QR code (photo or screenshot)", no_qr: "No QR code found in that picture. Try a closer, sharper photo.",
@@ -16,6 +20,10 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        fb_q: "क्या यह जवाब सही था?", fb_yes: "हाँ, सही", fb_no: "नहीं, गलत",
+        fb_save: "ShieldEdge को बेहतर बनाने के लिए इसकी गुमनाम कॉपी इसी घर के डिवाइस पर सहेजें (नाम, नंबर और लिंक के निजी हिस्से हटा दिए जाते हैं; कुछ भी घर से बाहर नहीं जाता)।",
+        fb_thanks: "धन्यवाद!", fb_saved: "धन्यवाद! गुमनाम कॉपी इस डिवाइस पर सहेज ली गई।",
+        fb_notsaved: "धन्यवाद! कॉपी सहेजी नहीं गई क्योंकि उसमें अब भी निजी जानकारी लग रही थी।",
         report_title: "शिकायत करें", report_help: "ये जानकारी cybercrime.gov.in या संचार साथी (चक्षु) की शिकायत में चिपकाएँ, या 1930 पर कॉल करते समय पढ़कर बताएँ।", copy: "शिकायत की जानकारी कॉपी करें", copied: "कॉपी हो गया",
         speak: "सुनें", stop: "रोकें",
         qr: "QR कोड जाँचें (फ़ोटो या स्क्रीनशॉट)", no_qr: "इस तस्वीर में कोई QR कोड नहीं मिला। पास से साफ़ फ़ोटो लें।",
@@ -30,6 +38,10 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        fb_q: "Kya yeh jawab sahi tha?", fb_yes: "Haan, sahi", fb_no: "Nahi, galat",
+        fb_save: "ShieldEdge ko behtar banane ke liye iski anonymous copy isi ghar ke device par save karein (naam, number aur link ke private hisse hata diye jaate hain; kuch bhi ghar se bahar nahi jaata).",
+        fb_thanks: "Dhanyavaad!", fb_saved: "Dhanyavaad! Anonymous copy is device par save ho gayi.",
+        fb_notsaved: "Dhanyavaad! Copy save nahi hui kyunki usmein ab bhi private jaankari lag rahi thi.",
         report_title: "Shikayat karein", report_help: "Yeh details cybercrime.gov.in ya Sanchar Saathi (Chakshu) ki shikayat mein paste karein, ya 1930 par call karte waqt padhkar batayein.", copy: "Report details copy karein", copied: "Copy ho gaya",
         speak: "Sunein", stop: "Rokein",
         qr: "QR code check karein (photo ya screenshot)", no_qr: "Is photo mein koi QR code nahi mila. Paas se saaf photo lein.",
@@ -82,6 +94,23 @@ async function check() {
   }
 }
 
+let lastCheck = null;  // {text, verdict}: what the feedback buttons refer to
+async function sendFeedback(right) {
+  if (!lastCheck) return;
+  $("fbYes").disabled = $("fbNo").disabled = true;
+  const save = $("fbSave").checked;
+  localStorage.setItem("se-save", save ? "1" : "0");
+  try {
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ verdict: lastCheck.verdict, right, save, text: save ? lastCheck.text : "" }) });
+    const d = await r.json();
+    $("fbThanks").textContent = !save ? t("fb_thanks") : d.saved ? t("fb_saved") : t("fb_notsaved");
+  } catch (e) { $("fbThanks").textContent = t("fb_thanks"); }
+}
+$("fbYes").addEventListener("click", () => sendFeedback(true));
+$("fbNo").addEventListener("click", () => sendFeedback(false));
+$("fbSave").checked = localStorage.getItem("se-save") === "1";
+
 function show(d) {
   $("result").hidden = false;
   const v = $("verdict");
@@ -98,6 +127,11 @@ function show(d) {
   $("stepsTitle").hidden = !(d.steps || []).length;
   $("call1930").hidden = level !== "bad";
   $("caveat").textContent = d.caveat || "";
+  const valid = ["SAFE", "SUSPICIOUS", "SCAM", "PHISHING"].includes(d.verdict);
+  $("fbBox").hidden = !valid;
+  $("fbYes").disabled = $("fbNo").disabled = false;
+  $("fbThanks").textContent = "";
+  lastCheck = valid ? { verdict: d.verdict, text: d.kind === "UPI_QR" || d.fromPhoto ? "" : $("msg").value.trim() } : null;
   $("reportBox").hidden = !d.report;
   $("reportText").value = d.report || "";
   $("copyReport").textContent = t("copy");
@@ -195,9 +229,9 @@ $("qrIn").addEventListener("change", async () => {
     const r = await fetch("/api/check-qr", { method: "POST", body: form });
     if (r.status === 401) { showPin(); return; }
     const d = await r.json();
-    if (d.error === "no_qr") { show({ verdict: "SUSPICIOUS", explanation: t("no_qr"), steps: [] });
+    if (d.error === "no_qr") { show({ verdict: "NO_QR", explanation: "", steps: [] });
       $("verdict").className = "verdict warn"; $("verdict").textContent = t("no_qr"); $("explain").textContent = ""; }
-    else show(d);
+    else show(Object.assign(d, { fromPhoto: true }));
   } catch (e) {
     show({ verdict: "ERROR" });
   } finally {

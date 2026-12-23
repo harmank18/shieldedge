@@ -1,6 +1,7 @@
 :root { --bg:#0b1016; --panel:#121a23; --line:#233140; --text:#e6edf3; --muted:#8b9bab; --accent:#3fb6a8;
         --safe:#3fb68b; --warn:#e3a33b; --bad:#ef5b5b; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* author display rules (e.g. .call) must not override hidden */
 body { margin:0; background:var(--bg); color:var(--text); font: 18px/1.5 system-ui, "Noto Sans", "Noto Sans Devanagari", sans-serif; }
 header { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
 .logo { width:34px; height:34px; }
@@ -37,3 +38,6 @@ label.big { display:block; text-align:center; cursor:pointer; }
 body.large { font-size:23px; }
 body.large h1 { font-size:26px; } body.large .verdict { font-size:27px; } body.large textarea { font-size:22px; }
 body.large .big { font-size:24px; } body.large .hint { font-size:18px; }
+.fb { margin-top:18px; padding-top:10px; border-top:1px solid var(--line); }
+.fb-buttons { display:flex; gap:10px; } .fb-buttons .tool { flex:1; padding:12px; font-size:17px; }
+.fb-save { display:flex; gap:8px; align-items:flex-start; margin-top:10px; } .fb-save input { width:auto; margin-top:4px; }

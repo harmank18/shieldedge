@@ -32,6 +32,8 @@ For flagged messages the page shows a red or yellow warning, the reasons (masked
 
 ![Wrong-payment scam with report details, Hindi, large text](family_report_hindi.png)
 
+- **क्या यह जवाब सही था? / Was this answer right?:** two buttons under every answer. ShieldEdge keeps only a running count per verdict (models/local/family_feedback.json) so the household can see how often it was right. If the family ticks the **save an anonymised copy** box (off by default, remembered per phone), the message is anonymised first (names, numbers, UPI IDs, link paths, OTPs removed) and stored with the family's label in `data/collected/raw/family_page.csv`, the format of the [SMS collection kit](../data/collection/README.md). Nothing is saved if personal data is still detected, the raw text is never stored, and nothing leaves the house. Run `data/collection/prepare.py` to turn it into training and test data.
+
 ## Home Wi-Fi alerts
 The same page can show what ShieldEdge sees on the home network, for every device on the Wi-Fi (phones, smart TV, cameras), not just the one it runs on:
 ```bash

@@ -53,6 +53,15 @@
           <button id="copyReport" class="big secondary" data-t="copy">Copy report details</button>
         </div>
         <p id="caveat" class="hint"></p>
+        <div id="fbBox" class="fb">
+          <p data-t="fb_q">Was this answer right?</p>
+          <div class="fb-buttons">
+            <button id="fbYes" class="tool" data-t="fb_yes">Yes, right</button>
+            <button id="fbNo" class="tool" data-t="fb_no">No, wrong</button>
+          </div>
+          <label class="hint fb-save"><input type="checkbox" id="fbSave"> <span data-t="fb_save">Also save an anonymised copy on this home device to help improve ShieldEdge (names, numbers and private link parts are removed; nothing leaves the house).</span></label>
+          <p id="fbThanks" class="hint" role="status"></p>
+        </div>
       </div>
     </section>
     <section id="homeBox" hidden>

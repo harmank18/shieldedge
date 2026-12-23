@@ -53,7 +53,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 25. [x] **Technical report: one consolidated Phase 2 section** with every measured number and limitation, for the submission pack.
 
 26. [x] **Lint pass** over the Phase 2 modules (unused imports, undefined names, shadowing); fix real issues.
-27. [ ] **"Was this answer right?" on the family page:** right / wrong buttons, and an opt-in (off by default) to save an anonymised copy plus the family's label on the home device in data/collected/raw/ for the consent-based dataset. Nothing leaves the house; the raw text is never stored.
+27. [x] **"Was this answer right?" on the family page:** right / wrong buttons, and an opt-in (off by default) to save an anonymised copy plus the family's label on the home device in data/collected/raw/ for the consent-based dataset. Nothing leaves the house; the raw text is never stored.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -104,3 +104,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family check speed (`scripts/benchmark_family.py`): laptop medians 1.8-11 ms per message (Hindi/Hinglish/English SMS, link, UPI text), 8.4 ms for a QR photo, p95 under 16 ms; server start 2.3 s. Pi run pending.
 - 23 Dec: technical report Phase 2 section rewritten: household tool, network guardian, detection changes, Table 4 (every before/after number with its test set) and remaining limits.
 - 23 Dec: pyflakes over all modules, scripts and tests: only unused imports / placeholder-less f-strings (mostly Phase 1), all fixed; now clean.
+- 23 Dec: family page feedback (right/wrong counts per verdict; opt-in anonymised copy with the family's label into data/collected/raw/family_page.csv, refused if personal data remains; rows pass prepare.py). Screenshot check found a real UI bug: CSS display rules overrode the hidden attribute, so the red Call-1930 button showed even on SAFE answers; fixed with [hidden]{display:none !important}.

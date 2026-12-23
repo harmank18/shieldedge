@@ -221,3 +221,46 @@ def test_weak_pin_refused(monkeypatch):
         family.run(host="127.0.0.1", port=0, pin="12")
     with pytest.raises(SystemExit):
         family.run(host="127.0.0.1", port=0, pin="abcd")
+
+
+def test_feedback_counts_and_opt_in_anonymised_copy(tmp_path):
+    import csv
+    fb, coll = tmp_path / "fb.json", tmp_path / "collected"
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")), pin="482193",
+                            feedback_path=str(fb), collect_dir=str(coll))
+    c = app.test_client()
+    msg = "Dear Rahul, Rs 4,999 credited by mistake. Return it to 9182736450@ybl or call 9823012938 now."
+    # no consent: only the count is kept
+    r = c.post("/api/feedback", json={"verdict": "SCAM", "right": True, "save": False, "text": msg}).get_json()
+    assert r["saved"] is False and r["stats"]["SCAM"] == {"right": 1, "wrong": 0} and not coll.exists()
+    # consent: anonymised copy with the family's label, never the raw text
+    r = c.post("/api/feedback", json={"verdict": "SCAM", "right": True, "save": True, "text": msg}).get_json()
+    assert r["saved"] is True
+    rows = list(csv.DictReader(open(coll / "family_page.csv", encoding="utf-8")))
+    assert rows[0]["label"] == "scam" and rows[0]["contributor"] == "HOME"
+    stored = rows[0]["message"]
+    assert "9823012938" not in stored and "Rahul" not in stored and "<PHONE>" in stored and "<UPI>@ybl" in stored
+    # 'wrong' flips the label: the family says this SAFE answer was actually a scam
+    c.post("/api/feedback", json={"verdict": "SAFE", "right": False, "save": True, "text": "Hello, call me later"})
+    rows = list(csv.DictReader(open(coll / "family_page.csv", encoding="utf-8")))
+    assert rows[1]["label"] == "scam"
+    assert c.post("/api/feedback", json={"verdict": "MAYBE", "right": True}).status_code == 400
+    assert c.post("/api/feedback", json={"verdict": "SCAM", "right": True}, environ_base=PHONE).status_code == 401
+
+
+def test_feedback_rows_pass_the_collection_kit(tmp_path):
+    import importlib.util
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")), pin="482193",
+                            feedback_path=str(tmp_path / "fb.json"), collect_dir=str(tmp_path / "raw"))
+    c = app.test_client()
+    for text, verdict in [("Your SBI account is blocked today, update KYC at http://sbi-kyc.top/x?id=123456789", "SCAM"),
+                          ("Aapka bijli connection aaj raat kat jayega, turant call karo 9812345670", "SCAM"),
+                          ("Rs 2,000 debited from A/c XX7788 to VPA zomato@icici. -SBI", "SAFE")]:
+        c.post("/api/feedback", json={"verdict": verdict, "right": True, "save": True, "text": text})
+    spec = importlib.util.spec_from_file_location("prep", "data/collection/prepare.py")
+    prep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prep)
+    stats = prep.prepare(str(tmp_path / "raw"), str(tmp_path / "out"))
+    assert stats["kept"] == 3 and stats["needs_review"] == 0

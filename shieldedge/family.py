@@ -178,11 +178,61 @@ def _session_secret(path):
     return data
 
 
+LOCAL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "local")
+COLLECT_DIR = os.environ.get("SHIELDEDGE_COLLECT_DIR") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "collected", "raw")
+_feedback_lock = threading.Lock()
+
+
+def _bump_feedback(path, verdict: str, right: bool) -> dict:
+    """Running right/wrong counts per verdict (no message text)."""
+    with _feedback_lock:
+        try:
+            stats = json.load(open(path))
+        except (OSError, ValueError):
+            stats = {}
+        row = stats.setdefault(verdict, {"right": 0, "wrong": 0})
+        row["right" if right else "wrong"] += 1
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        json.dump(stats, open(path, "w"))
+    return stats
+
+
+def _save_anonymised(directory, text: str, verdict: str, right: bool) -> bool:
+    """Append an anonymised copy with the family's label to the consent-based collection (data/collection format).
+
+    Returns False (and stores nothing) if personal data is still detected after anonymising."""
+    import csv
+    from shieldedge.anonymise import anonymise, find_pii
+    from shieldedge.sms_detector import HINDI_KEYWORDS, has_devanagari
+
+    clean = anonymise(text)
+    if find_pii(clean):
+        return False
+    flagged = verdict != "SAFE"
+    label = ("scam" if flagged else "ham") if right else ("ham" if flagged else "scam")
+    low = clean.lower()
+    language = "hi" if has_devanagari(clean) else ("hinglish" if any(w in low for w in HINDI_KEYWORDS) else "en")
+    path = os.path.join(directory, "family_page.csv")
+    with _feedback_lock:
+        os.makedirs(directory, exist_ok=True)
+        new = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            if new:
+                w.writerow(["message", "label", "category", "language", "contributor", "received", "notes"])
+            w.writerow([clean, label, "other", language, "HOME", time.strftime("%Y-%m"),
+                        f"family page; ShieldEdge said {verdict}; family said {'right' if right else 'wrong'}"])
+    return True
+
+
 def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None,
-                      secret_path: str = None) -> Flask:
+                      secret_path: str = None, feedback_path: str = None, collect_dir: str = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE + 64 * 1024
     secret = _session_secret(secret_path)
+    feedback_path = feedback_path or os.path.join(LOCAL_DIR, "family_feedback.json")
+    collect_dir = collect_dir or COLLECT_DIR
     token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()  # changes when the PIN changes
     fails = defaultdict(deque)
 
@@ -366,6 +416,23 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         if looks_like_url(data):
             return jsonify(answer(url_det.predict(data), lang, "URL", data))
         return jsonify(answer(sms_det.predict(data), lang, "SMS", data))
+
+    @app.route("/api/feedback", methods=["POST"])
+    def feedback():
+        """'Was this answer right?' Counts only, plus an opt-in anonymised copy for the consent-based dataset."""
+        if not authed():
+            abort(401)
+        d = request.get_json(silent=True) or {}
+        verdict = str(d.get("verdict", ""))
+        right = bool(d.get("right"))
+        if verdict not in ("SAFE", "SUSPICIOUS", "SCAM", "PHISHING"):
+            return jsonify({"error": "bad_verdict"}), 400
+        stats = _bump_feedback(feedback_path, verdict, right)
+        saved = False
+        text = str(d.get("text", "")).strip()[:MAX_TEXT]
+        if d.get("save") and text and not text.lower().startswith("upi://"):
+            saved = _save_anonymised(collect_dir, text, verdict, right)
+        return jsonify({"ok": True, "saved": saved, "stats": stats})
 
     @app.route("/api/home")
     def home_alerts():
