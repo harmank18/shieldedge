@@ -363,7 +363,9 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
     from shieldedge.url_detector import URLDetector
 
     models = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+    generated = not (pin or os.environ.get("SHIELDEDGE_PIN"))
     pin = pin or os.environ.get("SHIELDEDGE_PIN") or f"{secrets.randbelow(10 ** 6):06d}"
+    pin_note = f"household PIN: {pin}" if generated or not os.environ.get("SHIELDEDGE_PIN") else "household PIN from SHIELDEDGE_PIN"
     logger = AlertLogger()
     home = HomeAlerts() if live else None
     if live:
@@ -373,7 +375,7 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
                             SMSDetector(os.path.join(models, "sms_pipeline.joblib")), DecisionEngine(),
                             LlamaAdvisoryRunner(), logger, pin, home)
     scheme = "https" if tls else "http"
-    print(f"[family] ShieldEdge family check on {scheme}://<this device's address>:{port}  (household PIN: {pin})")
+    print(f"[family] ShieldEdge family check on {scheme}://<this device's address>:{port}  ({pin_note})")
     print("[family] Open it on a phone connected to the same Wi-Fi. Nothing is sent to the internet.")
     if not tls:
         print("[family] Plain HTTP: paste messages into the box. For Android 'Share -> ShieldEdge', run with "

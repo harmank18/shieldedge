@@ -40,6 +40,11 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 17. [x] **2024-25 scam types (held-out set first):** digital arrest (fake CBI/ED/police/customs video calls), WhatsApp/Telegram stock-tip investment groups, fake customer-care numbers, loan-app threats, task/job scams, sextortion threats, plus look-alike genuine messages. Measure, then add rules only for what is missed; re-run the official evaluation.
 
+18. [x] **Start on boot (plug-and-play Pi):** a systemd service for the family page + home Wi-Fi watch, an install script (run once with sudo by Harman), setup_pi.sh covering the new dependencies (dpkt, tcpdump capture rights), and a short "set up the Pi at home" guide.
+19. [ ] **Re-run the Llama prompt evaluation** on the laptop after the sanitiser and signal changes (validity, grounding, no raw-text leak) and update the numbers if they moved.
+
+20. [ ] **Let the Pi see the whole home network (research + guide):** compare (a) Pi as Wi-Fi access point (hostapd + NAT, Pi 5 built-in Wi-Fi), (b) router port mirroring (rare on home routers), (c) ARP-based interception (not acceptable: it is an attack technique even at home). Write the recommended setup and what it changes for the demo.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -79,3 +84,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: APK and screen-sharing-app scams. Before: 5/7 test scams caught (missed the WhatsApp wedding-card .apk and a bare .apk name), and no steps for an already-installed app. Now 7/7 SCAM, genuine app messages SAFE, .apk URLs PHISHING (Play Store official), and a first step 'do not install / if installed: data off, uninstall, bank, 1930' in EN/HI/Hinglish. Official eval: AI-generated Indian recall 0.931 -> 0.934, FPR unchanged; nothing else changed.
 - 23 Dec: beacon alerts (`shieldedge/beacon.py`, `--beacons` for --live and --family): new, clockwork-regular (CV < 0.15, 10 s-1 h), single-device series not in the baseline; the baseline now stores its (device, destination, port) series. Off by default; refuses to run without a baseline. Simulated tests only.
 - 23 Dec: 2024-25 scam types. New set `india_sms_2025_types_test.csv` (18 scams, 12 genuine) written first: before 17/18 flagged, 1 false alarm (a genuine police advisory). Added digital-arrest (video call + police/CBI/arrest), secrecy and safety-advisory rules; fixed short keywords matching inside words ('lic' in 'police', 'pan' in 'company'). After: 18/18 SCAM, 0/12 false alarms (2 messages shaped the rules, so not fully held-out). Official eval: AI-generated Indian FPR 14.1% -> 13.7%, recall unchanged; nothing else changed.
+- 23 Dec: start on boot - `scripts/install_home_service.sh` (systemd unit, household PIN in a root-only env file and never in the unit or logs, capture rights only for the service via AmbientCapabilities since NoNewPrivileges blocks setcap; DRY_RUN and --remove), `docs/HOME_SETUP.md`. Stated an important limit honestly: a Pi on the Wi-Fi sees scans that reach it but not other devices' internet traffic; item 20 queued.

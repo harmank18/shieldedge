@@ -52,7 +52,7 @@ cloud, nobody needs an account, and it works in English, Hindi and Hinglish.
 | **Papa** gets a WhatsApp forward: *"आपका SBI खाता आज ब्लॉक हो जाएगा। तुरंत पैन अपडेट करें: http://sbi-pan-seva.top"* | Select → **Share → ShieldEdge** (or paste it) | Red **ख़तरा: यह धोखाधड़ी लगती है**. In Hindi: the link pretends to be SBI but is not SBI's website, plus the pressure words. Steps: do not click, banks never ask for PAN by SMS, report on Sanchar Saathi. A **Call 1930** button |
 | **Mummy** gets *"Your electricity will be disconnected tonight. Call officer 98xxxxxx70 immediately"* | Paste it | Red warning: a threat with a deadline plus a *private mobile number* (shown masked). Real electricity boards do not do this |
 | **Dadi** gets *"Rs 5,000 sent to you by mistake, please return it to 98…@ybl"* | Paste it | Red warning: asks to send money to a UPI ID under pressure. Steps: never send money back. Check the bank app yourself |
-| The **smart TV** gets hacked and starts probing other devices | Nothing: the Pi watches the home Wi-Fi | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
+| The **smart TV** gets hacked and starts probing other devices on the Wi-Fi | Nothing: the Pi is one of the devices it probes | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
 | **Bhaiya** is selling a phone online; the "buyer" sends a QR: *"scan to receive ₹4,999"* | **Check a QR code** → photo or screenshot | Red warning in Hindi: this QR *pays* ₹4,999 to a personal UPI ID calling itself "SBI Refund Desk"; scanning a QR never gives you money |
 | **Chachi** gets a WhatsApp *"Shaadi ka card bheja hai! Wedding_Invitation_Card.apk"*, or a "customer care" call asking her to install AnyDesk | Paste it | Red warning: an app file from outside the Play Store (or a screen-sharing app) can read OTPs and take over the phone. First step: *do not install; if already installed, switch off data and Wi-Fi, uninstall, call the bank and 1930* |
 | **Papa** gets a video call from "CBI": *"you are under digital arrest, don't tell anyone, transfer money for verification"*, then a follow-up SMS | Paste the SMS | Red warning: a threat of arrest over a video call, which real officers never make, plus secrecy pressure. Genuine police advisories saying the same thing stay green |
@@ -316,6 +316,10 @@ tests/                        pytest suite
   from the same generator, so the 0.903 there is optimistic for real Indian SMS. Even so, 13.7% of those genuine
   look-alikes are flagged. More casual chats are flagged than before (2.2% on UCI), because modern "wrong number"
   scams imitate chat. Real Indian scam and genuine SMS collected with consent would be the most valuable addition.
+- **What the home Pi can see:** as an ordinary device on the Wi-Fi it sees its own traffic and broadcasts, so
+  it catches devices that scan the home network (the Pi is one of the targets) but not other devices' traffic
+  to the internet (for example a camera beaconing out). Seeing all of it needs the Pi as the access point or
+  router, or a router with port mirroring ([docs/HOME_SETUP.md](docs/HOME_SETUP.md)).
 - **Network:** Phase 1 analysed pre-captured CICFlowMeter CSVs only. Phase 2 adds pcap and live capture and a
   per-device scan detector, tested so far on synthetic captures and the laptop, not yet on a real home network. The model
   is trained and tested on one testbed (CIC-IDS-2017); its 2.5% benign alarm rate and the botnet result (which uses

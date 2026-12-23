@@ -151,3 +151,14 @@ def test_report_details_only_about_the_scammer(app_db):
 def test_page_has_read_aloud_and_large_text(app_db):
     page = app_db[0].test_client().get("/").get_data(as_text=True)
     assert 'id="speak"' in page and 'id="bigText"' in page and 'id="copyReport"' in page
+
+
+def test_home_service_dry_run():
+    import subprocess
+    out = subprocess.run(["bash", "scripts/install_home_service.sh"], capture_output=True, text=True, timeout=30,
+                         env={**os.environ, "DRY_RUN": "1", "IFACE": "wlan0", "EXTRA_ARGS": "--beacons"})
+    assert out.returncode == 0, out.stderr
+    unit = out.stdout
+    assert "--family --live wlan0 --port 8090 --beacons" in unit
+    assert "EnvironmentFile=/etc/shieldedge/family.env" in unit and "AmbientCapabilities=CAP_NET_RAW" in unit
+    assert "SHIELDEDGE_PIN=" not in unit.split("[Unit]")[1]  # the PIN never goes into the unit file
