@@ -212,3 +212,13 @@ def test_short_keywords_need_whole_words():
     from shieldedge.sms_detector import SMSDetector
     a = SMSDetector("models/sms_pipeline.joblib").analyse("Police from the company will visit")
     assert "lic" not in a["authority"] and "pan" not in a["authority"] and "police" in a["authority"]
+
+
+def test_investment_set():
+    import pandas as pd
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib")
+    d = pd.read_csv("data/curated/india_sms_investment_test.csv")
+    v = [det.predict(t)["verdict"] for t in d.message]
+    assert all(x == "SCAM" for x, lab in zip(v, d.label) if lab == "spam")                # 12/12 red
+    assert sum(x != "SAFE" for x, lab in zip(v, d.label) if lab == "ham") <= 1            # measured 1/10 (yellow)

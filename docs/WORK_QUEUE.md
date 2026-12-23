@@ -66,7 +66,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 34. [x] **Household scam list (learns from the family):** when the family confirms a scam ("right" on a scam answer, or "wrong" on a safe one), remember the scammer's phone numbers, UPI IDs and link domains on the device (salted hashes only); later messages containing them are flagged at once with "reported as a scam in this house before". Toll-free bank numbers and official domains are never added.
 
-35. [ ] **Investment-scam wording (fresh held-out set first):** "invest Rs 5,000, get Rs 15,000 in 7 days", stock-tip groups, crypto doubling. The rules have no investment vocabulary; the crypto message in the 2025 set is only flagged by the model (yellow). Write a new set before adding rules.
+35. [x] **Investment-scam wording (fresh held-out set first):** "invest Rs 5,000, get Rs 15,000 in 7 days", stock-tip groups, crypto doubling. The rules have no investment vocabulary; the crypto message in the 2025 set is only flagged by the model (yellow). Write a new set before adding rules.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -126,3 +126,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: README quick start split into 'At home (Pi)' (3 commands + phone steps) and 'Developing and evaluating' (grouped commands).
 - 23 Dec: household scam list (`shieldedge/household.py`): confirmed scams teach the device the scammer's mobiles (any format), UPI IDs and non-official link domains as salted hashes; later messages containing them are flagged SCAM with a translated reason. Toll-free numbers and official domains never added.
 - 23 Dec: found the SMS model calling ordinary chats ('Hi, this is Ravi, please call me back when free') SCAM at 0.99 with no reason. A red SCAM now needs at least one visible reason; model-only alarms become yellow SUSPICIOUS with an honest 'resembles scam wording, no specific sign' line. Unexplained SCAMs: 1/63 on the scam sets, 3/4 of red false alarms on UCI chats. Official recall/FPR unchanged everywhere (ROC-AUC: UCI 0.9865->0.9858, smishing 0.9943->0.9940, Indian 0.9457->0.9497). The crypto-doubling scam in the 2025 set is now yellow; investment wording queued as 35 with a fresh set.
+- 23 Dec: investment scams. Fresh held-out set (12 scam / 10 genuine) written first: 12/12 scams already red with reasons, 1/10 genuine yellow (an NSDL IPO-allotment notice). No investment rule added (not needed; the 2025-set crypto message was a one-off). The IPO-notice false alarm is recorded, not tuned away.
