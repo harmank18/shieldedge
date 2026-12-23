@@ -4,15 +4,15 @@
     "arch": "x86_64",
     "cpus": 12,
     "ram_gb": 15.3,
-    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "os": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
     "python": "3.12.3"
   },
   "program": "llama3_2_1b_int4.pte",
-  "date": "2026-11-19 00:04",
+  "date": "2026-12-23 21:51",
   "summary": {
-    "cases": 19,
-    "skipped_safe": 2,
-    "valid_rate": 0.9473684210526315,
+    "cases": 21,
+    "skipped_safe": 0,
+    "valid_rate": 0.9523809523809523,
     "grounded_rate": 1.0,
     "raw_input_leaks": 0,
     "copied_example": 0,
@@ -30,7 +30,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because it uses plain HTTP, which is not secure. The website is also fake, as it doesn't match the official SBI website, and the domain ending is common in scams. Additionally, the website name is suspicious, as it's made of several words that are typical of fake sites.",
-      "ttft_ms": 1921
+      "ttft_ms": 1639
     },
     {
       "kind": "URL",
@@ -42,7 +42,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because the website \"HDFCBank-NETBANKING-SECURE.COM\" appears to be a phishing attempt. The fact that the website name is a combination of words like \"HDFC\" and \"NETBANKING\" suggests that it's a fake website, which is a red flag. The presence of words like \"login\", \"verify\", and \"KYC\" in the website name also suggests that it's a phishing site.",
-      "ttft_ms": 1782
+      "ttft_ms": 1534
     },
     {
       "kind": "URL",
@@ -54,7 +54,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because the website uses plain HTTP, which is not secure. The website also uses the name \"PAYTM\" but the actual website is \"paytm-kyc-pending.shop\", which is a common scam. The website's domain ending is also suspicious, as it is a cheap and common ending that is often used in scams.",
-      "ttft_ms": 1973
+      "ttft_ms": 1736
     },
     {
       "kind": "URL",
@@ -66,7 +66,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because the website, secure-update-account.weebly.com, is a phishing site. The fact that the website is hosted on a free website-builder or file-sharing platform, and that the website name is made of several hyphenated words, is a red flag. This suggests that the link is likely to be a scam or a phishing attempt.",
-      "ttft_ms": 1681
+      "ttft_ms": 1400
     },
     {
       "kind": "URL",
@@ -77,8 +77,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This link is flagged because it's a shortened URL that hides the real destination, making it suspicious. The detector is not certain about the reason behind this flag, as the detector is relying on the signal from the shortened URL, which is not a reliable indicator of the link's intent.",
-      "ttft_ms": 1416
+      "explanation": "This link is flagged because it's a shortened URL that hides the real destination, making it suspicious. The detector is not certain about the reason behind this flag, as it's possible that the shortened URL is just a coincidence and not related to the link being flagged. The detector's decision is based on the confidence level, which is 78%, indicating that the detector is fairly certain that the link is malicious.",
+      "ttft_ms": 1272
     },
     {
       "kind": "URL",
@@ -90,7 +90,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because the detector detected that the IP address 103.211.42.17 is using plain HTTP, which means the connection is not encrypted. This is a clear indication that the IP address is being used to intercept and steal sensitive information, such as login credentials or personal data, which is a clear indication of phishing.",
-      "ttft_ms": 1610
+      "ttft_ms": 1486
     },
     {
       "kind": "URL",
@@ -104,7 +104,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because the domain ending is (.shop), which is a common and suspicious suffix used in phishing scams. The fact that the link is from an Amazon store (amaz0n-offers) further supports the verdict of phishing.",
-      "ttft_ms": 1498
+      "ttft_ms": 1344
     },
     {
       "kind": "URL",
@@ -116,7 +116,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This link was flagged because it uses plain HTTP, which is not secure. The link also uses the name \"SBI\" but the actual website is not an official SBI website, which is also suspicious. Additionally, the link uses a cheap domain ending that is common in scams, which is a clear indication of phishing.",
-      "ttft_ms": 1848
+      "ttft_ms": 1735
     },
     {
       "kind": "SMS",
@@ -127,8 +127,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it contains a high level of suspicious behavior, including: Threatening language and signals (e.g. \"blocked\", \"block\", \"immediately\") that could indicate a scam attempt. Use of trusted organisation names (e.g. PAN, SBI, YONO) that could be used to trick users into revealing sensitive information.",
-      "ttft_ms": 1795
+      "explanation": "This message was flagged because it contains a high level of suspicious behavior, including: Threatening language and signals (e.g. \"blocked\", \"block\", \"immediately\") that could indicate a scam or phishing attempt. Use of trusted organisation names (e.g. PAN, SBI, YONO) that could be used to trick users into revealing sensitive information.",
+      "ttft_ms": 1595
     },
     {
       "kind": "SMS",
@@ -139,8 +139,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it contains suspicious language and behavior. The message uses words like \"scam\" and \"contact\", which are commonly associated with phishing or other types of cyber attacks. Additionally, the message asks the user to provide sensitive information, such as a private mobile number, which is a clear indication of a potential scam.",
-      "ttft_ms": 1586
+      "explanation": "This message was flagged because it contains suspicious behavior. The message uses phrases like \"disconnected\", \"immediately\", and \"tonight\" to create a sense of urgency, which is a common tactic used by scammers. Additionally, the message asks the recipient to contact a private mobile number, which is a red flag.",
+      "ttft_ms": 1463
     },
     {
       "kind": "SMS",
@@ -151,8 +151,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it contains a clear indication of a scam, specifically a \"lucky draw\" or \"congratulations\" message. The fact that the message is asking the recipient to contact a private mobile number (a common scam tactic) is a strong red flag. The message also explicitly states that the recipient must contact the sender to claim the prize, which is another warning sign.",
-      "ttft_ms": 1485
+      "explanation": "This message was flagged because it claimed to be a scam, but the message itself is actually a genuine attempt to contact the recipient about a lucky draw or congratulations, which is a legitimate and harmless action. The fact that the message is actually a scam is not the reason it was flagged, but rather the fact that the sender is claiming to be a scammer, which is a red flag.",
+      "ttft_ms": 1367
     },
     {
       "kind": "SMS",
@@ -163,8 +163,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it contains suspicious signals that indicate a potential scam. The signals include: \"Pressure or threat words: immediately\" which suggests a sense of urgency and urgency, which is often used in scams to create a sense of panic. \"Asks for money to a UPI ID\" which is a red flag, as UPI is a popular payment method that has been targeted by scammers in the past.",
-      "ttft_ms": 1531
+      "explanation": "This message was flagged because it contains suspicious behavior, such as: Asking for money to a UPI ID, which is a payment method that can be used to scam people. Asking the user to contact a private mobile number, which could be used to intercept sensitive information. Using pressure and threat words, which can indicate a scammer trying to create a sense of urgency or fear.",
+      "ttft_ms": 1431
     },
     {
       "kind": "SMS",
@@ -175,8 +175,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it contains a pattern of suspicious behavior, including: The use of Hindi/Hinglish pressure phrases, such as \"band ho jayega\" (it's going to happen), which can indicate a scam. The use of a trusted organisation's name, \"KYC\", which is a common abbreviation for \"Know Your Customer\", a term used in the financial industry to refer to customers who are not citizens of a specific country.",
-      "ttft_ms": 1927
+      "explanation": "This message was flagged because it contains a pattern of suspicious behavior, specifically the use of Hindi/Hinglish pressure phrases, such as \"band ho jayega\" and \"khata band\", which are commonly used in phishing and scam attempts. Additionally, the use of the name \"KYC\" (Know Your Customer) and \"SBI\" (State Bank of India) is a red flag, as these are often used in scams to create a sense of legitimacy.",
+      "ttft_ms": 1648
     },
     {
       "kind": "SMS",
@@ -187,8 +187,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it claimed to be a scam, but the message actually described the type of scam and the potential earnings. The fact that the message is actually a scam is evident from the fact that it is a message from a scammer, not a legitimate organization. The message is also a red flag because it is using a familiar and well-known scam, and it is also using a specific and well-known scammer, which is a characteristic of a scam.",
-      "ttft_ms": 1495
+      "explanation": "This message was flagged because it claimed to be a verdict, but in fact, it's just a message from a scammer. The message claims the scammer has earned a certain amount of money, but the actual message is just a generic warning about scams, without any specific details about the scam.",
+      "ttft_ms": 1271
     },
     {
       "kind": "SMS",
@@ -199,8 +199,8 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it uses the name of a trusted organisation, \"CUSTOMS\", which is a legitimate government agency responsible for regulating trade and commerce in India. However, the message also asks the user to contact a private mobile number, which is a suspicious request as it implies that the user is being asked to provide personal and financial information to someone who is not a government official.",
-      "ttft_ms": 1588
+      "explanation": "This message was flagged because it uses the name of a trusted organisation, \"CUSTOMS\", which is a legitimate government agency responsible for regulating trade and commerce in India. However, the message also asks the user to contact a private mobile number, which is a suspicious request as it implies that the user is being asked to provide personal and financial information to someone else.",
+      "ttft_ms": 1406
     },
     {
       "kind": "SMS",
@@ -212,7 +212,7 @@
       "grounded": true,
       "raw_leak": false,
       "explanation": "This message was flagged because it contains several red flags that indicate a potential scam. Specifically, the message uses words like \"expire\" and \"expired\" to create a sense of urgency, which is a common tactic in phishing and scams. Additionally, the message uses the name of a trusted organisation, \"KYC\", which is a term commonly associated with online banking and other legitimate services, but is often used in scams to create a sense of legitimacy.",
-      "ttft_ms": 1551
+      "ttft_ms": 1490
     },
     {
       "kind": "SMS",
@@ -223,44 +223,56 @@
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This message was flagged because it uses the name of a trusted organisation, HDFC, which is a well-known financial institution in India. The fact that the message is asking the user to contact a private mobile number (XXXXXX6780) also raises suspicions, as this number is not publicly known and may be associated with a scam.",
-      "ttft_ms": 1678
+      "explanation": "This message was flagged because it uses the name of a trusted organisation, HDFC, which is a well-known financial institution in India. The fact that the message is asking the recipient to contact a private mobile number (XXXXXX6780) suggests that the recipient may be a victim of a scam, as this number is likely to be a personal phone number that is not publicly available.",
+      "ttft_ms": 1487
     },
     {
       "kind": "FLOW",
       "input": "{\"dst_port\": 4444, \"byte_rate\": 2000000, \"packet_rate\": 600}",
-      "verdict": "SUSPICIOUS",
+      "verdict": "ANOMALY",
       "valid": true,
       "copied_example": false,
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This network connection was flagged because the verdict is \"SUSPICIOUS\" and the confidence level is 65%. The reason for this is that the traffic pattern is unusual, with only 3.2% of normal flows, and the only partial flow data available was only 3 out of 18 features. This suggests that the traffic is suspicious and warrants further investigation.",
-      "ttft_ms": 1950
+      "explanation": "This network connection was flagged because the verdict is an \"ANOMALY\", which means the signal is significantly different from the normal traffic pattern. The signal is characterized by a high confidence level (91%) and a short connection time (0.078 seconds), which suggests that the traffic is unusual and not typical of normal network behavior.",
+      "ttft_ms": 1782
     },
     {
       "kind": "FLOW",
       "input": "{\"dst_port\": 9878, \"duration\": 5e-05, \"total_fwd_packets\": 1, \"total_bwd_packets",
-      "verdict": "SAFE",
-      "skipped": true
-    },
-    {
-      "kind": "FLOW",
-      "input": "{\"dst_port\": 8080, \"duration\": 0.0006, \"total_fwd_packets\": 1, \"total_bwd_packet",
-      "verdict": "SAFE",
-      "skipped": true
-    },
-    {
-      "kind": "FLOW",
-      "input": "{\"dst_port\": 23, \"duration\": 0.002, \"total_fwd_packets\": 2, \"total_bwd_packets\":",
-      "verdict": "SUSPICIOUS",
+      "verdict": "ANOMALY",
       "valid": true,
       "copied_example": false,
       "problems": [],
       "grounded": true,
       "raw_leak": false,
-      "explanation": "This network connection is flagged because it's a common port (23) that's often used by Telnet tools, which are often used for malicious activities like port scanning. The detector is not certain about the verdict, as the connection is not suspicious, and the fact that the connection is short and has been reset immediately doesn't necessarily indicate malicious activity.",
-      "ttft_ms": 2032
+      "explanation": "This network connection was flagged because it exhibited anomalous behavior, such as a very short connection that was quickly terminated. The fact that the connection was only established for a brief moment, and then immediately closed, suggests that the port was being scanned or targeted. Additionally, the unusual traffic pattern, with only partial flow data, indicates that the traffic was not typical of normal network activity.",
+      "ttft_ms": 1725
+    },
+    {
+      "kind": "FLOW",
+      "input": "{\"dst_port\": 8080, \"duration\": 0.0006, \"total_fwd_packets\": 1, \"total_bwd_packet",
+      "verdict": "ANOMALY",
+      "valid": true,
+      "copied_example": false,
+      "problems": [],
+      "grounded": true,
+      "raw_leak": false,
+      "explanation": "This network connection was flagged because it exhibited unusual behavior, such as a very short connection that was quickly closed, indicating potential port scanning. The fact that only 2 out of 18 packets were sent, and the traffic pattern was unusual, raised suspicions. The limited flow data also raised concerns, as it's not typical for normal network traffic.",
+      "ttft_ms": 1707
+    },
+    {
+      "kind": "FLOW",
+      "input": "{\"dst_port\": 23, \"duration\": 0.002, \"total_fwd_packets\": 2, \"total_bwd_packets\":",
+      "verdict": "ANOMALY",
+      "valid": true,
+      "copied_example": false,
+      "problems": [],
+      "grounded": true,
+      "raw_leak": false,
+      "explanation": "This network connection was flagged because it's a common port (23) that's often used by Telnet tools, which can be a sign of port scanning. The fact that the connection was short (0.002s) and only had 3 packets of data makes it stand out from typical normal flows. The fact that only partial flow data was available (9/18 features) also raises suspicions.",
+      "ttft_ms": 1823
     }
   ]
 }

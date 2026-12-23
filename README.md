@@ -151,8 +151,10 @@ threads. Two threads give the shortest full explanation, so ShieldEdge uses 2 th
   and `ping 8.8.8.8` failed. A full SMS analysis with a Llama explanation then ran with no sockets held by ShieldEdge
   or `llama_main`, and **0 packets** were captured by tcpdump on any interface.
 
-Explanation quality on 19 flagged real detector outputs, including 3 prompt-injection attempts: **18/19 (95%) passed
-validation** on the laptop and **17/19 (89%)** on the Pi, where outputs differ slightly. On both devices, 0 raw
+Explanation quality on flagged real detector outputs, including 3 prompt-injection attempts: on the laptop
+**20/21 (95%) passed validation** (re-run on 23 Dec 2026 with the Phase 2 code; the current network model also
+flags two scan-like test flows that the earliest run saw as safe), and **17/19 (89%)** on the Pi in Phase 1,
+where outputs differ slightly (Pi re-run due in January). On both devices, 0 raw
 inputs leaked into the prompt and every injection attempt kept its SCAM/PHISHING verdict. Rejected outputs (naming "Amazon" for `amaz0n-offers.shop`, plus one empty list-style answer on the Pi) were
 replaced by the template explanation (`results/prompt_eval_*.json`).
 

@@ -280,7 +280,8 @@ Arm KleidiAI; 10 runs after warm-up, mean ± std)
 Prefill scales with threads, but decode does not: generating one token is a memory-bandwidth-bound
 matrix-vector pass, and on four A76 cores the extra synchronisation outweighs the extra compute. Two threads give
 the shortest end-to-end explanation, so the runner defaults to 2 threads on aarch64. In the prompt evaluation on
-the Pi, 17/19 explanations passed validation (laptop: 18/19). The two failures, an unsupported brand name and an
+the Pi, 17/19 explanations passed validation (laptop: 18/19; 20/21 in the Phase 2 laptop re-run of 23 Dec 2026,
+with 0 raw-input leaks and the same rejected "Amazon" output). The two failures, an unsupported brand name and an
 empty list-style answer, were replaced by the template. There were 0 raw-input leaks.
 
 **Table 3 – Footprint and latency.**
