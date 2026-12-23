@@ -78,6 +78,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 40. [x] **Bare phone numbers and UPI IDs on the family page:** "is this number a scam?" - red if the household already confirmed it, otherwise an honest "a number alone cannot be judged" with the warning signs, instead of a meaningless model verdict.
 
+41. [x] **SMS sender check (TRAI DLT headers):** optional sender field (family page, `--sender`). A personal mobile number claiming to be a bank/authority is a strong scam sign; a registered header matching the claimed organisation (VM-SBIINB, AD-HDFCBK) supports a genuine alert but never overrides risky links or payment asks.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -143,3 +145,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: SMS false alarms. Validation analysis: most Indian look-alike false alarms were genuine messages linking to real company domains (wipro.com, tatapower.com, zoom.us, ajio.com) counted as 'not a known official website'. Now risky only if the URL model flags the link or the message has a money lure. Validation: Indian FPR 14.0% -> 12.1%, recall unchanged; UCI lost 1 of 77 spam (a 2011 UK holiday advert). Test (once): UCI FPR 2.2% -> 2.1%, AI-generated Indian 13.4% -> 13.1%, real smishing unchanged, recall unchanged everywhere.
 - 23 Dec: demo rehearsal without sudo: `scripts/make_demo_capture.py` (normal home traffic, a phishing DNS lookup, a hacked TV scanning the router) and `scripts/demo_phase2.sh` (family page fed from it, throwaway stores, prints what to paste). Verified in headless Chrome: both home alerts appear in Hindi.
 - 23 Dec: bare phone numbers / UPI IDs on the family page: red with the household reason if the family confirmed them before; otherwise a yellow 'a number alone cannot be judged' with the tell-tale signs (EN/HI/Hinglish) instead of a meaningless model verdict.
+- 23 Dec: SMS sender check (family page 'Who sent it?', `--sender`): personal mobile naming a bank/authority -> SCAM; matching registered header (VM-SBIINB, JD-SBIINB-T) -> SAFE unless risky link/payment ask/app/digital arrest; mismatched header -> SUSPICIOUS. Translated; signal kept under the 120-char cap (a test caught the first version being cut).

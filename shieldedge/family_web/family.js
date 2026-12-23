@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        sender_label: "Who sent it? (optional: the name or number at the top of the SMS, e.g. VM-SBIINB or +91 98…)",
         unknown: "A number or UPI ID alone cannot be judged",
         unknown_note: "ShieldEdge has no report of it in this house. It is a scam if it asks for an OTP, UPI PIN, card details, money to 'receive' money, or a screen-sharing app such as AnyDesk. Paste the whole message for a proper check.",
         trust: "In this house ShieldEdge was right {r} of {n} times you told it.",
@@ -23,6 +24,7 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        sender_label: "किसने भेजा? (वैकल्पिक: SMS के ऊपर लिखा नाम या नंबर, जैसे VM-SBIINB या +91 98…)",
         unknown: "सिर्फ़ नंबर या UPI ID से फ़ैसला नहीं हो सकता",
         unknown_note: "इस घर में इसकी कोई शिकायत दर्ज नहीं है। अगर यह OTP, UPI PIN, कार्ड की जानकारी, पैसे पाने के लिए पैसे, या AnyDesk जैसा स्क्रीन-शेयरिंग ऐप माँगे, तो यह धोखाधड़ी है। सही जाँच के लिए पूरा संदेश चिपकाएँ।",
         trust: "इस घर में आपके बताए {n} में से {r} बार ShieldEdge सही था।",
@@ -44,6 +46,7 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        sender_label: "Kisne bheja? (optional: SMS ke upar likha naam ya number, jaise VM-SBIINB ya +91 98…)",
         unknown: "Sirf number ya UPI ID se faisla nahi ho sakta",
         unknown_note: "Is ghar mein iski koi shikayat darj nahi hai. Agar yeh OTP, UPI PIN, card details, paise paane ke liye paise, ya AnyDesk jaisa screen-sharing app maange, toh yeh scam hai. Sahi check ke liye poora message paste karein.",
         trust: "Is ghar mein aapke bataye {n} mein se {r} baar ShieldEdge sahi tha.",
@@ -93,7 +96,7 @@ async function check() {
   btn.disabled = true; btn.textContent = t("checking");
   try {
     const r = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" },
-                                           body: JSON.stringify({ text, lang }) });
+                                           body: JSON.stringify({ text, lang, sender: $("sender").value.trim() }) });
     if (r.status === 401) { showPin(); return; }
     show(await r.json());
   } catch (e) {

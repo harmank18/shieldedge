@@ -34,6 +34,8 @@
     <section id="checkBox" hidden>
       <label for="msg" data-t="prompt">Paste the SMS, WhatsApp message or link you are unsure about:</label>
       <textarea id="msg" rows="6" maxlength="2000"></textarea>
+      <label for="sender" class="hint" data-t="sender_label">Who sent it? (optional: the name or number at the top of the SMS, e.g. VM-SBIINB or +91 98…)</label>
+      <input id="sender" class="sender" maxlength="40" autocomplete="off">
       <button id="go" class="big" data-t="check">Check it</button>
       <label for="qrIn" class="big secondary" id="qrBtn" data-t="qr">Check a QR code (photo or screenshot)</label>
       <input type="file" id="qrIn" accept="image/*" hidden>

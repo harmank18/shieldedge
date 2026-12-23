@@ -231,3 +231,32 @@ def test_whatsapp_formatting_does_not_change_verdicts():
     forwarded = "Forwarded many times\n🚨 आपके *आधार* से जुड़ा सिम कार्ड 24 घंटे में *बंद* हो जाएगा। ⚠️ केवाईसी अपडेट के लिए 1 दबाएँ या 8899001122 पर कॉल *करें*। 🙏🙏"
     assert det.predict(plain)["verdict"] == det.predict(forwarded)["verdict"] == "SCAM"
     assert clean_text("pay ₹500 to @hr_priya_jobs at http://x.top/a_b ✅") == "pay ₹500 to @hr_priya_jobs at http://x.top/a_b"
+
+
+@pytest.mark.parametrize("text, sender, verdict", [
+    ("Dear customer, your SBI account KYC is pending. Please visit your branch.", "+91 98230 12938", "SCAM"),
+    ("Dear customer, your SBI account KYC is pending. Please visit your branch.", "VM-SBIINB", "SAFE"),
+    ("Rs 2,000 debited from A/c XX7788 to VPA zomato@icici. -SBI", "JD-SBIINB-T", "SAFE"),
+    ("Your HDFC card is blocked. Update KYC at http://hdfc-kyc.top", "AD-HDFCBK", "SCAM"),   # header never overrides a risky link
+    ("Your HDFC reward points expire today. Redeem now.", "AD-OFFERZ", "SUSPICIOUS"),
+    ("Hi beta, call me when free", "9823012938", "SAFE"),
+])
+def test_sender_check(text, sender, verdict):
+    from shieldedge.sms_detector import SMSDetector
+    assert SMSDetector("models/sms_pipeline.joblib").predict(text, sender=sender)["verdict"] == verdict
+
+
+def test_sender_on_family_page(tmp_path):
+    from shieldedge.decision_engine import DecisionEngine
+    from shieldedge.family import create_family_app
+    from shieldedge.llama_runner import LlamaAdvisoryRunner
+    from shieldedge.sms_detector import SMSDetector
+    from shieldedge.url_detector import URLDetector
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")), pin="482193",
+                            household_path=str(tmp_path / "h.json"))
+    c = app.test_client()
+    msg = "Dear customer, your SBI account KYC is pending. Please visit your branch."
+    d = c.post("/api/check", json={"text": msg, "sender": "9823012938", "lang": "hi"}).get_json()
+    assert d["verdict"] == "SCAM" and "निजी मोबाइल नंबर से भेजा गया है" in d["explanation"]
+    assert c.post("/api/check", json={"text": msg, "sender": "VM-SBIINB"}).get_json()["verdict"] == "SAFE"

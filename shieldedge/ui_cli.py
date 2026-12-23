@@ -239,6 +239,7 @@ def main():
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
     g.add_argument("--fast", "--no-llm", dest="fast", action="store_true", help="skip Llama; use the template explanation")
+    g.add_argument("--sender", help="with --sms: who sent it (registered header like VM-SBIINB, or a mobile number)")
     g.add_argument("--lang", choices=("en", "hi", "hinglish"), default="en",
                    help="language of the explanation and steps (hi/hinglish use vetted templates, not Llama)")
     g.add_argument("--max-rows", type=int, default=50, help="max rows printed for --flows (default 50)")
@@ -319,7 +320,7 @@ def main():
     elif args.url:
         run_pipeline(url_det.predict(args.url), engine, runner, logger, use_llm, lang=args.lang)
     elif args.sms:
-        run_pipeline(sms_det.predict(args.sms), engine, runner, logger, use_llm, lang=args.lang)
+        run_pipeline(sms_det.predict(args.sms, sender=args.sender), engine, runner, logger, use_llm, lang=args.lang)
     elif args.flow:
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}

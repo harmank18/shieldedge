@@ -77,6 +77,25 @@ LAW_THREAT = re.compile(r"\b(police|cbi|ed officer|enforcement directorate|custo
 SECRECY = re.compile(r"\b(do not|don't|dont) (tell|inform|share this with) (anyone|anybody|your family)|kisi ko (mat|na) "
                      r"(batana|batao|batayein)|किसी को (मत|न) (बताना|बताएँ|बताएं)", re.I)
 ADVISORY = re.compile(r"\b(never|nahi|kabhi nahi)\b.{0,60}\b(arrest|giraftar|ask|maang|call you|demand)", re.I)
+# Sender (TRAI DLT): genuine bank/government SMS come from registered headers such as VM-SBIINB or
+# AD-HDFCBK (optionally with -S/-T/-P/-G); scams usually come from personal 10-digit mobile numbers.
+SENDER_HEADER = re.compile(r"^(?:[A-Z]{2}-)?([A-Z0-9]{6})(?:-[STPG])?$")
+SENDER_MOBILE = re.compile(r"^(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}$")
+MOBILE_SENDER_SIGNAL = "Sent from a personal number but names {orgs}; banks and offices use registered sender IDs"  # < 120 chars
+HEADER_MISMATCH_SIGNAL = "The sender ID {header} does not match {orgs}, the name used in the message"
+
+
+def classify_sender(sender) -> tuple:
+    """('header', core) for a registered-style header, ('mobile', digits) for a personal number, else ('', '')."""
+    s = str(sender or "").strip().upper()
+    m = SENDER_HEADER.match(s)
+    if m and re.search(r"[A-Z]", m.group(1)):
+        return "header", m.group(1)
+    if SENDER_MOBILE.match(s):
+        return "mobile", re.sub(r"\D", "", s)[-10:]
+    return "", ""
+
+
 UNEXPLAINED_SIGNAL = "The wording resembles known scam messages, but no specific warning sign was found"
 ARREST_SIGNAL = "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)"
 SECRECY_SIGNAL = "Tells you to keep it secret from family, a classic pressure trick"
@@ -325,7 +344,7 @@ class SMSDetector:
             s.insert(0, REMOTE_SIGNAL.format(app=a["remote_app"].title().replace(" ", "")))
         return s
 
-    def predict(self, text: str) -> dict:
+    def predict(self, text: str, sender: str = None) -> dict:
         a = self.analyse(text)
         signals = self.signals_from(a)
 
@@ -358,6 +377,21 @@ class SMSDetector:
                 and not a["apk"] and not a["remote_app"]):
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
+
+        # Sender check (only when the sender is known, e.g. typed on the family page or --sender)
+        kind, core = classify_sender(sender)
+        orgs = [o for o in a["authority"] if o.isascii() and o.isalpha() and len(o) >= 3 and o not in ("kyc", "pan")]
+        if kind == "mobile" and orgs:
+            p = max(p, self.t_scam)
+            signals.insert(0, MOBILE_SENDER_SIGNAL.format(orgs=", ".join(x.upper() for x in orgs[:2])))
+        elif kind == "header" and orgs:
+            if any(o[:4] in core.lower() for o in orgs):
+                if not (a["risky_links"] or a["payment_ask"] or a["apk"] or a["remote_app"] or a["digital_arrest"]):
+                    p = min(p, self.t_susp - 0.01)  # registered header of the organisation it names
+                    signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
+            else:
+                p = max(p, self.t_susp)
+                signals.insert(0, HEADER_MISMATCH_SIGNAL.format(header=core, orgs=", ".join(x.upper() for x in orgs[:2])))
 
         if p >= self.t_scam and not [x for x in signals if x != "Written in Devanagari script"]:
             # A red SCAM needs at least one reason the user can see. Model-only alarms are mostly look-alike

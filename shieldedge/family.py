@@ -359,7 +359,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify({"verdict": "UNKNOWN", "kind": "CONTACT", "confidence": 0.0, "lang": lang, "info": [],
                             "explanation": "", "steps": [], "caveat": ""})
         kind = "URL" if looks_like_url(text) else "SMS"
-        det = url_det.predict(text) if kind == "URL" else sms_det.predict(text)
+        sender = str(data.get("sender", "")).strip()[:40] or None
+        det = url_det.predict(text) if kind == "URL" else sms_det.predict(text, sender=sender)
         det = with_household(det, text, "PHISHING" if kind == "URL" else "SCAM")
         return jsonify(answer(det, lang, kind, text))
 
