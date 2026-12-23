@@ -62,7 +62,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 31. [x] **24/7 soak test:** stream a long, busy synthetic capture through the full live pipeline (flows, scans, DNS watch, beacons) and check memory stays flat; prune any state that grows without bound (the beacon detector keeps every series forever).
 32. [x] **Show the household's feedback count** on the family page ("ShieldEdge was right N of M times in this house"), from the stored counts only.
-33. [ ] **README quick start for families vs developers:** the command list has grown; split it into "set up at home" and "develop / evaluate".
+33. [x] **README quick start for families vs developers:** the command list has grown; split it into "set up at home" and "develop / evaluate".
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -119,3 +119,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family page 'Explain in more detail' (English): Llama 3.2 1B via ExecuTorch through /api/explain, one at a time, validator + template fallback. Real run on the laptop: valid, grounded explanation of a Hinglish KYC scam in 5.8 s.
 - 23 Dec: 24/7 soak test (`scripts/soak_live.py`): 6 synthetic busy hours (64k flows, 19k DNS names) through live + scan + DNS watch + beacons. Found the beacon detector growing ~7.5k series/hour forever; now prunes series/destinations silent for 2 h, levelling off at ~15-18k. Memory flat at 438 MB (models included); flow table empty between ticks; scan state bounded; DNS cache capped at 50k.
 - 23 Dec: family page shows 'ShieldEdge was right N of M times in this house' (EN/HI/Hinglish) once 5+ answers are rated; counts only, after the PIN.
+- 23 Dec: README quick start split into 'At home (Pi)' (3 commands + phone steps) and 'Developing and evaluating' (grouped commands).

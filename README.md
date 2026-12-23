@@ -178,37 +178,57 @@ Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network vali
 
 ## Quick start
 
+### At home (Raspberry Pi 5): about 30 minutes, once
+```bash
+git clone https://github.com/harmank18/shieldedge.git && cd shieldedge
+./scripts/setup_pi.sh                                   # packages, Python, the Llama runner
+sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && venv/bin/python shieldedge.py --learn-baseline normal.pcap && rm normal.pcap
+sudo ./scripts/install_home_service.sh                  # starts at every boot; prints the address and household PIN
+```
+Then, on each family phone on the same Wi-Fi: open the printed address, enter the PIN, and choose **Add to Home
+screen**. Step by step, with options such as making the Pi the Wi-Fi access point so it sees every device:
+[docs/HOME_SETUP.md](docs/HOME_SETUP.md). What the family sees: [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md).
+
+### Developing and evaluating (laptop or Pi)
 ```bash
 git clone https://github.com/harmank18/shieldedge.git && cd shieldedge
 ./setup.sh                      # venv + requirements (QR scanning also needs: sudo apt install libzbar0)
 source venv/bin/activate
+python -m pytest -q             # the full test suite
 ```
 
 The trained detector models are in the repo. For the Llama step you also need `executorch/llama_main` and
 `executorch/llama3_2_1b_int4.pte` (from `executorch/export_llama.sh`, see below). Without them, ShieldEdge
 automatically uses the template explanation.
 
+**Check one message, link or QR code**
 ```bash
 python shieldedge.py --url "http://sbi-net-banking-update.xyz/login"          # streams the Llama explanation
 python shieldedge.py --url "https://netbanking.hdfcbank.com/netbanking/"      # official domain → SAFE
 python shieldedge.py --sms "Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz"
 python shieldedge.py --sms "Rs.2,500.00 debited from A/c XX4521 to VPA zomato@icici. Not you? Call 18002586161 -HDFC Bank"
-python shieldedge.py --flows data/samples/demo_flows.csv                      # 20 real CIC-IDS-2017 flows
-python shieldedge.py --qr path/to/qr.png                                      # decode QR, analyse its URL
-python shieldedge.py --url "..." --fast                                       # skip Llama (template only)
 python shieldedge.py --sms "..." --lang hi                                    # explanation + steps in Hindi (or hinglish)
-python shieldedge.py --pcap capture.pcap                                      # flows + scan alerts from a packet capture
-sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && python shieldedge.py --learn-baseline normal.pcap   # learn normal traffic once
-sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # live guardian on your own network
+python shieldedge.py --qr path/to/qr.png                                      # decode a QR (links and UPI payment codes)
+python shieldedge.py --url "..." --fast                                       # skip Llama (template only)
+```
 
-python shieldedge.py --alerts            # local audit log (hashes only)
-python shieldedge.py --mark-safe 12      # report alert #12 as a false positive
-python shieldedge.py --clear-logs        # delete all stored alerts
-python shieldedge.py --family            # family phone check on the home Wi-Fi (port 8090, PIN printed)
-python shieldedge.py --web               # web dashboard on 127.0.0.1:8080 (see below)
+**Network**
+```bash
+python shieldedge.py --flows data/samples/demo_flows.csv                      # 20 real CIC-IDS-2017 flows
+python shieldedge.py --pcap capture.pcap                                      # flows + scan alerts from a packet capture
+python shieldedge.py --learn-baseline normal.pcap                             # learn this network's normal traffic once
+sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # live guardian (+ DNS watch; --beacons experimental)
+```
+
+**Interfaces and tools**
+```bash
+python shieldedge.py --family            # family phone page on the home Wi-Fi (port 8090; add --live wlan0 for Wi-Fi alerts)
+python shieldedge.py --web               # technical dashboard on 127.0.0.1:8080 (add --live SOURCE for live traffic)
 python shieldedge.py --dashboard         # terminal dashboard
 python shieldedge.py --serve             # REST API on 127.0.0.1:5050 (local only)
+python shieldedge.py --alerts            # local audit log (hashes only); --mark-safe ID, --clear-logs
 python shieldedge.py --benchmark         # detector latency on this device
+./scripts/benchmark_device.sh            # every benchmark + prompt evaluation + tests, labelled with the device
 ```
 
 ### Web dashboard
