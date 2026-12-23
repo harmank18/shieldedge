@@ -193,7 +193,7 @@ def main():
     t.add_argument("--dashboard", action="store_true", help="terminal dashboard of the audit log")
     t.add_argument("--web", action="store_true",
                    help="start the local web dashboard (live feed, Llama explanations, device stats)")
-    t.add_argument("--no-replay", action="store_true", help="web dashboard without the dataset replay feed")
+    t.add_argument("--no-replay", action="store_true", help="web dashboard without the dataset replay feed (use with --live SOURCE to show only your own traffic)")
     t.add_argument("--serve", action="store_true", help="start the local REST API")
     t.add_argument("--host", default="127.0.0.1", help="bind address for --web/--serve (default 127.0.0.1, local only)")
     t.add_argument("--port", type=int, default=None, help="port (default 8080 for --web, 5050 for --serve)")
@@ -228,7 +228,7 @@ def main():
         return
     if args.web:
         from shieldedge.web_dashboard import run
-        run(host=args.host, port=args.port or 8080, replay=not args.no_replay)
+        run(host=args.host, port=args.port or 8080, replay=not args.no_replay, live=args.live)
         return
     if args.serve:
         from shieldedge.api_server import app

@@ -195,6 +195,49 @@ class Dashboard:
                 next_msg = time.time() + MESSAGE_INTERVAL_S
             time.sleep(max(0.0, FLOW_INTERVAL_S - (time.time() - t0)))
 
+    # ------------------------------------------------------------------ live capture
+    def live_loop(self, source: str, safe_per_s: float = 5.0):
+        """Feed the dashboard from the live guardian (packets -> flows -> verdicts, scan alerts).
+
+        Flagged flows and scan alerts are always published and logged; SAFE flows are capped at
+        `safe_per_s` so a busy network cannot flood the browser."""
+        from shieldedge.live import LiveGuardian, capture_error_hint, open_source
+
+        budget = {"sec": None, "n": 0}
+
+        def on_flow(det):
+            if det["verdict"] == "SAFE":
+                sec = int(time.time())
+                if budget["sec"] != sec:
+                    budget.update(sec=sec, n=0)
+                if budget["n"] >= safe_per_s:
+                    return
+                budget["n"] += 1
+            self._publish_live(det, f"{det.get('endpoints', '')}  {det['flow_summary']}".strip())
+
+        def on_alert(det):
+            self._publish_live(det, det["flow_summary"])
+
+        try:
+            stream, proc = open_source(source)
+        except SystemExit as exc:
+            print(f"[dashboard] live capture unavailable: {exc}")
+            return
+        try:
+            stats = LiveGuardian(self.net, on_flow, on_alert).run(stream)
+            print(f"[dashboard] live capture ended: {stats}")
+        except Exception as exc:  # bad stream or tcpdump without capture rights: keep the dashboard up
+            print(f"[dashboard] live capture stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
+        finally:
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+
+    def _publish_live(self, det: dict, display: str):
+        ev = self.make_event(det, "live", display)
+        if ev["verdict"] != "SAFE":
+            ev["alert_id"] = self.logger.log_alert("NETWORK_FLOW", det["input"], ev["verdict"], ev["confidence"])
+        self.hub.publish(ev)
+
     # ------------------------------------------------------------------ device
     def device(self) -> dict:
         info = device_info()
@@ -428,9 +471,12 @@ def create_app(dash: Dashboard) -> Flask:
     return app
 
 
-def run(host: str = "127.0.0.1", port: int = 8080, replay: bool = True):
+def run(host: str = "127.0.0.1", port: int = 8080, replay: bool = True, live: str = None):
     dash = Dashboard(replay=replay)
     threading.Thread(target=dash.replay_loop, daemon=True).start()
+    if live:
+        print(f"[dashboard] live capture from {live}")
+        threading.Thread(target=dash.live_loop, args=(live,), daemon=True).start()
     app = create_app(dash)
     if host not in ("127.0.0.1", "localhost", "::1"):
         print(f"[dashboard] WARNING: binding to {host} exposes the dashboard to the network.")

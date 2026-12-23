@@ -74,3 +74,45 @@ def test_explain_in_hindi_and_hinglish(client):
 def test_language_selector_in_page(client):
     html = client.get("/").get_data(as_text=True)
     assert 'id="langSel"' in html and "हिंदी" in html
+
+
+def test_live_feed_from_capture(tmp_path):
+    from test_live import _capture
+    db = tmp_path / "alerts.db"
+    orig = wd.AlertLogger
+    wd.AlertLogger = lambda: AlertLogger(str(db))
+    try:
+        dash = wd.Dashboard(replay=False)
+    finally:
+        wd.AlertLogger = orig
+    cap = tmp_path / "cap.pcap"
+    _capture(cap)
+    dash.live_loop(str(cap), safe_per_s=1000)
+    events = list(dash.hub.by_id.values())
+    live = [e for e in events if e["source"] == "live"]
+    assert len(live) >= 66 and all(e["kind"] == "NETWORK" for e in live)
+    scans = [e for e in live if "typical of a port scan" in " ".join(e["signals"])]
+    assert len(scans) == 1 and scans[0]["verdict"] == "ANOMALY" and scans[0]["alert_id"]
+    client = wd.create_app(dash).test_client()
+    assert client.get(f"/api/event/{scans[0]['id']}").get_json()["source"] == "live"
+
+
+def test_live_feed_caps_safe_flows(tmp_path):
+    from test_live import _capture
+    dash = wd.Dashboard.__new__(wd.Dashboard)  # only the pieces live_loop needs
+    published = []
+    dash.net = wd.NetworkDetector(wd.os.path.join(wd.MODELS, "network_model.joblib"))
+    dash._publish_live = lambda det, display: published.append(det)
+    cap = tmp_path / "cap.pcap"
+    _capture(cap)
+    dash.live_loop(str(cap), safe_per_s=0)
+    assert published and all(d["verdict"] != "SAFE" for d in published)
+
+
+def test_live_feed_bad_source_keeps_running(tmp_path, capsys):
+    dash = wd.Dashboard.__new__(wd.Dashboard)
+    dash.net = None
+    bad = tmp_path / "not_a_pcap.bin"
+    bad.write_bytes(b"hello")
+    dash.live_loop(str(bad))
+    assert "live capture stopped" in capsys.readouterr().out

@@ -22,7 +22,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 8. [x] **SMS text normalisation** (from experiment 7): strip zero-width/invisible characters + NFKC, and map look-alike digits inside letter words (bl0cked → blocked) before detection; no retraining. Re-run `experiments/sms_robustness/probe.py` (harman-experiments) to measure.
 9. [x] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
 
-10. [ ] **Live feed in the web dashboard:** `--web --live SOURCE` streams live-guardian verdicts and scan alerts into the dashboard feed (the jury demo view), next to the dataset replay.
+10. [x] **Live feed in the web dashboard:** `--web --live SOURCE` streams live-guardian verdicts and scan alerts into the dashboard feed (the jury demo view), next to the dataset replay.
+10b. [ ] **Learn my network (baseline calibration):** the per-flow kNN, trained on 2017 traffic, flagged ~50% of realistic synthetic web sessions in live mode. Add `--learn-baseline SOURCE --minutes N`: record the user's own normal traffic, refit the kNN reference set / thresholds on it (stored locally, git-ignored), and use it in live mode; keep the scan detector independent. Measure flagged share before/after on held-out traffic.
 11. [ ] **Self-review of harman-devs:** read the whole diff against main for bugs, edge cases and leftover rough edges; fix what is found.
 12. [ ] **Devanagari Hindi SMS rules:** Hindi pressure/reward/authority phrases for the rule layer, measured on a *new* held-out Hindi set written separately from the robustness probe (no tuning on the probe).
 13. [ ] **Demo script for Phase 2:** update `demo/demo_script.md` with the live scan demo, Hindi switch and disguised-SMS example.
@@ -33,6 +34,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
   - `sudo timeout 60 tcpdump -i any -w ~/shieldedge/capture_scan.pcap & sleep 3; nmap -sT -p 1-2000 127.0.0.1`
 - Try live mode on the real Wi-Fi: `sudo tcpdump -i wlan0 -U -w - | venv/bin/python shieldedge.py --live -` (find the interface name with `ip link`), browse for a minute, then run `nmap -sT -p 1-2000 <router IP>` from the same laptop.
+- After 10b: record ~10 minutes of normal traffic to build the network baseline, then re-run live mode.
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
@@ -49,3 +51,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: commit messages and file names cleaned of tool attribution on all branches (history rewritten, force-pushed).
 - 23 Dec: SMS text cleanup (NFKC, invisible characters removed, look-alike digits mapped back inside letter words). Robustness probe: zero-width 67% -> 100%, look-alikes 87% -> 100%, still 0% false alarms; official evaluation unchanged for the deployed model.
 - 23 Dec: README (Phase 2 additions table, new commands, layout), technical report (Phase 2 progress) and PHASE2_PLAN progress table updated. Queue empty.
+- 23 Dec: web dashboard live feed (`--web --live SOURCE`, items labelled "live", SAFE flows capped at 5/s, alerts logged). Finding: per-flow kNN flags ~50% of realistic synthetic web sessions and passes 82% of individual scan probes; scan detector still catches the scan. Baseline calibration queued as 10b.

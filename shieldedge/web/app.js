@@ -46,7 +46,8 @@ function row(ev) {
   if (selected === ev.id) r.classList.add("sel");
   r.append(el("span", "t", ev.time), el("span", "k", KIND_LABEL[ev.kind] || ev.kind));
   const x = el("span", "x");
-  const src = el("span", "src" + (ev.source === "you" ? " you" : ""), ev.source === "you" ? "you" : "replay");
+  const src = el("span", "src" + (ev.source === "you" ? " you" : ev.source === "live" ? " live" : ""),
+    ev.source === "you" ? "you" : ev.source === "live" ? "live" : "replay");
   x.append(src, document.createTextNode(ev.display));
   x.title = ev.display;
   r.append(x);
@@ -103,7 +104,7 @@ function select(id, autoExplain = false) {
 
   $("detailEmpty").hidden = true;
   $("detailBody").hidden = false;
-  $("detailMeta").textContent = `#${ev.id} · ${ev.time} · ${ev.source === "you" ? "analysed by you" : "replay"}`;
+  $("detailMeta").textContent = `#${ev.id} · ${ev.time} · ${ev.source === "you" ? "analysed by you" : ev.source === "live" ? "live capture on this network" : "replay"}`;
   const v = $("dVerdict");
   v.className = "badge v-" + ev.verdict;
   v.textContent = ev.verdict;
