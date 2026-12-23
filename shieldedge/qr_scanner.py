@@ -12,7 +12,7 @@ Install:  pip install opencv-python-headless pyzbar
 
 import os
 import sys
-from typing import Optional
+
 
 try:
     import cv2
@@ -192,7 +192,7 @@ def print_scan_result(scan_result: dict):
     verdict = scan_result.get("overall_verdict", "UNKNOWN")
 
     print("\n" + "=" * 60)
-    print(f"QR CODE SCAN RESULTS")
+    print("QR CODE SCAN RESULTS")
     print(f"Image:          {img}")
     print(f"QR Codes Found: {n}")
 

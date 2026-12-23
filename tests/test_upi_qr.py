@@ -1,7 +1,6 @@
 """UPI QR codes: scanning one always pays; 'scan to receive' is a scam."""
 
 import io
-import os
 
 import pytest
 import qrcode

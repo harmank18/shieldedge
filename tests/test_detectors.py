@@ -121,7 +121,7 @@ def test_storage_hash_only_mark_and_clear(tmp_path):
 
 # ------------------------------------------------------------------ REST API
 def test_api_health_and_bad_input(tmp_path, monkeypatch):
-    flask = pytest.importorskip("flask")  # noqa: F841
+    pytest.importorskip("flask")
     from shieldedge import api_server
 
     monkeypatch.setattr(api_server, "_logger", AlertLogger(str(tmp_path / "api.db")))

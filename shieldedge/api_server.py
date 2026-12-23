@@ -291,6 +291,6 @@ if __name__ == "__main__":
     import sys
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 5050
     print(f"[ShieldEdge API] Starting on http://localhost:{port}")
-    print(f"[ShieldEdge API] Endpoints: /health, /analyze/url, /analyze/sms, /analyze/flow, /alerts, /stats")
+    print("[ShieldEdge API] Endpoints: /health, /analyze/url, /analyze/sms, /analyze/flow, /alerts, /stats")
     # Local-only by default: bind to loopback so other devices cannot query it.
     app.run(host="127.0.0.1", port=port, debug=False)

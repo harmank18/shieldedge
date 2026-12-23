@@ -52,6 +52,9 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 24. [x] **Family check speed:** measure the time from paste/share to answer on the laptop (and a script to repeat it on the Pi).
 25. [x] **Technical report: one consolidated Phase 2 section** with every measured number and limitation, for the submission pack.
 
+26. [x] **Lint pass** over the Phase 2 modules (unused imports, undefined names, shadowing); fix real issues.
+27. [ ] **"Was this answer right?" on the family page:** right / wrong buttons, and an opt-in (off by default) to save an anonymised copy plus the family's label on the home device in data/collected/raw/ for the consent-based dataset. Nothing leaves the house; the raw text is never stored.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -100,3 +103,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family server security review. Fixed: non-ASCII PIN input crashed login (500); household-wide failure cap (20/min) on top of 5/min per address; failure records pruned; PIN rules (>= 4 digits, warning for trivial PINs); frame-ancestors/X-Frame-Options; secure cookie over HTTPS; image size checked before decoding (decompression bombs); JSON 413. Auth was already on every data route; output uses textContent only.
 - 23 Dec: family check speed (`scripts/benchmark_family.py`): laptop medians 1.8-11 ms per message (Hindi/Hinglish/English SMS, link, UPI text), 8.4 ms for a QR photo, p95 under 16 ms; server start 2.3 s. Pi run pending.
 - 23 Dec: technical report Phase 2 section rewritten: household tool, network guardian, detection changes, Table 4 (every before/after number with its test set) and remaining limits.
+- 23 Dec: pyflakes over all modules, scripts and tests: only unused imports / placeholder-less f-strings (mostly Phase 1), all fixed; now clean.
