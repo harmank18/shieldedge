@@ -320,6 +320,7 @@ shieldedge/
   beacon.py                   experimental: new clockwork-regular connections from one device (--beacons)
   dns_watch.py                phishing domains looked up by devices at home (live mode)
   dns_shield.py               scam shield: the home's DNS server, blocks scam domains before they open
+android/ShieldEdgeCompanion/  Android app: warns from SMS/WhatsApp notifications the moment a scam arrives (source, not yet built)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
   family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)
   upi_qr.py                   UPI QR analysis: whom it pays, 'scan to receive' scams
