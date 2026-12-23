@@ -5,7 +5,12 @@
 #   * detector latency benchmark               (shieldedge.py --benchmark)
 #   * Llama via ExecuTorch, 10 runs            (scripts/benchmark_llm.py)
 #   * Llama explanation quality/injection test (scripts/prompt_eval.py)
+#   * Phase 2: network path / live guardian   (scripts/benchmark_flow.py)
+#   * Phase 2: family page answer time         (scripts/benchmark_family.py)
+#   * Phase 2: full test suite                 (pytest)
 #   * storage footprint, CPU temperature/throttling (Pi)
+# On the Pi on day one: ./scripts/setup_pi.sh, copy the .pte (scripts/copy_to_pi.sh), then this script.
+# SKIP_LLM=1 skips the two Llama steps (for example before the .pte has been copied).
 # Output: results/<device>/ plus the shared files in results/.
 # Usage: ./scripts/benchmark_device.sh
 # ==============================================================================
@@ -29,8 +34,14 @@ else
   echo "(data/processed missing - run the training scripts first to evaluate on this device; skipping)"
 fi
 python shieldedge.py --benchmark | tee "$OUT/detector_latency.txt"
-python scripts/benchmark_llm.py --runs 10 | tee "$OUT/llm_benchmark.txt"
-python scripts/prompt_eval.py | tee "$OUT/prompt_eval.txt"
+if [[ "${SKIP_LLM:-0}" != "1" ]]; then
+  python scripts/benchmark_llm.py --runs 10 | tee "$OUT/llm_benchmark.txt"
+  python scripts/prompt_eval.py | tee "$OUT/prompt_eval.txt"
+fi
+python scripts/benchmark_flow.py | tee "$OUT/flow_benchmark.txt"
+# a throwaway audit log so benchmarking never touches the real one
+SHIELDEDGE_DB="$(mktemp -d)/bench.db" python scripts/benchmark_family.py | tee "$OUT/family_benchmark.txt"
+python -m pytest -q 2>&1 | tail -n 3 | tee "$OUT/tests.txt"
 
 {
   echo "## Storage footprint"
@@ -47,4 +58,5 @@ python scripts/prompt_eval.py | tee "$OUT/prompt_eval.txt"
     [[ -n "$T" ]] && echo "throttled=0x$(cat "$T" 2>/dev/null)   (0x0 = never throttled)"
   fi
 } | tee "$OUT/system.txt"
-echo "Done. Commit $OUT and results/llm_benchmark_${SLUG}_*.{json,md}."
+echo "Done. Commit $OUT, results/llm_benchmark_${SLUG}_*.{json,md}, results/flow_benchmark_${SLUG}.* and"
+echo "results/family_benchmark_${SLUG}.*, then update the Pi rows in README.md and docs/technical_report.md."

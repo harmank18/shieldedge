@@ -55,6 +55,9 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 26. [x] **Lint pass** over the Phase 2 modules (unused imports, undefined names, shadowing); fix real issues.
 27. [x] **"Was this answer right?" on the family page:** right / wrong buttons, and an opt-in (off by default) to save an anonymised copy plus the family's label on the home device in data/collected/raw/ for the consent-based dataset. Nothing leaves the house; the raw text is never stored.
 
+28. [x] **Pi day-one script:** one command on the Pi 5 that runs the tests, the detector, Llama, network and family benchmarks and the prompt evaluation, and collects the results with the device name, so the January Pi numbers take one evening.
+29. [x] **Refresh the PHASE2_PLAN progress table** to match everything done so far.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -67,7 +70,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
-- Pi 5 arrives on 6 Jan: run the setup and benchmarks (`benchmark_flow.py`, `benchmark_family.py`), and re-run `scripts/prompt_eval.py` there (including `python scripts/benchmark_flow.py`).
+- Pi 5 arrives on 6 Jan: `./scripts/setup_pi.sh`, copy the .pte (`scripts/copy_to_pi.sh`), then `./scripts/benchmark_device.sh` runs every benchmark, the prompt evaluation and the tests in one go (including `python scripts/benchmark_flow.py`).
 
 ## Log
 - 23 Dec: pytest/ROS fix (`55b7d78`), pcap flow meter (`a387c07`), Hindi/Hinglish (`33406bd`), Llama-Hindi experiment (`c8a86d0`, harman-experiments).
@@ -105,3 +108,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: technical report Phase 2 section rewritten: household tool, network guardian, detection changes, Table 4 (every before/after number with its test set) and remaining limits.
 - 23 Dec: pyflakes over all modules, scripts and tests: only unused imports / placeholder-less f-strings (mostly Phase 1), all fixed; now clean.
 - 23 Dec: family page feedback (right/wrong counts per verdict; opt-in anonymised copy with the family's label into data/collected/raw/family_page.csv, refused if personal data remains; rows pass prepare.py). Screenshot check found a real UI bug: CSS display rules overrode the hidden attribute, so the red Call-1930 button showed even on SAFE answers; fixed with [hidden]{display:none !important}.
+- 23 Dec: `scripts/benchmark_device.sh` now also runs the Phase 2 network and family benchmarks and the test suite (SKIP_LLM=1 to skip Llama), so the Pi numbers take one command; PHASE2_PLAN progress table refreshed.

@@ -47,16 +47,17 @@ work before adding anything new.
   the detectors (for example sklearn → ONNX) and add a share-intent for links and SMS.
 - Text-to-speech output.
 
-## Progress (as of 23 Dec 2026, branch `harman-devs`)
+## Progress (as of 23 Dec 2026, 11 pm, branch `harman-devs`)
 
 | Scope item | Status |
 |---|---|
-| Live network guardian | **Code done on the laptop:** pcap flow meter, `--pcap`, `--live`, per-device scan/sweep detector, 12k packets/s. **To do:** real-network test (needs sudo), the Pi run, and the dashboard live feed. Windowed features and a retrain on timestamped CIC-IDS CSVs are still open. |
-| Real Indian SMS | **Kit ready** (`data/collection/`). **To do:** collect from 6+ contributors, then retrain and evaluate. |
-| Submission pack | README and technical report updated for the new features; re-measure everything on the Pi in January. |
-| Hindi/Hinglish | **Done**, via vetted translations; Llama 1B was tested and rejected for Hindi (see `harman-experiments`). The wording needs a native-speaker check. |
-| Disguised SMS (new, from testing) | **Done:** invisible and look-alike characters handled. |
-| Faster/better Llama, Pi re-benchmark, Android, TTS | Not started (need the Pi or the ExecuTorch source tree). |
+| **Live network guardian** | **Built and tested on the laptop:** pcap flow meter, `--pcap`, `--live` (13.6k packets/s), per-device scan/sweep detector, "learn my network" baseline, DNS watch for phishing domains, experimental beacon alerts, dashboard live feed, start-at-boot service and access-point setup. **To do:** a real home network and the Pi (6 Jan). Windowed CIC-IDS features were dropped in favour of the home's own baseline (see harman-experiments). |
+| **Real Indian SMS** | **Kit ready** (`data/collection/`), and the family page can now add anonymised, labelled rows with consent. **To do:** collect from 6+ contributors, retrain, re-evaluate. |
+| **Submission pack** | README opens with how a family uses it; the technical report has a consolidated Phase 2 section (Table 4); a Phase 2 demo storyboard exists. **To do:** Pi numbers (`scripts/benchmark_device.sh`), video, final report PDF. |
+| **Hindi/Hinglish** | **Done:** vetted text everywhere (CLI, dashboard, family page), plus Devanagari scam rules (60% to 95% on a held-out set). Llama 1B was rejected for Hindi. **To do:** a native-speaker check of the wording. |
+| **New since the plan: the family phone check** | **Done:** phone page on the home Wi-Fi with share target, QR/UPI checks, read-aloud, large text, report details, "was this right?" feedback and home Wi-Fi alerts. Security-reviewed. |
+| **New since the plan: more scam types** | **Done:** disguised text, .apk / screen-sharing apps, digital arrest, UPI "scan to receive" QR codes. |
+| Faster/better Llama, Android app, TTS | Not started (need the Pi or the ExecuTorch source tree). The family page's read-aloud uses the phone's own voice in place of TTS. |
 
 Details and the running log are in `docs/WORK_QUEUE.md`.
 
