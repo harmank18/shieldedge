@@ -150,3 +150,15 @@ def test_sms_disguised_scams_still_caught():
     for text in (plain, zw, glyph):
         assert det.predict(text)["verdict"] != "SAFE"
     assert det.predict("Rs.2,500.00 debited from A/c XX4521 to VPA zomato@icici. Not you? Call 18002586161 -HDFC Bank")["verdict"] == "SAFE"
+
+
+def test_hindi_held_out_set():
+    import pandas as pd
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib")
+    d = pd.read_csv("data/curated/india_sms_hindi_test.csv")
+    v = [det.predict(t)["verdict"] for t in d.message]
+    scams = [x for x, lab in zip(v, d.label) if lab == "spam"]
+    genuine = [x for x, lab in zip(v, d.label) if lab == "ham"]
+    assert sum(x != "SAFE" for x in scams) >= 18          # measured 19/20
+    assert all(x == "SAFE" for x in genuine)               # measured 0/15 false alarms

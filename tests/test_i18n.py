@@ -63,8 +63,10 @@ def test_localized_advisory_never_uses_llama(evidence, lang, monkeypatch):
         adv = runner.generate_advisory(ev, prompt="unused", lang=lang)
         assert adv["source"].startswith("ShieldEdge vetted")
         assert len(adv["remediation"]) == 3 + (ev["verdict"] == "SUSPICIOUS")
-        has_dev = bool(DEVANAGARI.search(adv["explanation"] + "".join(adv["remediation"])))
-        assert has_dev == (lang == "hi")
+        # the steps are pure template text; the explanation may quote Hindi words the detector found
+        assert bool(DEVANAGARI.search("".join(adv["remediation"]))) == (lang == "hi")
+        if lang == "hi":
+            assert DEVANAGARI.search(adv["explanation"])
         assert "1930" in adv["advisory"] or ev["input_type"] == "NETWORK_FLOW"
 
 

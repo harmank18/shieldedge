@@ -45,6 +45,31 @@ AUTHORITY_KEYWORDS = [
     "income tax", "gst", "electricity", "bijli", "phonepe", "paytm", "google pay", "jio", "airtel", "bsnl", "lic",
     "epfo", "pf ", "npci", "fastag", "pm kisan", "ayushman", "customs", "police", "cbi", "fedex", "dhl", "india post",
 ]
+# Devanagari Hindi. Matched as substrings: vowel signs are not \w, so \b does not work inside Hindi words.
+DEVANAGARI_PRESSURE = [
+    "ब्लॉक", "बंद हो जाएगा", "बंद कर दिया जाएगा", "बंद होगा", "बंद हो जाएगी", "निलंबित", "तुरंत", "आज रात", "24 घंटे",
+    "2 घंटे", "घंटे में", "अंतिम चेतावनी", "आख़िरी चेतावनी", "काट दिया जाएगा", "कट जाएगा", "गिरफ़्तार", "गिरफ्तार",
+    "जुर्माना", "जुर्माने", "समाप्त हो जाएगा", "रुका हुआ", "वरना", "गलती से", "ग़लती से", "गैरकानूनी", "मनी लॉन्ड्रिंग",
+]
+DEVANAGARI_REWARD = [
+    "इनाम", "लॉटरी", "लकी ड्रॉ", "बधाई हो", "जीते", "जीता", "जीत लिया", "कमाएँ", "कमाएं", "रोज़ कमाई", "कैशबैक",
+    "मुफ़्त", "मुफ्त", "लोन मंज़ूर", "लोन मंजूर", "बोनस", "रिफ़ंड", "रिफंड", "सब्सिडी", "करोड़पति",
+]
+DEVANAGARI_AUTHORITY = [
+    "बैंक", "आधार", "पैन", "केवाईसी", "बिजली", "दूरसंचार विभाग", "आयकर", "पुलिस", "सीबीआई", "कस्टम", "एसबीआई",
+    "रिज़र्व बैंक", "बीमा", "फ़ास्टैग", "फास्टैग", "किसान", "सिम कार्ड",
+]
+DEVANAGARI_REQUEST = [
+    "कॉल करें", "संपर्क करें", "क्लिक करें", "भेजें", "भेज दें", "भेजिए", "अपडेट करें", "वेरिफाई करें", "दबाएँ", "दबाएं",
+    "व्हाट्सऐप करें", "जुड़ें", "दावा करें", "डाउनलोड करें", "भरें", "बात करें", "रिचार्ज करें", "ऑर्डर करें", "शेयर करें",
+]
+DEVANAGARI_PAYMENT_ASK = re.compile(r"(रुपये|रुपए|₹|पैसे).{0,40}(भेज|ट्रांसफर|वापस)|(भेज|ट्रांसफर).{0,30}(रुपये|रुपए|₹|@)")
+DEVANAGARI_TRANSACTIONAL = [
+    re.compile(r"(खाते|कार्ड)\s*x+\d{2,4}.{0,60}(डेबिट|जमा|भुगतान)", re.I),
+    re.compile(r"ओटीपी है.{0,60}साझा न करें|साझा न करें.{0,60}ओटीपी"),
+    re.compile(r"रिचार्ज सफल|बुक हो गया है|भेज दिया गया है|कन्फ़र्म है|कन्फर्म है|स्वीकार हो गया है"),
+]
+
 REQUEST_PATTERNS = re.compile(
     r"\b(click|visit|call|whatsapp|send|pay|share|reply|press \d|download|register|claim|redeem|update|verify|join)\b", re.I)
 TRANSACTIONAL_PATTERNS = [
@@ -190,15 +215,15 @@ class SMSDetector:
         a = {
             "urgency": [w.strip() for w in URGENCY_KEYWORDS if w in lower],
             "reward": [w.strip() for w in REWARD_KEYWORDS if w in lower],
-            "hindi": [w for w in HINDI_KEYWORDS if w in lower],
-            "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS if w in lower}),
+            "hindi": [w for w in HINDI_KEYWORDS + DEVANAGARI_PRESSURE + DEVANAGARI_REWARD if w in lower],
+            "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS + DEVANAGARI_AUTHORITY if w in lower}),
             "links": links,
             "risky_links": [(h, r) for h, r in links if r],
             "upi": bool(UPI_PATTERN.search(text)),
             "phones": phones,
-            "request": bool(REQUEST_PATTERNS.search(view)),
-            "payment_ask": bool(PAYMENT_ASK.search(view)),
-            "transactional": any(p.search(view) for p in TRANSACTIONAL_PATTERNS),
+            "request": bool(REQUEST_PATTERNS.search(view)) or any(w in view for w in DEVANAGARI_REQUEST),
+            "payment_ask": bool(PAYMENT_ASK.search(view) or DEVANAGARI_PAYMENT_ASK.search(view)),
+            "transactional": any(p.search(view) for p in TRANSACTIONAL_PATTERNS + DEVANAGARI_TRANSACTIONAL),
             "devanagari": has_devanagari(text),
         }
         return a
