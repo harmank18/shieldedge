@@ -128,7 +128,7 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
             before = len(home.items)
             fn(det)
             if len(home.items) != before:
-                logger.log_alert("NETWORK_FLOW", det["input"], det["verdict"], det["confidence"])
+                logger.log_alert(det.get("input_type", "NETWORK_FLOW"), det["input"], det["verdict"], det["confidence"])
         return inner
 
     def work():
@@ -136,7 +136,10 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
         try:
             stream, proc = open_source(source)
             home.status.update(running=True, source=source)
-            LiveGuardian(net, log_and(home.on_flow), log_and(home.on_alert), beacon=beacon).run(stream)
+            from shieldedge.dns_watch import DnsWatch
+            from shieldedge.url_detector import URLDetector
+            dns = DnsWatch(URLDetector(os.path.join(models, "url_model.joblib")))
+            LiveGuardian(net, log_and(home.on_flow), log_and(home.on_alert), beacon=beacon, dns=dns).run(stream)
         except BaseException as exc:  # keep the phone page up whatever happens to the capture
             print(f"[family] home network watch stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
         finally:

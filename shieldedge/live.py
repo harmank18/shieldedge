@@ -21,21 +21,22 @@ import subprocess
 
 import dpkt
 
-from shieldedge.flow_meter import FlowMeter, _ip_from_frame, flows_to_frame
+from shieldedge.flow_meter import FlowMeter, _addr, _ip_from_frame, flows_to_frame
 from shieldedge.scan_detector import ScanDetector
 
 
 class LiveGuardian:
     def __init__(self, net_det, on_flow=None, on_alert=None, tick: float = 1.0, scan: ScanDetector = None,
-                 beacon=None):
+                 beacon=None, dns=None):
         self.net_det = net_det
         self.meter = FlowMeter()
         self.scan = scan or ScanDetector()
         self.beacon = beacon  # optional BeaconDetector (needs a learned baseline)
+        self.dns = dns        # optional DnsWatch: phishing domains looked up by devices at home
         self.on_flow = on_flow or (lambda r: None)      # called for every scored flow
         self.on_alert = on_alert or (lambda a: None)    # called for every scan/sweep alert
         self.tick = tick
-        self.stats = {"packets": 0, "flows": 0, "flagged": 0, "scan_alerts": 0}
+        self.stats = {"packets": 0, "flows": 0, "flagged": 0, "scan_alerts": 0, "dns_queries": 0, "dns_alerts": 0}
 
     def _process(self, flows):
         if not flows:
@@ -51,6 +52,23 @@ class LiveGuardian:
                 self.stats["scan_alerts"] += 1
                 self.on_alert(a)
 
+    def _dns(self, ip, ts):
+        udp = ip.data
+        if not isinstance(udp, dpkt.udp.UDP) or udp.dport != 53:
+            return
+        try:
+            msg = dpkt.dns.DNS(udp.data)
+        except (dpkt.UnpackError, IndexError, ValueError):
+            return
+        if msg.qr != dpkt.dns.DNS_Q:
+            return
+        src = _addr(ip)[0]
+        for q in msg.qd[:4]:
+            self.stats["dns_queries"] += 1
+            for a in self.dns.check(src, q.name, ts):
+                self.stats["dns_alerts"] += 1
+                self.on_alert(a)
+
     def run(self, stream) -> dict:
         """Consume a pcap byte stream until it ends (or Ctrl+C); returns counters."""
         reader = dpkt.pcap.Reader(stream)
@@ -63,6 +81,8 @@ class LiveGuardian:
                 ip = _ip_from_frame(buf, linktype)
                 if ip is not None:
                     self.meter.add_packet(ts, ip)
+                    if self.dns is not None:
+                        self._dns(ip, ts)
                 if last_tick is None:
                     last_tick = ts
                 if ts - last_tick >= self.tick:

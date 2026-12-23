@@ -40,9 +40,9 @@ DDoS and botnet C2 flows have ordinary values feature by feature, so the Isolati
 
 | Detector | Mean (ms) | Std (ms) |
 |---|---|---|
-| URL | 8.22 | 0.24 |
-| SMS | 3.46 | 0.41 |
-| Network (1 flow) | 10.09 | 3.42 |
+| URL | 5.02 | 0.44 |
+| SMS | 3.55 | 0.26 |
+| Network (1 flow) | 10.96 | 3.09 |
 
 200 timed calls after 10 warm-up calls, single Python process.
 

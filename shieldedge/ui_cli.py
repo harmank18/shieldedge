@@ -178,7 +178,7 @@ def learn_network_baseline(path, net_det):
           "while nothing suspicious is happening.")
 
 
-def run_live(source, net_det, engine, runner, logger, lang="en", beacon=None):
+def run_live(source, net_det, engine, runner, logger, lang="en", beacon=None, dns=None):
     """Live guardian: print a line per flagged flow and per scan alert, as flows finish."""
     import dpkt
 
@@ -195,15 +195,16 @@ def run_live(source, net_det, engine, runner, logger, lang="en", beacon=None):
               f"{r.get('endpoints', '')}  {DIM}{r['flow_summary']}{RESET}")
 
     def on_alert(a):
-        logger.log_alert("NETWORK_FLOW", a["input"], a["verdict"], a["confidence"])
+        logger.log_alert(a.get("input_type", "NETWORK_FLOW"), a["input"], a["verdict"], a["confidence"])
         adv = runner.template_advisory(engine.evaluate(a), lang=lang)
-        print(f"\n{RED}{BOLD}SCAN ALERT{RESET}  {a['flow_summary']}\n  {adv['explanation']}")
+        title = {"dns": "PHISHING SITE LOOKED UP", "beacon": "BEACON ALERT"}.get(a.get("kind"), "SCAN ALERT")
+        print(f"\n{RED}{BOLD}{title}{RESET}  {a['flow_summary']}\n  {adv['explanation']}")
         for i, step in enumerate(adv["remediation"], 1):
             print(f"  {i}. {step}")
         print()
 
     try:
-        stats = LiveGuardian(net_det, on_flow, on_alert, beacon=beacon).run(stream)
+        stats = LiveGuardian(net_det, on_flow, on_alert, beacon=beacon, dns=dns).run(stream)
     except (ValueError, dpkt.UnpackError):  # no pcap header: tcpdump failed to start, or not a pcap stream
         if proc is not None:
             proc.wait(timeout=5)
@@ -213,7 +214,8 @@ def run_live(source, net_det, engine, runner, logger, lang="en", beacon=None):
         if proc is not None and proc.poll() is None:
             proc.terminate()
     print(f"\n{DIM}{stats['packets']} packets, {stats['flows']} flows, {stats['flagged']} flagged, "
-          f"{stats['scan_alerts']} scan alerts.{RESET}")
+          f"{stats['scan_alerts']} scan alerts, {stats['dns_queries']} DNS lookups ({stats['dns_alerts']} "
+          f"phishing).{RESET}")
 
 
 def main():
@@ -327,7 +329,8 @@ def main():
     elif args.live:
         info = use_baseline(net_det, args.no_baseline)
         beacon = make_beacon_detector(info) if args.beacons else None
-        run_live(args.live, net_det, engine, runner, logger, args.lang, beacon)
+        from shieldedge.dns_watch import DnsWatch
+        run_live(args.live, net_det, engine, runner, logger, args.lang, beacon, DnsWatch(url_det))
     elif args.flows or args.pcap:
         host_alerts = []
         if args.pcap:

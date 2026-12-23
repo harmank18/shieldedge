@@ -102,6 +102,7 @@ def test_live_feed_caps_safe_flows(tmp_path):
     dash = wd.Dashboard.__new__(wd.Dashboard)  # only the pieces live_loop needs
     published = []
     dash.net = wd.NetworkDetector(wd.os.path.join(wd.MODELS, "network_model.joblib"))
+    dash.url = wd.URLDetector(wd.os.path.join(wd.MODELS, "url_model.joblib"))  # live mode also checks DNS lookups
     dash._publish_live = lambda det, display: published.append(det)
     cap = tmp_path / "cap.pcap"
     _capture(cap)

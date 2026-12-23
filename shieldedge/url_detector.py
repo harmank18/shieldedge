@@ -54,6 +54,7 @@ OFFICIAL_DOMAINS = {
     "indusind": {"indusind.com"},
     "idbi": {"idbibank.in"},
     "rbi": {"rbi.org.in"},
+    "cred": {"cred.club"},
     "npci": {"npci.org.in"},
     "uidai": {"uidai.gov.in"},
     "aadhaar": {"uidai.gov.in"},
@@ -290,6 +291,19 @@ def explain_signals(url: str, f: dict) -> list:
 APK_PATTERN = re.compile(r"[\w\-%]+\.apk\b", re.I)
 APK_SIGNAL = ("Asks you to install an app file (.apk) from outside the Play Store; it can read your OTPs and take "
               "over your phone")  # keep under the 120-character signal cap (sanitize.safe_signal)
+
+
+def dns_alert_worthy(result: dict) -> bool:
+    """Whether a URL verdict for a bare domain name (seen in DNS) is strong enough to alert a family.
+
+    Domain names alone carry little context: CDN and API hosts (googleapis.com, fbcdn.net, ...) can look
+    odd to the lexical model. Only PHISHING verdicts with a domain-level sign count: a cheap TLD common in
+    scams, free hosting, or a brand name combined with extra hyphenated words."""
+    if result.get("verdict") != "PHISHING":
+        return False
+    f = result.get("features", {})
+    return bool(f.get("suspicious_tld") or f.get("free_hosting")
+                or (f.get("brand_impersonation") and f.get("hyphen_count", 0) >= 1))
 
 
 # ----------------------------------------------------------------------------- detector

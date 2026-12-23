@@ -274,6 +274,7 @@ shieldedge/
   live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
   baseline.py                 learns the user's normal traffic into the flow model (stored locally)
   beacon.py                   experimental: new clockwork-regular connections from one device (--beacons)
+  dns_watch.py                phishing domains looked up by devices at home (live mode)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
   family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)
   upi_qr.py                   UPI QR analysis: whom it pays, 'scan to receive' scams

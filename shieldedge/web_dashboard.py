@@ -232,7 +232,8 @@ class Dashboard:
             print(f"[dashboard] live capture unavailable: {exc}")
             return
         try:
-            stats = LiveGuardian(net, on_flow, on_alert).run(stream)
+            from shieldedge.dns_watch import DnsWatch
+            stats = LiveGuardian(net, on_flow, on_alert, dns=DnsWatch(self.url)).run(stream)
             print(f"[dashboard] live capture ended: {stats}")
         except Exception as exc:  # bad stream or tcpdump without capture rights: keep the dashboard up
             print(f"[dashboard] live capture stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
@@ -243,7 +244,8 @@ class Dashboard:
     def _publish_live(self, det: dict, display: str):
         ev = self.make_event(det, "live", display)
         if ev["verdict"] != "SAFE":
-            ev["alert_id"] = self.logger.log_alert("NETWORK_FLOW", det["input"], ev["verdict"], ev["confidence"])
+            ev["alert_id"] = self.logger.log_alert(det.get("input_type", "NETWORK_FLOW"), det["input"], ev["verdict"],
+                                                   ev["confidence"])
         self.hub.publish(ev)
 
     # ------------------------------------------------------------------ device

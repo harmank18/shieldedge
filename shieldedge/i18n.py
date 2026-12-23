@@ -106,6 +106,8 @@ _SIGNALS = [
      "Video call par 'police' ya 'CBI' se giraftari ki dhamki deta hai; asli officer aisa kabhi nahi karte (digital arrest scam)"),
     (r"Tells you to keep it secret from family, a classic pressure trick",
      "परिवार से बात छिपाने को कहता है, दबाव डालने की पुरानी चाल", "Family se baat chhupane ko kehta hai, dabaav daalne ki purani chaal"),
+    (r"A device on your network \((\S+)\) looked up (\S+)",
+     "आपके नेटवर्क के एक डिवाइस ({1}) ने {2} खोला", "Aapke network ke ek device ({1}) ne {2} khola"),
     # App installs (SMS and URL)
     (r"Asks you to install an app file \(\.apk\) from outside the Play Store; it can read your OTPs and take over your phone",
      "Play Store के बाहर से ऐप फ़ाइल (.apk) इंस्टॉल करने को कहता है; ऐसा ऐप आपके OTP पढ़ सकता है और फ़ोन पर कब्ज़ा कर सकता है",
