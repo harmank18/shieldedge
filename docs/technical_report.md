@@ -233,7 +233,7 @@ identical on both devices, because the models and rules are deterministic.
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
 | SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.1% | 93.4% | 0.902 | 14.1% | 0.945 |
+| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.946 |
 | SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
@@ -300,7 +300,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - **URL:** analysis is lexical only and offline (no WHOIS, content or blocklist). It can be evaded by phishing on
   reputable shared platforms. The allowlist needs maintenance.
 - **SMS:** Indian and code-mixed coverage comes mostly from AI-generated messages and is tested on the same
-  generator. Real Indian SMS collected with consent are the most valuable next step. 14.1% of genuine Indian
+  generator. Real Indian SMS collected with consent are the most valuable next step. 13.7% of genuine Indian
   look-alikes and 2.2% of casual UK chats are still flagged.
 - **Network:** trained and tested on one testbed (CIC-IDS-2017). The 2.5% benign alarm rate and the botnet result,
   which relies on the C2 port, need validation on other networks. This copy of the data has no usable timestamps,

@@ -71,6 +71,15 @@ DEVANAGARI_TRANSACTIONAL = [
     re.compile(r"रिचार्ज सफल|बुक हो गया है|भेज दिया गया है|कन्फ़र्म है|कन्फर्म है|स्वीकार हो गया है"),
 ]
 
+VIDEO_CALL = re.compile(r"\b(video call|videocall|skype|zoom call|whatsapp call|stay on (the )?call|digital arrest)\b", re.I)
+LAW_THREAT = re.compile(r"\b(police|cbi|ed officer|enforcement directorate|customs|cyber ?crime|narcotics|ncb|inspector|"
+                        r"officer|fir|arrest|arrested|giraftari|giraftar|warrant|money laundering|hawala)\b|गिरफ़्तार|गिरफ्तार", re.I)
+SECRECY = re.compile(r"\b(do not|don't|dont) (tell|inform|share this with) (anyone|anybody|your family)|kisi ko (mat|na) "
+                     r"(batana|batao|batayein)|किसी को (मत|न) (बताना|बताएँ|बताएं)", re.I)
+ADVISORY = re.compile(r"\b(never|nahi|kabhi nahi)\b.{0,60}\b(arrest|giraftar|ask|maang|call you|demand)", re.I)
+ARREST_SIGNAL = "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)"
+SECRECY_SIGNAL = "Tells you to keep it secret from family, a classic pressure trick"
+
 REMOTE_ACCESS_APPS = re.compile(r"\b(anydesk|any desk|teamviewer|team viewer|quicksupport|quick support|rustdesk|"
                                 r"airdroid|ammyy|supremo|alpemix)\b", re.I)
 INSTALL_WORDS = re.compile(r"\b(install|download|share (the )?(\d+ digit )?code|open (the )?app)\b|इंस्टॉल|डाउनलोड", re.I)
@@ -95,6 +104,14 @@ URL_PATTERN = re.compile(r"(https?://\S+|www\.\S+|\b[a-z0-9\-]+(\.[a-z0-9\-]+)*\
                          r"shop|store|live|info|sbs|cfd|cyou|win|link|me|ly|gy|co|app|io)(/\S*)?)", re.I)
 PHONE_PATTERN = re.compile(r"(?<!\d)(?:\+?91[\s\-]?)?[6-9]\d{9}(?!\d)")
 SAFE_SENDER_NUMBERS = re.compile(r"\b(1800[\d\-]{6,8}|1930|1947|1909|5676\d{3})\b")
+
+
+def _has_word(keyword: str, lower: str) -> bool:
+    """Short Latin keywords must be whole words ('lic' is not in 'police', 'pan' is not in 'company')."""
+    k = keyword.strip()
+    if len(k) <= 4 and k.isascii():
+        return re.search(rf"(?<![a-z]){re.escape(k)}(?![a-z])", lower) is not None
+    return keyword in lower
 
 
 def has_devanagari(text: str) -> bool:
@@ -222,7 +239,7 @@ class SMSDetector:
             "urgency": [w.strip() for w in URGENCY_KEYWORDS if w in lower],
             "reward": [w.strip() for w in REWARD_KEYWORDS if w in lower],
             "hindi": [w for w in HINDI_KEYWORDS + DEVANAGARI_PRESSURE + DEVANAGARI_REWARD if w in lower],
-            "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS + DEVANAGARI_AUTHORITY if w in lower}),
+            "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS + DEVANAGARI_AUTHORITY if _has_word(w, lower)}),
             "links": links,
             "risky_links": [(h, r) for h, r in links if r],
             "upi": bool(UPI_PATTERN.search(text)),
@@ -231,6 +248,9 @@ class SMSDetector:
             "payment_ask": bool(PAYMENT_ASK.search(view) or DEVANAGARI_PAYMENT_ASK.search(view)),
             "transactional": any(p.search(view) for p in TRANSACTIONAL_PATTERNS + DEVANAGARI_TRANSACTIONAL),
             "devanagari": has_devanagari(text),
+            "digital_arrest": bool(VIDEO_CALL.search(view) and LAW_THREAT.search(view)),
+            "secrecy": bool(SECRECY.search(view)),
+            "advisory": bool(ADVISORY.search(view)) and bool(re.search(r"\b1930\b|cybercrime\.gov\.in|sancharsaathi|advisory|cyber dost", lower)),
             "apk": bool(APK_PATTERN.search(text)),
             "remote_app": (REMOTE_ACCESS_APPS.search(view).group(1) if REMOTE_ACCESS_APPS.search(view)
                            and INSTALL_WORDS.search(view) else ""),
@@ -258,6 +278,10 @@ class SMSDetector:
             s.append(f"Asks you to contact a private mobile number ({mask_phone(a['phones'][0])})")
         if a["devanagari"]:
             s.append("Written in Devanagari script")
+        if a["digital_arrest"] and not a["advisory"]:
+            s.insert(0, ARREST_SIGNAL)
+        if a["secrecy"]:
+            s.append(SECRECY_SIGNAL)
         if a["apk"]:
             s.insert(0, APK_SIGNAL)
         if a["remote_app"]:
@@ -279,6 +303,14 @@ class SMSDetector:
         # Rule layer (each rule is explainable to the user)
         if a["apk"] or a["remote_app"]:
             p = max(p, self.t_scam)  # app files and screen-sharing requests have no genuine use in an SMS
+        if a["digital_arrest"] and not a["advisory"]:
+            p = max(p, self.t_scam)  # no real officer arrests or questions anyone over a video call
+        elif a["secrecy"] and (pressure or a["authority"]):
+            p = max(p, self.t_susp)
+        if a["advisory"] and not (a["risky_links"] or a["payment_ask"] or a["upi"] or a["apk"] or a["remote_app"]
+                                  or (a["phones"] and not a["links"])):
+            p = min(p, self.t_susp - 0.01)  # official safety advice ("police never arrest on video calls, call 1930")
+            signals = []
         if a["risky_links"] and (pressure or a["authority"] or a["request"]):
             p = max(p, self.t_scam)
         elif contact_channel and pressure and (a["authority"] or a["request"]):

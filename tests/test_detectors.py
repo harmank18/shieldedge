@@ -195,3 +195,19 @@ def test_apk_link_url():
     u = URLDetector("models/url_model.joblib")
     assert u.predict("http://sbi-rewards.in/SBIRewards.apk")["verdict"] == "PHISHING"
     assert u.predict("https://play.google.com/store/apps/details?id=com.sbi.lotusintouch")["verdict"] == "SAFE"
+
+
+def test_2025_scam_types_set():
+    import pandas as pd
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib")
+    d = pd.read_csv("data/curated/india_sms_2025_types_test.csv")
+    v = [det.predict(t)["verdict"] for t in d.message]
+    assert all(x == "SCAM" for x, lab in zip(v, d.label) if lab == "spam")       # 18/18
+    assert all(x == "SAFE" for x, lab in zip(v, d.label) if lab == "ham")        # 0/12 false alarms
+
+
+def test_short_keywords_need_whole_words():
+    from shieldedge.sms_detector import SMSDetector
+    a = SMSDetector("models/sms_pipeline.joblib").analyse("Police from the company will visit")
+    assert "lic" not in a["authority"] and "pan" not in a["authority"] and "police" in a["authority"]

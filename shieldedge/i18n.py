@@ -101,6 +101,11 @@ _SIGNALS = [
      "आपसे एक निजी मोबाइल नंबर ({1}) पर संपर्क करने को कहता है",
      "Aapse ek private mobile number ({1}) par contact karne ko kehta hai"),
     (r"Written in Devanagari script", "देवनागरी लिपि में लिखा है", "Devanagari lipi mein likha hai"),
+    (r"Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this \(digital arrest scam\)",
+     "वीडियो कॉल पर 'पुलिस' या 'CBI' से गिरफ़्तारी की धमकी देता है; असली अधिकारी ऐसा कभी नहीं करते (डिजिटल अरेस्ट धोखाधड़ी)",
+     "Video call par 'police' ya 'CBI' se giraftari ki dhamki deta hai; asli officer aisa kabhi nahi karte (digital arrest scam)"),
+    (r"Tells you to keep it secret from family, a classic pressure trick",
+     "परिवार से बात छिपाने को कहता है, दबाव डालने की पुरानी चाल", "Family se baat chhupane ko kehta hai, dabaav daalne ki purani chaal"),
     # App installs (SMS and URL)
     (r"Asks you to install an app file \(\.apk\) from outside the Play Store; it can read your OTPs and take over your phone",
      "Play Store के बाहर से ऐप फ़ाइल (.apk) इंस्टॉल करने को कहता है; ऐसा ऐप आपके OTP पढ़ सकता है और फ़ोन पर कब्ज़ा कर सकता है",
