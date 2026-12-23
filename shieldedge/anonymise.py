@@ -39,6 +39,13 @@ _GENERIC = {"customer", "user", "sir", "madam", "member", "valued", "cardholder"
 _CAPS_PAYER = re.compile(r"\b(from|by|to)\s+(?!UPI\b|NEFT\b|IMPS\b|RTGS\b|VPA\b|ATM\b|A/C\b)([A-Z]{2,}(?:\s+[A-Z]{1,}\.?){0,3})(?=[\s.,]|$)")
 
 _PLACEHOLDER = re.compile(r"<[A-Z]+>")
+# Upper-case words that name organisations, not people: payer/payee groups containing one stay as they are.
+_ORG_WORDS = {"BANK", "CARD", "CARDS", "PAY", "PAYMENTS", "LTD", "LIMITED", "PVT", "INDIA", "DEPT", "DEPARTMENT",
+              "INCOME", "TAX", "GST", "POLICE", "COURT", "CUSTOMS", "GOVT", "SERVICES", "INSURANCE", "FINANCE",
+              "TELECOM", "ELECTRICITY", "BOARD", "MUNICIPAL", "CORPORATION", "STORE", "MART", "FOODS", "MOTORS",
+              "SBI", "HDFC", "ICICI", "AXIS", "KOTAK", "PNB", "BOB", "CANARA", "YES", "IDFC", "INDUSIND", "RBL",
+              "AIRTEL", "JIO", "VI", "BSNL", "PAYTM", "PHONEPE", "GPAY", "AMAZON", "FLIPKART", "SWIGGY", "ZOMATO",
+              "IRCTC", "LIC", "UIDAI", "NPCI", "RBI", "TRAI", "DOT", "EPFO", "NSDL", "UTI", "KBC", "UPI"}
 
 
 def anonymise(text: str, names=()) -> str:
@@ -68,7 +75,8 @@ def anonymise(text: str, names=()) -> str:
         return m.group(0) if words[0].lower() in _GENERIC else f"{m.group(1)} <NAME>"
 
     text = _SALUTATION.sub(salutation, text)
-    text = _CAPS_PAYER.sub(lambda m: f"{m.group(1)} <NAME>", text)
+    text = _CAPS_PAYER.sub(lambda m: m.group(0) if set(re.findall(r"[A-Z]+", m.group(2))) & _ORG_WORDS
+                           else f"{m.group(1)} <NAME>", text)
     for name in sorted({n.strip() for n in names if n and n.strip()}, key=len, reverse=True):
         text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "<NAME>", text, flags=re.I)
     for key, value in kept.items():

@@ -79,3 +79,9 @@ def test_prepare_and_evaluate(tmp_path):
     res = ev.evaluate(str(out / "test.csv"), SMSDetector(os.path.join(BASE, "models", "sms_pipeline.joblib")))
     assert res["overall"]["n"] == len(test)
     assert res["overall"]["recall_scam"] == 1.0 and res["overall"]["false_alarm_rate"] == 0.0
+
+
+def test_organisation_names_are_kept():
+    assert anonymise("Rs 500 paid to AIRTEL PAYMENTS BANK") == "Rs 500 paid to AIRTEL PAYMENTS BANK"
+    assert anonymise("Refund from INCOME TAX DEPT pending") == "Refund from INCOME TAX DEPT pending"
+    assert anonymise("Rs 3,000 credited by UPI from RAHUL S.") == "Rs 3,000 credited by UPI from <NAME>"
