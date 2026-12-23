@@ -214,7 +214,11 @@ def main():
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
         run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm, lang=args.lang)
     elif args.flows or args.pcap:
-        results = net_det.predict_pcap(args.pcap) if args.pcap else net_det.predict_csv(args.flows)
+        host_alerts = []
+        if args.pcap:
+            results, host_alerts = net_det.analyse_pcap(args.pcap)
+        else:
+            results = net_det.predict_csv(args.flows)
         if not results:
             print("No TCP/UDP flows found.")
             return
@@ -229,7 +233,15 @@ def main():
         print(f"\n{len(flagged)} of {len(results)} flows flagged.")
         for r in flagged:
             logger.log_alert("NETWORK_FLOW", r["input"], r["verdict"], r["confidence"])
-        if flagged:
+        if host_alerts:
+            print(f"\n{BOLD}Scan / sweep alerts{RESET} {DIM}(patterns across flows from one device){RESET}")
+            for a in host_alerts:
+                print(f"  - {a['signals'][0]}")
+                logger.log_alert("NETWORK_FLOW", a["input"], a["verdict"], a["confidence"])
+            strongest = max(host_alerts, key=lambda a: a["count"])
+            print(f"\nStrongest scan alert: {strongest['flow_summary']}")
+            run_pipeline(strongest, engine, runner, logger, use_llm, lang=args.lang)
+        elif flagged:
             worst = max(flagged, key=lambda r: r["confidence"])
             print(f"\nMost anomalous flow: row {worst['row']}")
             run_pipeline(worst, engine, runner, logger, use_llm, lang=args.lang)

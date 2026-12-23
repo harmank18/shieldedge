@@ -227,13 +227,22 @@ class NetworkDetector:
 
     def predict_pcap(self, path: str) -> list:
         """Build CICFlowMeter-style flows from a packet capture and score each one."""
+        return self.analyse_pcap(path)[0]
+
+    def analyse_pcap(self, path: str):
+        """Per-flow verdicts plus per-host scan/sweep alerts (scan_detector) for a packet capture."""
         try:
             from flow_meter import pcap_to_flows
+            from scan_detector import scan_alerts
         except ImportError:  # imported as part of the package
             from shieldedge.flow_meter import pcap_to_flows
+            from shieldedge.scan_detector import scan_alerts
         flows = pcap_to_flows(path)
         if flows.empty:
-            return []
+            return [], []
+        return self._score_pcap_flows(flows, path), scan_alerts(flows)
+
+    def _score_pcap_flows(self, flows, path: str) -> list:
         results = self.predict_frame(cic_to_features(flows), os.path.basename(path))
         for r, (_, row) in zip(results, flows.iterrows()):
             r["endpoints"] = f"{row['Src IP']}:{row['Src Port']} -> {row['Dst IP']}:{row['Dst Port']}"
