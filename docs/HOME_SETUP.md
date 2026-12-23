@@ -25,6 +25,13 @@ sudo EXTRA_ARGS="--beacons" ./scripts/install_home_service.sh
 ```
 It prints the address of the family page and the household PIN. Check what it would install first with `DRY_RUN=1 ./scripts/install_home_service.sh`, and remove it with `sudo ./scripts/install_home_service.sh --remove`.
 
+## 3b. Turn on the scam shield (recommended)
+People tap scam links straight from SMS and WhatsApp. With the shield, the Pi answers the home's DNS and **blocks scam domains before the page opens**, on every phone, TV and laptop, with no app and no copy-paste:
+```bash
+sudo EXTRA_ARGS="--shield" ./scripts/install_home_service.sh
+```
+Then, in the router's settings (usually http://192.168.1.1 → LAN/DHCP), set the **DNS server** handed to devices to the Pi's address and reconnect the phones. With the access-point setup below this is automatic. Normal lookups are passed on to the router as before; scam domains get the Pi's own address, so the scam site never loads (plain http links show a "Blocked by ShieldEdge" page in English and Hindi), and every family phone gets an alert. Phones with Android **Private DNS** turned on bypass the shield: set it to "Off" or "Automatic" on family phones.
+
 ## 4. On each family phone
 Join the home Wi-Fi, open the address, enter the PIN once, and choose **Add to Home screen**. For **Share → ShieldEdge** on Android, follow the HTTPS steps in [FAMILY_CHECK.md](FAMILY_CHECK.md).
 

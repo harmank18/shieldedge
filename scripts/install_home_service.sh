@@ -25,7 +25,7 @@ ENV_FILE=$ENV_DIR/family.env
 RUN_USER="${SUDO_USER:-$(id -un)}"
 DRY_RUN="${DRY_RUN:-0}"
 PORT="${PORT:-8090}"
-EXTRA_ARGS="${EXTRA_ARGS:-}"   # for example EXTRA_ARGS="--beacons"
+EXTRA_ARGS="${EXTRA_ARGS:-}"   # for example EXTRA_ARGS="--shield" (scam shield on DNS port 53) or "--shield --beacons"
 
 if [[ "${1:-}" == "--remove" ]]; then
   [[ "$DRY_RUN" == "1" ]] && { echo "would stop and remove $UNIT"; exit 0; }
@@ -57,9 +57,10 @@ EnvironmentFile=$ENV_FILE
 ExecStart=$REPO/venv/bin/python $REPO/shieldedge.py --family --live $IFACE --port $PORT $EXTRA_ARGS
 Restart=on-failure
 RestartSec=10
-# capture rights for this service only (NoNewPrivileges would block setcap file capabilities)
-AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
-CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+# capture rights and ports 53/80 (scam shield, block page) for this service only
+# (NoNewPrivileges would block setcap file capabilities)
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full

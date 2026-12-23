@@ -80,6 +80,10 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 41. [x] **SMS sender check (TRAI DLT headers):** optional sender field (family page, `--sender`). A personal mobile number claiming to be a bank/authority is a strong scam sign; a registered header matching the claimed organisation (VM-SBIINB, AD-HDFCBK) supports a genuine alert but never overrides risky links or payment asks.
 
+42. [x] **Scam shield (block before the page opens):** the Pi answers the home's DNS; every lookup is checked and phishing domains are answered with the Pi's own address (a "ShieldEdge blocked this" page for http, a refused connection for https) instead of the scam site, with an alert on every family phone. Works for any device on the home Wi-Fi with no app and no copy-paste. Harman's direction after trying the family page: people tap SMS links before checking anything.
+43. [ ] **Dashboard as a live home view:** devices seen, alerts, blocked sites, family activity first; the CIC-IDS replay becomes an optional tab.
+44. [ ] **Android companion app (plan + code):** reads SMS/WhatsApp notifications and warns the moment a scam arrives, before it is opened. Needs the Android SDK (ask Harman before installing) and a phone to test.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -91,6 +95,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - On the Pi, leave `python scripts/soak_live.py 24` running overnight and check memory stays flat.
 - Optional, for whole-home monitoring: try `sudo ./scripts/setup_access_point.sh` on the Pi (Ethernet to the router) and move a phone to ShieldEdge-Home.
 - Rehearse the video tonight if you like: `./scripts/demo_phase2.sh`, then open http://127.0.0.1:8090 (laptop, no sudo).
+- Scam shield on the Pi: `sudo EXTRA_ARGS="--shield" ./scripts/install_home_service.sh`, set the Pi as the router's DNS server, tap a test scam link on a phone (docs/HOME_SETUP.md step 3b).
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
@@ -146,3 +151,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: demo rehearsal without sudo: `scripts/make_demo_capture.py` (normal home traffic, a phishing DNS lookup, a hacked TV scanning the router) and `scripts/demo_phase2.sh` (family page fed from it, throwaway stores, prints what to paste). Verified in headless Chrome: both home alerts appear in Hindi.
 - 23 Dec: bare phone numbers / UPI IDs on the family page: red with the household reason if the family confirmed them before; otherwise a yellow 'a number alone cannot be judged' with the tell-tale signs (EN/HI/Hinglish) instead of a meaningless model verdict.
 - 23 Dec: SMS sender check (family page 'Who sent it?', `--sender`): personal mobile naming a bank/authority -> SCAM; matching registered header (VM-SBIINB, JD-SBIINB-T) -> SAFE unless risky link/payment ask/app/digital arrest; mismatched header -> SUSPICIOUS. Translated; signal kept under the 120-char cap (a test caught the first version being cut).
+- 23 Dec: scam shield (`shieldedge/dns_shield.py`, `--family --shield`): the Pi answers the home's DNS, checks each name once (cached 6 h) with the strict domain rule, forwards normal lookups to the router, answers scam domains with its own address (bilingual block page on port 80 when allowed, otherwise 0.0.0.0) and an empty AAAA; every block becomes a family-page alert. Service gets CAP_NET_BIND_SERVICE for ports 53/80. Tested with a fake upstream over real UDP; the CDN/API names from the DNS-watch lists are not blocked.

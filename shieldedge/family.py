@@ -25,6 +25,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import tempfile
 import threading
 import time
@@ -534,8 +535,78 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     return app
 
 
+BLOCK_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,
+initial-scale=1"><title>Blocked by ShieldEdge</title><style>body{font:20px/1.5 system-ui,sans-serif;background:#0b1016;
+color:#e6edf3;margin:0;padding:24px}h1{color:#ff8a8a;font-size:26px}.box{border:2px solid #ef5b5b;border-radius:12px;
+padding:18px;max-width:560px;margin:auto}</style></head><body><div class="box"><h1>&#9888; Blocked by ShieldEdge</h1>
+<p><b>{host}</b> looks like a scam website, so ShieldEdge stopped it before it opened.</p>
+<p>यह वेबसाइट धोखाधड़ी लगती है, इसलिए ShieldEdge ने इसे खुलने से पहले रोक दिया। कोई जानकारी न डालें।</p>
+<p>Do not enter any details. If you already did, call your bank and 1930.</p></div></body></html>"""
+
+
+def start_block_page(port: int = 80):
+    """Explain blocks in the browser for plain-http scam links (needs permission for port 80; optional)."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import html
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            host = html.escape((self.headers.get("Host") or "this site").split(":")[0][:100])
+            body = BLOCK_PAGE.replace("{host}", host).encode("utf-8")
+            self.send_response(403)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    except OSError:
+        return None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def lan_address() -> str:
+    """This device's address on the home network (no packet is sent)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.168.1.1", 9))
+            return s.getsockname()[0]
+        except OSError:
+            return "0.0.0.0"
+
+
+def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
+    """Run the scam shield (DNS) and send every block to the family page alerts."""
+    from shieldedge.dns_shield import DnsShield, default_upstream
+
+    page = start_block_page(80)
+    block_ip = lan_address() if page else "0.0.0.0"
+
+    def on_block(det):
+        if home is not None:
+            home.on_alert(det)
+        logger.log_alert("URL", det["input"], det["verdict"], det["confidence"])
+
+    shield = DnsShield(url_det, upstream=upstream or default_upstream(), block_ip=block_ip, on_block=on_block)
+    try:
+        server = shield.serve("0.0.0.0", port)
+    except OSError as exc:
+        print(f"[family] scam shield could not use port {port} ({exc}); run it from the service "
+              f"(scripts/install_home_service.sh) or pass --shield-port")
+        return None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"[family] scam shield answering DNS on port {port} (upstream {shield.upstream[0]}, blocked names -> "
+          f"{block_ip}{', block page on port 80' if page else ''}). Set this device as the DNS server in the router.")
+    return shield
+
+
 def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live: str = None, baseline: bool = True,
-        beacons: bool = False):
+        beacons: bool = False, shield_port: int = None):
     from shieldedge.decision_engine import DecisionEngine
     from shieldedge.llama_runner import LlamaAdvisoryRunner
     from shieldedge.sms_detector import SMSDetector
@@ -552,10 +623,12 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live
     pin = pin or os.environ.get("SHIELDEDGE_PIN") or f"{secrets.randbelow(10 ** 6):06d}"
     pin_note = f"household PIN: {pin}" if generated or not os.environ.get("SHIELDEDGE_PIN") else "household PIN from SHIELDEDGE_PIN"
     logger = AlertLogger()
-    home = HomeAlerts() if live else None
+    home = HomeAlerts() if (live or shield_port) else None
     if live:
         print(f"[family] watching the home network from {live}; alerts appear on the family page")
         start_home_guard(live, home, logger, baseline, beacons)
+    if shield_port:
+        start_shield(home, logger, URLDetector(os.path.join(models, "url_model.joblib")), port=shield_port)
     app = create_family_app(URLDetector(os.path.join(models, "url_model.joblib")),
                             SMSDetector(os.path.join(models, "sms_pipeline.joblib")), DecisionEngine(),
                             LlamaAdvisoryRunner(), logger, pin, home, secret_path=SECRET_PATH)

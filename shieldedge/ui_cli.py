@@ -255,6 +255,10 @@ def main():
     t.add_argument("--serve", action="store_true", help="start the local REST API")
     t.add_argument("--family", action="store_true",
                    help="family phone check: a page on the home Wi-Fi where anyone can check a message from their phone")
+    t.add_argument("--shield", action="store_true",
+                   help="with --family: scam shield, answer the home's DNS and block scam domains before they open "
+                        "(set this device as the router's DNS server)")
+    t.add_argument("--shield-port", type=int, default=53, help="DNS port for --shield (default 53)")
     t.add_argument("--pin", help="household PIN for --family (default: a random 6-digit PIN printed at start)")
     t.add_argument("--tls", nargs=2, metavar=("CERT", "KEY"), help="serve --family over HTTPS (enables Android share)")
     t.add_argument("--host", default=None,
@@ -292,7 +296,8 @@ def main():
     if args.family:
         from shieldedge.family import run as run_family
         run_family(host=args.host or "0.0.0.0", port=args.port or 8090, pin=args.pin, tls=args.tls,
-                   live=args.live, baseline=not args.no_baseline, beacons=args.beacons)
+                   live=args.live, baseline=not args.no_baseline, beacons=args.beacons,
+                   shield_port=args.shield_port if args.shield else None)
         return
     if args.host is None:
         args.host = "127.0.0.1"
