@@ -34,6 +34,8 @@
       <label for="msg" data-t="prompt">Paste the SMS, WhatsApp message or link you are unsure about:</label>
       <textarea id="msg" rows="6" maxlength="2000"></textarea>
       <button id="go" class="big" data-t="check">Check it</button>
+      <label for="qrIn" class="big secondary" id="qrBtn" data-t="qr">Check a QR code (photo or screenshot)</label>
+      <input type="file" id="qrIn" accept="image/*" hidden>
       <p class="hint" data-t="private">Checked on this home device. Nothing is sent to the internet.</p>
 
       <div id="result" hidden aria-live="polite">

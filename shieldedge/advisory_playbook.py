@@ -27,6 +27,11 @@ REMEDIATION = {
         "Never share an OTP, UPI PIN, CVV or Aadhaar/PAN details - banks and government offices never ask for them by SMS.",
         "Report the sender on Sanchar Saathi (Chakshu) at sancharsaathi.gov.in; if money was lost, call 1930.",
     ],
+    "UPI_QR": [
+        "You never need to scan a QR code or enter your UPI PIN to receive money. Scanning a QR always sends money from you.",
+        "Do not scan or pay this QR. If someone is pressing you to, it is a scam.",
+        "If money was taken, call 1930 at once and report at cybercrime.gov.in; also inform your bank.",
+    ],
     "NETWORK_FLOW": [
         "Disconnect the affected device from Wi-Fi/Ethernet until it has been checked.",
         "Run a full malware scan on that device and change its account passwords from a different, clean device.",
@@ -55,6 +60,9 @@ def template_explanation(evidence: dict) -> str:
     if itype == "URL":
         what = "This link"
         why = "Fake links like this are used to steal banking passwords, OTPs and card details."
+    elif itype == "UPI_QR":
+        what = "This UPI QR code"
+        why = "Scammers send payment QR codes and claim that scanning them will give you money."
     elif itype == "SMS":
         what = "This SMS"
         why = "Scam messages create urgency or promise rewards so that people act before thinking."

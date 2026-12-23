@@ -53,6 +53,7 @@ cloud, nobody needs an account, and it works in English, Hindi and Hinglish.
 | **Mummy** gets *"Your electricity will be disconnected tonight. Call officer 98xxxxxx70 immediately"* | Paste it | Red warning: a threat with a deadline plus a *private mobile number* (shown masked). Real electricity boards do not do this |
 | **Dadi** gets *"Rs 5,000 sent to you by mistake, please return it to 98…@ybl"* | Paste it | Red warning: asks to send money to a UPI ID under pressure. Steps: never send money back. Check the bank app yourself |
 | The **smart TV** gets hacked and starts probing other devices | Nothing: the Pi watches the home Wi-Fi | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
+| **Bhaiya** is selling a phone online; the "buyer" sends a QR: *"scan to receive ₹4,999"* | **Check a QR code** → photo or screenshot | Red warning in Hindi: this QR *pays* ₹4,999 to a personal UPI ID calling itself "SBI Refund Desk"; scanning a QR never gives you money |
 | A scammer hides the words with invisible characters or `bl0ck3d` spellings to get past filters | Paste it | Still caught: text is normalised before checking (67% → 100% on our disguised test set) |
 | A **real** bank alert *"Rs 1,250 debited from A/c XX4521 … -SBI"* | Paste it | Green **no warning signs** plus a reminder never to share an OTP. Avoiding false alarms matters as much as catching scams, or the family stops trusting it |
 
@@ -269,7 +270,8 @@ shieldedge/
   live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
   baseline.py                 learns the user's normal traffic into the flow model (stored locally)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
-  family.py, family_web/      family phone check page (PIN, share target, three languages)
+  family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)
+  upi_qr.py                   UPI QR analysis: whom it pays, 'scan to receive' scams
   anonymise.py                removes personal data from collected SMS, keeps scam signals
   decision_engine.py          sanitised evidence, advisory trigger, uncertainty caveat
   prompt_constructor.py       Llama 3 chat prompt (evidence fenced as data, pre-filled reply opening)

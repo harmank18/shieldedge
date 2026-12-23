@@ -17,6 +17,12 @@ The page picks Hindi automatically on phones set to Hindi. The language buttons 
 - **Paste:** long-press the message in Messages or WhatsApp → Copy → open ShieldEdge → paste → **Check it**.
 - **Share (needs HTTPS, below):** select the message → **Share → ShieldEdge**. It opens and checks the message at once.
 
+- **QR codes:** tap **Check a QR code** and take a photo, or pick a screenshot (for example a QR someone sent on WhatsApp). The device decodes it, deletes the image, and checks what is inside:
+  - a **UPI payment QR** always gets a plain line about whom it pays (and how much, if the amount is preset). It is flagged as a **scam** when its note promises that you will *receive* money (refund, prize, cashback, KYC), and as **suspicious** when the amount is preset or a personal UPI ID uses a bank's or company's name. Scanning a UPI QR always sends money from you; you never need a QR or your UPI PIN to receive money;
+  - a link is checked like any link, and plain text like an SMS.
+
+![UPI refund QR scam explained in Hindi](family_upi_qr_hindi.png)
+
 For flagged messages the page shows a red or yellow warning, the reasons (masked numbers, the suspicious link), the vetted steps (do not click, never share OTP/UPI PIN, report on Sanchar Saathi or cybercrime.gov.in) and a big **Call 1930** button.
 
 ## Home Wi-Fi alerts

@@ -24,6 +24,7 @@ import itertools
 import json
 import os
 import secrets
+import tempfile
 import threading
 import time
 from collections import defaultdict, deque
@@ -35,6 +36,7 @@ from shieldedge.i18n import LANGS
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "family_web")
 MAX_TEXT = 2000
+MAX_IMAGE = 8 * 1024 * 1024
 COOKIE = "se_family"
 MAX_FAILS_PER_MIN = 5
 
@@ -141,6 +143,7 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
 
 def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None) -> Flask:
     app = Flask(__name__, static_folder=None)
+    app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE + 64 * 1024
     secret = secrets.token_bytes(32)
     token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()
     fails = defaultdict(deque)
@@ -226,17 +229,59 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify({"error": "empty"}), 400
         if len(text) > MAX_TEXT:
             return jsonify({"error": "too_long"}), 400
+        from shieldedge.upi_qr import analyse_upi, is_upi
+        if is_upi(text):
+            return jsonify(answer(analyse_upi(text), lang, "UPI_QR", text))
         kind = "URL" if looks_like_url(text) else "SMS"
         det = url_det.predict(text) if kind == "URL" else sms_det.predict(text)
+        return jsonify(answer(det, lang, kind, text))
+
+    def answer(det: dict, lang: str, kind: str, text_for_log: str) -> dict:
         ev = engine.evaluate(det)
-        out = {"verdict": ev["verdict"], "kind": kind, "confidence": ev["confidence"], "lang": lang}
+        out = {"verdict": ev["verdict"], "kind": kind, "confidence": ev["confidence"], "lang": lang, "info": []}
         if ev["requires_advisory"]:
             adv = runner.template_advisory(ev, lang=lang)
             out.update(explanation=adv["explanation"], steps=adv["remediation"], caveat=adv.get("caveat") or ev["caveat"])
-            logger.log_alert(ev["input_type"], text, ev["verdict"], ev["confidence"])
+            logger.log_alert(ev["input_type"], text_for_log, ev["verdict"], ev["confidence"])
         else:
             out.update(explanation="", steps=[], caveat="")
-        return jsonify(out)
+        if kind == "UPI_QR":  # always say whom the QR pays, even when nothing else is wrong
+            from shieldedge.i18n import translate_signal
+            out["info"] = [translate_signal(det["signals"][0], lang)]
+        return out
+
+    @app.route("/api/check-qr", methods=["POST"])
+    def check_qr():
+        """Decode a QR photo/screenshot on the device and check what it contains. The image is deleted at once."""
+        if not authed():
+            abort(401)
+        lang = request.form.get("lang", "en")
+        lang = lang if lang in LANGS else "en"
+        f = request.files.get("image")
+        if f is None:
+            return jsonify({"error": "no_image"}), 400
+        from shieldedge.qr_scanner import decode_qr_from_image
+        from shieldedge.upi_qr import analyse_upi, is_upi
+        fd, path = tempfile.mkstemp(suffix=".img")
+        try:
+            with os.fdopen(fd, "wb") as out:
+                out.write(f.read(MAX_IMAGE + 1)[:MAX_IMAGE + 1])
+            if os.path.getsize(path) > MAX_IMAGE:
+                return jsonify({"error": "too_big"}), 400
+            try:
+                codes = decode_qr_from_image(path)
+            except (ValueError, ImportError):
+                codes = []
+        finally:
+            os.remove(path)
+        if not codes:
+            return jsonify({"error": "no_qr"}), 422
+        data = codes[0]["data"][:MAX_TEXT]
+        if is_upi(data):
+            return jsonify(answer(analyse_upi(data), lang, "UPI_QR", data))
+        if looks_like_url(data):
+            return jsonify(answer(url_det.predict(data), lang, "URL", data))
+        return jsonify(answer(sms_det.predict(data), lang, "SMS", data))
 
     @app.route("/api/home")
     def home_alerts():

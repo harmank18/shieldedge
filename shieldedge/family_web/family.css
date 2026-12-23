@@ -30,3 +30,5 @@ ol { padding-left:22px; } li { margin-bottom:8px; }
 .home-alert .when { color:var(--muted); font-size:14px; }
 .home-alert h3 { margin:2px 0 6px; font-size:19px; color:#ffb4b4; }
 .ok-line { color:var(--safe); }
+label.big { display:block; text-align:center; cursor:pointer; }
+.big.secondary { background:var(--panel); color:var(--text); border:1px solid var(--line); }

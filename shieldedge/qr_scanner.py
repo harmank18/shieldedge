@@ -145,7 +145,8 @@ class QRScanner:
             return result
 
         worst_verdict = "SAFE"
-        verdict_priority = {"PHISHING": 3, "SUSPICIOUS": 2, "SAFE": 1, "NO_QR_FOUND": 0}
+        verdict_priority = {"PHISHING": 3, "SCAM": 3, "SUSPICIOUS": 2, "SAFE": 1, "NO_QR_FOUND": 0}
+        from shieldedge.upi_qr import analyse_upi, is_upi
 
         for item in decoded:
             data = item["data"]
@@ -157,7 +158,13 @@ class QRScanner:
                 "is_url": is_url,
             }
 
-            if is_url:
+            if is_upi(data):  # a payment request: scanning it sends money away
+                analysis = analyse_upi(data)
+                entry["upi_analysis"] = analysis
+                entry["url_analysis"] = None
+                if verdict_priority.get(analysis["verdict"], 0) > verdict_priority.get(worst_verdict, 0):
+                    worst_verdict = analysis["verdict"]
+            elif is_url:
                 analysis = self.url_detector.predict(data)
                 entry["url_analysis"] = {
                     "verdict": analysis["verdict"],

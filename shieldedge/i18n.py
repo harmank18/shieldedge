@@ -101,6 +101,19 @@ _SIGNALS = [
      "आपसे एक निजी मोबाइल नंबर ({1}) पर संपर्क करने को कहता है",
      "Aapse ek private mobile number ({1}) par contact karne ko kehta hai"),
     (r"Written in Devanagari script", "देवनागरी लिपि में लिखा है", "Devanagari lipi mein likha hai"),
+    # UPI QR codes
+    (r"This QR code makes a payment of Rs (\S+) to (.+)",
+     "यह QR कोड {2} को {1} रुपये का भुगतान करता है", "Yeh QR code {2} ko Rs {1} ka payment karta hai"),
+    (r"This QR code makes a payment to (.+)", "यह QR कोड {1} को भुगतान करता है", "Yeh QR code {1} ko payment karta hai"),
+    (r"Its note says '(.*)', as if you would receive money; scanning a QR never gives you money",
+     "इसके नोट में लिखा है '{1}', जैसे आपको पैसे मिलेंगे; QR स्कैन करने से कभी पैसे नहीं मिलते",
+     "Iske note mein likha hai '{1}', jaise aapko paise milenge; QR scan karne se kabhi paise nahi milte"),
+    (r"The amount is already filled in, a common trick to rush the payment",
+     "रकम पहले से भरी हुई है, जल्दी भुगतान करवाने की आम चाल", "Amount pehle se bhara hua hai, jaldi payment karwane ki aam chaal"),
+    (r"The payee name claims an organisation but the UPI ID (\S+) looks personal",
+     "पाने वाले का नाम किसी संस्था का बताया गया है, पर UPI ID {1} निजी लगती है",
+     "Paane wale ka naam kisi sanstha ka bataya gaya hai, par UPI ID {1} personal lagti hai"),
+    (r"Unusual UPI request type '(.*)'", "असामान्य UPI अनुरोध '{1}'", "Unusual UPI request '{1}'"),
     # Network detector
     (r"Connects to port (\d+), often used by (.+) tools",
      "पोर्ट {1} से जुड़ता है, जिसे अक्सर {2} टूल इस्तेमाल करते हैं",
@@ -130,24 +143,26 @@ _COMPILED = [(re.compile(p), hi, hg) for p, hi, hg in _SIGNALS]
 
 TEMPLATE = {
     "hi": {
-        "what": {"URL": "यह लिंक", "SMS": "यह SMS", "NETWORK_FLOW": "यह नेटवर्क कनेक्शन"},
-        "what_obl": {"URL": "इस लिंक", "SMS": "इस SMS", "NETWORK_FLOW": "इस नेटवर्क कनेक्शन"},
+        "what": {"URL": "यह लिंक", "SMS": "यह SMS", "NETWORK_FLOW": "यह नेटवर्क कनेक्शन", "UPI_QR": "यह UPI QR कोड"},
+        "what_obl": {"URL": "इस लिंक", "SMS": "इस SMS", "NETWORK_FLOW": "इस नेटवर्क कनेक्शन", "UPI_QR": "इस UPI QR कोड"},
         "why": {
             "URL": "ऐसे नकली लिंक बैंकिंग पासवर्ड, OTP और कार्ड की जानकारी चुराने के लिए बनाए जाते हैं।",
             "SMS": "धोखेबाज़ संदेश जल्दबाज़ी या इनाम का लालच देते हैं ताकि लोग बिना सोचे कदम उठा लें।",
             "NETWORK_FLOW": "ऐसा ट्रैफ़िक मैलवेयर, हैक हुए डिवाइस या आपके नेटवर्क की स्कैनिंग का संकेत हो सकता है।",
+            "UPI_QR": "धोखेबाज़ भुगतान वाले QR कोड भेजते हैं और कहते हैं कि इन्हें स्कैन करने से आपको पैसे मिलेंगे।",
         },
         "suspicious": "{what} {verdict} लगता है ({conf} भरोसा), क्योंकि: {reasons}।",
         "flagged": "{what_obl} को {verdict} पाया गया ({conf} भरोसा), क्योंकि: {reasons}।",
         "no_signals": "मॉडल को इसका पूरा पैटर्न असामान्य लगा",
     },
     "hinglish": {
-        "what": {"URL": "Yeh link", "SMS": "Yeh SMS", "NETWORK_FLOW": "Yeh network connection"},
-        "what_obl": {"URL": "Is link", "SMS": "Is SMS", "NETWORK_FLOW": "Is network connection"},
+        "what": {"URL": "Yeh link", "SMS": "Yeh SMS", "NETWORK_FLOW": "Yeh network connection", "UPI_QR": "Yeh UPI QR code"},
+        "what_obl": {"URL": "Is link", "SMS": "Is SMS", "NETWORK_FLOW": "Is network connection", "UPI_QR": "Is UPI QR code"},
         "why": {
             "URL": "Aise nakli links banking password, OTP aur card details churaane ke liye banaye jaate hain.",
             "SMS": "Scam messages jaldbaazi ya inaam ka laalach dete hain taaki log bina soche kadam utha lein.",
             "NETWORK_FLOW": "Aisa traffic malware, hack hue device ya aapke network ki scanning ka sign ho sakta hai.",
+            "UPI_QR": "Scammers payment wale QR code bhejte hain aur kehte hain ki inhe scan karne se aapko paise milenge.",
         },
         "suspicious": "{what} {verdict} lagta hai ({conf} confidence), kyunki: {reasons}.",
         "flagged": "{what_obl} ko {verdict} paaya gaya ({conf} confidence), kyunki: {reasons}.",
@@ -168,6 +183,11 @@ REMEDIATION_I18N = {
             "OTP, UPI PIN, CVV या आधार/PAN की जानकारी कभी न दें - बैंक और सरकारी दफ़्तर SMS पर ये कभी नहीं माँगते।",
             "भेजने वाले की शिकायत संचार साथी (चक्षु) पर sancharsaathi.gov.in पर करें; अगर पैसे गए हैं, तो 1930 पर कॉल करें।",
         ],
+        "UPI_QR": [
+            "पैसे पाने के लिए कभी भी QR स्कैन करने या UPI PIN डालने की ज़रूरत नहीं होती। QR स्कैन करने से हमेशा आपके खाते से पैसे जाते हैं।",
+            "इस QR को स्कैन न करें और भुगतान न करें। अगर कोई इसके लिए दबाव डाल रहा है, तो यह धोखाधड़ी है।",
+            "अगर पैसे कट गए हैं, तो तुरंत 1930 पर कॉल करें और cybercrime.gov.in पर शिकायत करें; अपने बैंक को भी बताएँ।",
+        ],
         "NETWORK_FLOW": [
             "जाँच होने तक इस डिवाइस को Wi-Fi/ईथरनेट से हटा दें।",
             "उस डिवाइस पर पूरा मैलवेयर स्कैन चलाएँ और किसी दूसरे, साफ़ डिवाइस से उसके अकाउंट के पासवर्ड बदलें।",
@@ -185,6 +205,11 @@ REMEDIATION_I18N = {
             "Is message ke link par click na karein, usmein diye number par call na karein aur reply na karein.",
             "OTP, UPI PIN, CVV ya Aadhaar/PAN details kabhi share na karein - bank aur sarkari daftar SMS par yeh kabhi nahi maangte.",
             "Sender ki shikayat Sanchar Saathi (Chakshu) par sancharsaathi.gov.in par karein; agar paise gaye hain, toh 1930 par call karein.",
+        ],
+        "UPI_QR": [
+            "Paise paane ke liye kabhi bhi QR scan karne ya UPI PIN daalne ki zarurat nahi hoti. QR scan karne se hamesha aapke account se paise jaate hain.",
+            "Is QR ko scan na karein aur payment na karein. Agar koi iske liye dabaav daal raha hai, toh yeh scam hai.",
+            "Agar paise kat gaye hain, toh turant 1930 par call karein aur cybercrime.gov.in par shikayat karein; apne bank ko bhi batayein.",
         ],
         "NETWORK_FLOW": [
             "Jab tak check na ho, is device ko Wi-Fi/Ethernet se disconnect kar dein.",

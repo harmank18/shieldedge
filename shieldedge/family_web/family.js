@@ -2,6 +2,8 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        qr: "Check a QR code (photo or screenshot)", no_qr: "No QR code found in that picture. Try a closer, sharper photo.",
+        qr_pay_note: "Only scan it if YOU want to pay them. You never need to scan a QR code to receive money.",
         home_title: "Home Wi-Fi", home_watching: "ShieldEdge is watching your home Wi-Fi. No problems found.",
         home_off: "The home Wi-Fi watch is not running on the ShieldEdge device.", home_alert: "Problem on your home Wi-Fi",
         home_alerts: "ShieldEdge found something on your home Wi-Fi:", prompt: "Paste the SMS, WhatsApp message or link you are unsure about:",
@@ -12,6 +14,8 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        qr: "QR कोड जाँचें (फ़ोटो या स्क्रीनशॉट)", no_qr: "इस तस्वीर में कोई QR कोड नहीं मिला। पास से साफ़ फ़ोटो लें।",
+        qr_pay_note: "इसे तभी स्कैन करें जब आप ख़ुद उन्हें पैसे देना चाहते हों। पैसे पाने के लिए कभी QR स्कैन नहीं करना पड़ता।",
         home_title: "घर का Wi-Fi", home_watching: "ShieldEdge आपके घर के Wi-Fi पर नज़र रख रहा है। कोई समस्या नहीं मिली।",
         home_off: "ShieldEdge डिवाइस पर घर के Wi-Fi की निगरानी चालू नहीं है।", home_alert: "घर के Wi-Fi पर समस्या",
         home_alerts: "ShieldEdge को आपके घर के Wi-Fi पर कुछ मिला है:", prompt: "जिस SMS, व्हाट्सऐप संदेश या लिंक पर शक है, उसे यहाँ चिपकाएँ:",
@@ -22,6 +26,8 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        qr: "QR code check karein (photo ya screenshot)", no_qr: "Is photo mein koi QR code nahi mila. Paas se saaf photo lein.",
+        qr_pay_note: "Ise tabhi scan karein jab aap khud unhe paise dena chahte hon. Paise paane ke liye kabhi QR scan nahi karna padta.",
         home_title: "Ghar ka Wi-Fi", home_watching: "ShieldEdge aapke ghar ke Wi-Fi par nazar rakh raha hai. Koi problem nahi mili.",
         home_off: "ShieldEdge device par ghar ke Wi-Fi ki nigrani chalu nahi hai.", home_alert: "Ghar ke Wi-Fi par problem",
         home_alerts: "ShieldEdge ko aapke ghar ke Wi-Fi par kuch mila hai:", prompt: "Jis SMS, WhatsApp message ya link par shak hai, use yahan paste karein:",
@@ -76,7 +82,10 @@ function show(d) {
   const level = d.verdict === "SAFE" ? "safe" : d.verdict === "SUSPICIOUS" ? "warn" : d.verdict === "ERROR" ? "warn" : "bad";
   v.className = "verdict " + level;
   v.textContent = d.verdict === "ERROR" ? t("error") : t(level);
-  $("explain").textContent = d.verdict === "SAFE" ? t("safe_note") : (d.explanation || "");
+  const info = (d.info || []).join(" ");
+  $("explain").textContent = d.kind === "UPI_QR"
+    ? [d.verdict === "SAFE" ? info : (d.explanation || info), t("qr_pay_note")].join(" ")
+    : d.verdict === "SAFE" ? t("safe_note") : (d.explanation || "");
   const steps = $("steps");
   steps.replaceChildren();
   (d.steps || []).forEach((s) => { const li = document.createElement("li"); li.textContent = s; steps.append(li); });
@@ -130,6 +139,27 @@ $("pinForm").addEventListener("submit", async (e) => {
   $("pinErr").textContent = t(d.error === "too_many" ? "too_many" : "wrong_pin");
 });
 $("go").addEventListener("click", check);
+$("qrIn").addEventListener("change", async () => {
+  const file = $("qrIn").files[0];
+  if (!file) return;
+  const form = new FormData();
+  form.append("image", file);
+  form.append("lang", lang);
+  const label = $("qrBtn");
+  label.textContent = t("checking");
+  try {
+    const r = await fetch("/api/check-qr", { method: "POST", body: form });
+    if (r.status === 401) { showPin(); return; }
+    const d = await r.json();
+    if (d.error === "no_qr") { show({ verdict: "SUSPICIOUS", explanation: t("no_qr"), steps: [] });
+      $("verdict").className = "verdict warn"; $("verdict").textContent = t("no_qr"); $("explain").textContent = ""; }
+    else show(d);
+  } catch (e) {
+    show({ verdict: "ERROR" });
+  } finally {
+    label.textContent = t("qr"); $("qrIn").value = "";
+  }
+});
 
 (async function start() {
   applyLang();
