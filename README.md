@@ -166,7 +166,7 @@ Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network vali
 
 | Feature | What it does | Measured |
 |---|---|---|
-| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. With `--live`, it also shows home Wi-Fi alerts (a device scanning others, remote-control ports) on every family phone. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | instant (no Llama); share sheet needs HTTPS |
+| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. With `--live`, it also shows home Wi-Fi alerts (a device scanning others, remote-control ports) on every family phone. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | 2–11 ms per message, 8 ms for a QR photo on the laptop (`scripts/benchmark_family.py`); share sheet needs HTTPS |
 | **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 13,619 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
 | **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
 | **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |
@@ -289,7 +289,7 @@ models/                       train_*.py, evaluate_models.py, trained .joblib mo
 data/                         download_datasets.py, build_network_dataset.py, curated/ (India sets), samples/,
                               collection/ (consent form, template, prepare.py for team-collected SMS)
 executorch/                   export_llama.sh (+ llama_main, .pte - not in git)
-scripts/                      benchmark_llm.py, benchmark_flow.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
+scripts/                      benchmark_llm.py, benchmark_flow.py, benchmark_family.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
                               benchmark_device.sh, offline_proof.sh
 results/                      generated metrics and benchmarks (labelled by device)
 docs/                         shieldedge_report.pdf (final report), technical_report.md (detailed notes),

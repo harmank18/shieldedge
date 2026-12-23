@@ -49,7 +49,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 22. [x] **DNS watch (home phishing alerts):** read DNS queries in live mode and run the URL detector on the looked-up names, so the family page warns when any device at home opens a phishing domain (for example sbi-kyc-help.xyz). Needs the access-point setup to see other devices; the Pi's own lookups otherwise.
 
 23. [x] **Security review of the family server** (first ShieldEdge part reachable from the home network): auth on every route, input limits, rate-limit memory, cookie flags, CSP, error leaks, upload handling; fix and test what is found.
-24. [ ] **Family check speed:** measure the time from paste/share to answer on the laptop (and a script to repeat it on the Pi).
+24. [x] **Family check speed:** measure the time from paste/share to answer on the laptop (and a script to repeat it on the Pi).
 25. [ ] **Technical report: one consolidated Phase 2 section** with every measured number and limitation, for the submission pack.
 
 ## Needs Harman (cannot be done without you)
@@ -64,7 +64,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
-- Pi 5 arrives on 6 Jan: run the setup and benchmarks, and re-run `scripts/prompt_eval.py` there (including `python scripts/benchmark_flow.py`).
+- Pi 5 arrives on 6 Jan: run the setup and benchmarks (`benchmark_flow.py`, `benchmark_family.py`), and re-run `scripts/prompt_eval.py` there (including `python scripts/benchmark_flow.py`).
 
 ## Log
 - 23 Dec: pytest/ROS fix (`55b7d78`), pcap flow meter (`a387c07`), Hindi/Hinglish (`33406bd`), Llama-Hindi experiment (`c8a86d0`, harman-experiments).
@@ -98,3 +98,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family page logins survive restarts (per-device secret in models/local/family_secret, mode 600); changing the PIN still logs every phone out.
 - 23 Dec: DNS watch (`shieldedge/dns_watch.py`, on in --live, --family --live and the dashboard live feed). Domain names alone were too noisy (7/64 everyday hostnames PHISHING), so alerts need PHISHING plus a cheap scam TLD, free hosting or brand+hyphens (`dns_alert_worthy`). Design lists: 0/64 benign, 16/16 scam; separate held-out lists: 1/62 benign (api.cred.club, then added CRED to the official list), 16/16 scam. Lists in data/curated/dns_names_test.csv. Official evaluation unchanged. Encrypted DNS (Private DNS / DoH) is invisible.
 - 23 Dec: family server security review. Fixed: non-ASCII PIN input crashed login (500); household-wide failure cap (20/min) on top of 5/min per address; failure records pruned; PIN rules (>= 4 digits, warning for trivial PINs); frame-ancestors/X-Frame-Options; secure cookie over HTTPS; image size checked before decoding (decompression bombs); JSON 413. Auth was already on every data route; output uses textContent only.
+- 23 Dec: family check speed (`scripts/benchmark_family.py`): laptop medians 1.8-11 ms per message (Hindi/Hinglish/English SMS, link, UPI text), 8.4 ms for a QR photo, p95 under 16 ms; server start 2.3 s. Pi run pending.
