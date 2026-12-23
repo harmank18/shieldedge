@@ -1,0 +1,99 @@
+{
+ "flows": 3775,
+ "results": {
+  "plain": [
+   {
+    "src": "192.168.1.22",
+    "dst": "142.250.4.188",
+    "port": 5228,
+    "n": 30,
+    "period_s": 234.1,
+    "cv": 0.138,
+    "bytes_cv": 0.048,
+    "fan_in": 3,
+    "truth": "phone push (FCM)"
+   },
+   {
+    "src": "192.168.1.40",
+    "dst": "52.10.20.30",
+    "port": 443,
+    "n": 24,
+    "period_s": 300.0,
+    "cv": 0.006,
+    "bytes_cv": 0.045,
+    "fan_in": 1,
+    "truth": "TV telemetry"
+   },
+   {
+    "src": "192.168.1.30",
+    "dst": "40.100.10.10",
+    "port": 443,
+    "n": 119,
+    "period_s": 60.7,
+    "cv": 0.042,
+    "bytes_cv": 0.409,
+    "fan_in": 1,
+    "truth": "laptop sync client"
+   },
+   {
+    "src": "192.168.1.50",
+    "dst": "45.61.136.77",
+    "port": 8443,
+    "n": 120,
+    "period_s": 60.2,
+    "cv": 0.028,
+    "bytes_cv": 0.047,
+    "fan_in": 1,
+    "truth": "CAMERA MALWARE BEACON"
+   }
+  ],
+  "single_device_destinations": [
+   {
+    "src": "192.168.1.40",
+    "dst": "52.10.20.30",
+    "port": 443,
+    "n": 24,
+    "period_s": 300.0,
+    "cv": 0.006,
+    "bytes_cv": 0.045,
+    "fan_in": 1,
+    "truth": "TV telemetry"
+   },
+   {
+    "src": "192.168.1.30",
+    "dst": "40.100.10.10",
+    "port": 443,
+    "n": 119,
+    "period_s": 60.7,
+    "cv": 0.042,
+    "bytes_cv": 0.409,
+    "fan_in": 1,
+    "truth": "laptop sync client"
+   },
+   {
+    "src": "192.168.1.50",
+    "dst": "45.61.136.77",
+    "port": 8443,
+    "n": 120,
+    "period_s": 60.2,
+    "cv": 0.028,
+    "bytes_cv": 0.047,
+    "fan_in": 1,
+    "truth": "CAMERA MALWARE BEACON"
+   }
+  ],
+  "new_since_baseline": [
+   {
+    "src": "192.168.1.50",
+    "dst": "45.61.136.77",
+    "port": 8443,
+    "n": 60,
+    "period_s": 60.0,
+    "cv": 0.032,
+    "bytes_cv": 0.045,
+    "fan_in": 1,
+    "truth": "CAMERA MALWARE BEACON"
+   }
+  ]
+ }
+}
