@@ -41,6 +41,11 @@ def learn_baseline(det, flows, holdout: float = 0.3, seed: int = 0, source: str 
     share is kept out of the reference set to measure the flagged share before and after."""
     if det.bundle is None:
         raise ValueError("network model not loaded")
+    # Never learn a scan as "normal": drop every flow from a device that scans within the capture.
+    from shieldedge.scan_detector import scan_alerts
+    scanners = sorted({a["src"] for a in scan_alerts(flows)})
+    if scanners and len(flows):
+        flows = flows[~flows["Src IP"].astype(str).isin(scanners)]
     feats = cic_to_features(flows).reindex(columns=FLOW_FEATURE_NAMES)
     if len(feats) < MIN_FLOWS:
         raise ValueError(f"only {len(feats)} flows; record at least {MIN_FLOWS} (about 10 minutes of normal use)")
@@ -66,7 +71,7 @@ def learn_baseline(det, flows, holdout: float = 0.3, seed: int = 0, source: str 
     bundle["pipeline"] = new_pipe
     bundle["meta"] = dict(det.bundle.get("meta", {}), baseline={
         "created": time.strftime("%Y-%m-%d %H:%M"), "source": os.path.basename(source),
-        "local_flows": int(len(Z_local)), "holdout_flows": int(n_hold)})
+        "local_flows": int(len(Z_local)), "holdout_flows": int(n_hold), "excluded_scanners": scanners})
 
     old_bundle, det.bundle = det.bundle, bundle
     try:

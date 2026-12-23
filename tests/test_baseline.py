@@ -84,3 +84,17 @@ def test_cli_learn_and_use_baseline(tmp_path):
     assert "Using your network baseline" in out.stdout.decode()
     out = run("--pcap", str(_capture(tmp_path, "t2", 50, 3, False)), "--fast", "--no-baseline")
     assert "Using your network baseline" not in out.stdout.decode()
+
+
+def test_scanner_traffic_is_never_learned(tmp_path):
+    flows = pcap_to_flows(str(_capture(tmp_path, "withscan", 300, 4, True)))
+    bundle = learn_baseline(NetworkDetector(MODEL), flows)
+    info = bundle["meta"]["baseline"]
+    assert info["excluded_scanners"] == [SCANNER]
+    assert info["local_flows"] + info["holdout_flows"] == int((flows["Src IP"] != SCANNER).sum())
+
+
+def test_cli_missing_capture(tmp_path):
+    out = subprocess.run([sys.executable, os.path.join(BASE, "shieldedge.py"), "--learn-baseline", str(tmp_path / "x.pcap")],
+                         capture_output=True, cwd=BASE, timeout=120)
+    assert out.returncode != 0 and b"Capture not found" in out.stderr and b"Traceback" not in out.stderr

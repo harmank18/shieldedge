@@ -146,6 +146,8 @@ def learn_network_baseline(path, net_det):
     from shieldedge.baseline import learn_baseline, save_baseline
     from shieldedge.flow_meter import pcap_to_flows
 
+    if not os.path.isfile(path):
+        sys.exit(f"Capture not found: {path}")
     flows = pcap_to_flows(path)
     try:
         bundle = learn_baseline(net_det, flows, source=path)
@@ -154,6 +156,9 @@ def learn_network_baseline(path, net_det):
     info = bundle["meta"]["baseline"]
     out = save_baseline(bundle)
     print(f"Learned {info['local_flows']} flows of normal traffic from {os.path.basename(path)}.")
+    if info["excluded_scanners"]:
+        print(f"{YELLOW}Left out all traffic from {', '.join(info['excluded_scanners'])}: it scanned other devices "
+              f"during the capture.{RESET}")
     print(f"On {info['holdout_flows']} held-back flows from the same capture, flagged share went from "
           f"{info['flagged_before']:.1%} to {info['flagged_after']:.1%}.")
     print(f"Saved to {out} (this device only). Anything in the capture now counts as normal, so record it "
@@ -297,6 +302,8 @@ def main():
     elif args.flows or args.pcap:
         host_alerts = []
         if args.pcap:
+            if not os.path.isfile(args.pcap):
+                sys.exit(f"Capture not found: {args.pcap}")
             use_baseline(net_det, args.no_baseline)
             results, host_alerts = net_det.analyse_pcap(args.pcap)
         else:

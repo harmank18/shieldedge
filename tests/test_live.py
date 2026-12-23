@@ -84,3 +84,28 @@ def test_benchmark_capture_smoke():
     stats = LiveGuardian(NetworkDetector(os.path.join(BASE, "models", "network_model.joblib")),
                          on_alert=alerts.append).run(io.BytesIO(data))
     assert stats["flows"] > 1000 and [a["kind"] for a in alerts] == ["port_scan"]
+
+
+def test_unanswered_scan_alerts_quickly(tmp_path):
+    """SYNs to filtered ports get no reply; the alert must not wait for the 60 s idle timeout."""
+    pkts = [(T0 + i * 0.05, _frame("10.0.0.66", "10.0.0.1", 40000, 100 + i, S)) for i in range(30)]
+    # unrelated traffic keeps the capture clock moving; stop 15 s after the scan
+    pkts += [(T0 + 2 + k, _frame("10.0.0.5", "8.8.8.8", 53000 + k, 53, udp=True, payload=b"q" * 30)) for k in range(14)]
+    path = tmp_path / "filtered.pcap"
+    _write(str(path), pkts)
+    seen = []
+    g = LiveGuardian(NetworkDetector(os.path.join(BASE, "models", "network_model.joblib")), on_alert=seen.append)
+    orig = g.meter.flush
+    g.meter.flush = lambda: (seen.append("flush"), orig())[1]
+    g.run(io.BytesIO(path.read_bytes()))
+    assert seen[0] != "flush" and seen[0]["kind"] == "port_scan"  # raised during the stream, before the final flush
+
+
+def test_scan_detector_forgets_old_sources():
+    from shieldedge.scan_detector import ScanDetector
+    det = ScanDetector()
+    for i in range(5000):
+        det.add_flow({"Src IP": f"10.1.{i // 250}.{i % 250}", "Dst IP": "10.0.0.1", "Dst Port": 80, "Timestamp": T0 + i,
+                      "Protocol": 6, "SYN Flag Count": 1, "Total Bwd packets": 1, "RST Flag Count": 0,
+                      "Total Length of Bwd Packet": 100})
+    assert len(det.events) <= 61

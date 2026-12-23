@@ -12,7 +12,8 @@ Conventions follow CICFlowMeter as used for CIC-IDS-2017:
   stays in the flow, or at once if a new SYN reuses the ports), or after FLOW_TIMEOUT seconds since
   its first packet (and IDLE_TIMEOUT seconds without packets). CICFlowMeter ends a flow at the
   first FIN, which leaves the peer's FIN/ACK as a separate 2-3 packet "flow"; those fragments
-  looked anomalous to the model, so they are kept in their session here;
+  looked anomalous to the model, so they are kept in their session here. In live capture an
+  unanswered SYN-only flow is closed after SYN_TIMEOUT so scans of filtered ports are seen quickly;
 - the initial forward TCP window is -1 for non-TCP flows.
 
 Reading a pcap needs no special privileges. Only TCP and UDP over IPv4/IPv6 are counted.
@@ -27,6 +28,7 @@ import pandas as pd
 FLOW_TIMEOUT = 120.0   # seconds, CICFlowMeter default activity timeout
 IDLE_TIMEOUT = 60.0    # seconds without packets before a flow is closed
 FIN_GRACE = 1.0        # seconds after both FINs before the flow is closed (catches the last ACK)
+SYN_TIMEOUT = 5.0      # an unanswered SYN-only flow is closed after this (probe to a filtered port or absent host)
 
 # pcap link-layer types we can decode
 DLT_EN10MB, DLT_RAW, DLT_RAW_ALT, DLT_LINUX_SLL, DLT_LINUX_SLL2 = 1, 101, 12, 113, 276
@@ -178,7 +180,8 @@ class FlowMeter:
         """Close flows that have timed out at time `now` (used by live capture)."""
         for key in [k for k, f in self.active.items()
                     if now - f.first_ts > self.flow_timeout or now - f.last_ts > self.idle_timeout
-                    or (f.fin_done and now - f.last_ts > FIN_GRACE)]:
+                    or (f.fin_done and now - f.last_ts > FIN_GRACE)
+                    or (f.proto == 6 and f.bwd_pkts == 0 and f.flags["S"] and now - f.last_ts > SYN_TIMEOUT)]:
             self.finished.append(self.active.pop(key))
 
     def pop_finished(self) -> list:

@@ -54,6 +54,7 @@ class ScanDetector:
         self.sweep_threshold = sweep_threshold
         self.events = defaultdict(deque)  # src -> deque[(ts, dst, port, failed)]
         self.alerted = {}                 # (kind, src, target) -> last alert ts
+        self._seen = 0
 
     def _trim(self, q: deque, now: float):
         while q and q[0][0] < now - self.window_s:
@@ -68,6 +69,9 @@ class ScanDetector:
         q = self.events[src]
         q.append((ts, dst, port, _failed(row)))
         self._trim(q, ts)
+        self._seen += 1
+        if self._seen % 5000 == 0:
+            self._prune(ts)
 
         alerts = []
         ports_on_dst = {p for _, d, p, _f in q if d == dst}
@@ -80,6 +84,13 @@ class ScanDetector:
             alerts += self._alert("host_sweep", src, f"port {port}", ts, len(failed_dsts), self.sweep_threshold,
                                   len(failed_dsts), len({d for _, d, p, _f in q if p == port}))
         return alerts
+
+    def _prune(self, now: float):
+        """Forget sources and alerts older than the window (long live runs see many addresses)."""
+        for src in [s for s, q in self.events.items() if not q or q[-1][0] < now - self.window_s]:
+            del self.events[src]
+        for key in [k for k, t in self.alerted.items() if t < now - 2 * self.window_s]:
+            del self.alerted[key]
 
     def _alert(self, kind, src, target, ts, n, threshold, failed, total) -> list:
         key = (kind, src, target)
