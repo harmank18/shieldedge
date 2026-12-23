@@ -77,6 +77,7 @@ LAW_THREAT = re.compile(r"\b(police|cbi|ed officer|enforcement directorate|custo
 SECRECY = re.compile(r"\b(do not|don't|dont) (tell|inform|share this with) (anyone|anybody|your family)|kisi ko (mat|na) "
                      r"(batana|batao|batayein)|किसी को (मत|न) (बताना|बताएँ|बताएं)", re.I)
 ADVISORY = re.compile(r"\b(never|nahi|kabhi nahi)\b.{0,60}\b(arrest|giraftar|ask|maang|call you|demand)", re.I)
+UNEXPLAINED_SIGNAL = "The wording resembles known scam messages, but no specific warning sign was found"
 ARREST_SIGNAL = "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)"
 SECRECY_SIGNAL = "Tells you to keep it secret from family, a classic pressure trick"
 
@@ -322,6 +323,11 @@ class SMSDetector:
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
 
+        if p >= self.t_scam and not signals:
+            # A red SCAM needs at least one reason the user can see. Model-only alarms are mostly look-alike
+            # chats ("please call me back"): say we are not certain instead (still a warning).
+            p = self.t_scam - 1e-3
+            signals = [UNEXPLAINED_SIGNAL]
         if p >= self.t_scam:
             verdict = "SCAM"
         elif p >= self.t_susp:

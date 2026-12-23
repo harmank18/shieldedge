@@ -64,6 +64,10 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 32. [x] **Show the household's feedback count** on the family page ("ShieldEdge was right N of M times in this house"), from the stored counts only.
 33. [x] **README quick start for families vs developers:** the command list has grown; split it into "set up at home" and "develop / evaluate".
 
+34. [x] **Household scam list (learns from the family):** when the family confirms a scam ("right" on a scam answer, or "wrong" on a safe one), remember the scammer's phone numbers, UPI IDs and link domains on the device (salted hashes only); later messages containing them are flagged at once with "reported as a scam in this house before". Toll-free bank numbers and official domains are never added.
+
+35. [ ] **Investment-scam wording (fresh held-out set first):** "invest Rs 5,000, get Rs 15,000 in 7 days", stock-tip groups, crypto doubling. The rules have no investment vocabulary; the crypto message in the 2025 set is only flagged by the model (yellow). Write a new set before adding rules.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -120,3 +124,5 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: 24/7 soak test (`scripts/soak_live.py`): 6 synthetic busy hours (64k flows, 19k DNS names) through live + scan + DNS watch + beacons. Found the beacon detector growing ~7.5k series/hour forever; now prunes series/destinations silent for 2 h, levelling off at ~15-18k. Memory flat at 438 MB (models included); flow table empty between ticks; scan state bounded; DNS cache capped at 50k.
 - 23 Dec: family page shows 'ShieldEdge was right N of M times in this house' (EN/HI/Hinglish) once 5+ answers are rated; counts only, after the PIN.
 - 23 Dec: README quick start split into 'At home (Pi)' (3 commands + phone steps) and 'Developing and evaluating' (grouped commands).
+- 23 Dec: household scam list (`shieldedge/household.py`): confirmed scams teach the device the scammer's mobiles (any format), UPI IDs and non-official link domains as salted hashes; later messages containing them are flagged SCAM with a translated reason. Toll-free numbers and official domains never added.
+- 23 Dec: found the SMS model calling ordinary chats ('Hi, this is Ravi, please call me back when free') SCAM at 0.99 with no reason. A red SCAM now needs at least one visible reason; model-only alarms become yellow SUSPICIOUS with an honest 'resembles scam wording, no specific sign' line. Unexplained SCAMs: 1/63 on the scam sets, 3/4 of red false alarms on UCI chats. Official recall/FPR unchanged everywhere (ROC-AUC: UCI 0.9865->0.9858, smishing 0.9943->0.9940, Indian 0.9457->0.9497). The crypto-doubling scam in the 2025 set is now yellow; investment wording queued as 35 with a fresh set.

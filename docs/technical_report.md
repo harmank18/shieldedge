@@ -233,7 +233,7 @@ identical on both devices, because the models and rules are deterministic.
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
 | SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.946 |
+| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.950 |
 | SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |

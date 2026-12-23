@@ -11,14 +11,14 @@ All numbers come from the deployed decision path (model + rules + thresholds). P
 | URL phishing | Mitake held-out (unseen domains) | 122,149 (43,265) | 92.9% | 95.9% | 0.944 | 4.0% | 0.992 |
 | URL phishing | Mitake held-out, baseline (char-only, half data) | 122,149 (43,265) | 92.9% | 94.9% | 0.939 | 4.0% | 0.991 |
 | URL phishing | India challenge set (curated) | 65 (30) | 90.9% | 100.0% | 0.952 | 8.6% | 0.998 |
-| SMS scam | UCI SMS Spam held-out (deduplicated) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.987 |
-| SMS scam | UCI SMS Spam held-out (deduplicated), previous model (baseline) | 1,034 (131) | 96.2% | 95.4% | 0.958 | 0.6% | 0.999 |
+| SMS scam | UCI SMS Spam held-out (deduplicated) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
+| SMS scam | UCI SMS Spam held-out (deduplicated), previous model (baseline) | 1,034 (131) | 96.2% | 95.4% | 0.958 | 0.6% | 0.998 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni), previous model (baseline) | 1,510 (1,045) | 100.0% | 51.4% | 0.679 | 0.0% | 0.987 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.946 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 74.8% | 83.7% | 0.790 | 28.8% | 0.827 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.950 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 74.8% | 83.7% | 0.790 | 28.8% | 0.838 |
 | SMS scam | India SMS test set (team-authored) | 60 (30) | 100.0% | 100.0% | 1.000 | 0.0% | 1.000 |
-| SMS scam | India SMS test set (team-authored), previous model (baseline) | 60 (30) | 90.9% | 100.0% | 0.952 | 10.0% | 0.984 |
+| SMS scam | India SMS test set (team-authored), previous model (baseline) | 60 (30) | 90.9% | 100.0% | 0.952 | 10.0% | 0.999 |
 | Network anomaly | CIC-IDS-2017 Friday (train: Monday benign) | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
 | Network anomaly | CIC-IDS-2017 Friday, Isolation Forest baseline | 32,736 (12,736) | 95.9% | 62.9% | 0.759 | 1.7% | 0.970 |
 
@@ -40,9 +40,9 @@ DDoS and botnet C2 flows have ordinary values feature by feature, so the Isolati
 
 | Detector | Mean (ms) | Std (ms) |
 |---|---|---|
-| URL | 5.02 | 0.44 |
-| SMS | 3.55 | 0.26 |
-| Network (1 flow) | 10.96 | 3.09 |
+| URL | 5.08 | 0.67 |
+| SMS | 3.56 | 0.19 |
+| Network (1 flow) | 7.32 | 0.65 |
 
 200 timed calls after 10 warm-up calls, single Python process.
 
