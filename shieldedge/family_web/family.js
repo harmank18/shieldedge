@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
+        trust: "In this house ShieldEdge was right {r} of {n} times you told it.",
         fb_q: "Was this answer right?", fb_yes: "Yes, right", fb_no: "No, wrong",
         fb_save: "Also save an anonymised copy on this home device to help improve ShieldEdge (names, numbers and private link parts are removed; nothing leaves the house).",
         fb_thanks: "Thank you!", fb_saved: "Thank you! An anonymised copy was saved on this device.",
@@ -20,6 +21,7 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
+        trust: "इस घर में आपके बताए {n} में से {r} बार ShieldEdge सही था।",
         fb_q: "क्या यह जवाब सही था?", fb_yes: "हाँ, सही", fb_no: "नहीं, गलत",
         fb_save: "ShieldEdge को बेहतर बनाने के लिए इसकी गुमनाम कॉपी इसी घर के डिवाइस पर सहेजें (नाम, नंबर और लिंक के निजी हिस्से हटा दिए जाते हैं; कुछ भी घर से बाहर नहीं जाता)।",
         fb_thanks: "धन्यवाद!", fb_saved: "धन्यवाद! गुमनाम कॉपी इस डिवाइस पर सहेज ली गई।",
@@ -38,6 +40,7 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
+        trust: "Is ghar mein aapke bataye {n} mein se {r} baar ShieldEdge sahi tha.",
         fb_q: "Kya yeh jawab sahi tha?", fb_yes: "Haan, sahi", fb_no: "Nahi, galat",
         fb_save: "ShieldEdge ko behtar banane ke liye iski anonymous copy isi ghar ke device par save karein (naam, number aur link ke private hisse hata diye jaate hain; kuch bhi ghar se bahar nahi jaata).",
         fb_thanks: "Dhanyavaad!", fb_saved: "Dhanyavaad! Anonymous copy is device par save ho gayi.",
@@ -66,7 +69,7 @@ function applyLang() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
-  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); pollHome();
+  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); pollHome(); showTrust();
   if (!$("result").hidden && $("msg").value.trim()) check();
 }));
 
@@ -105,6 +108,11 @@ async function sendFeedback(right) {
       body: JSON.stringify({ verdict: lastCheck.verdict, right, save, text: save ? lastCheck.text : "" }) });
     const d = await r.json();
     $("fbThanks").textContent = !save ? t("fb_thanks") : d.saved ? t("fb_saved") : t("fb_notsaved");
+    if (d.stats) {
+      const vals = Object.values(d.stats);
+      trustStats = { right: vals.reduce((a, v) => a + v.right, 0), total: vals.reduce((a, v) => a + v.right + v.wrong, 0) };
+      showTrust();
+    }
   } catch (e) { $("fbThanks").textContent = t("fb_thanks"); }
 }
 $("more").addEventListener("click", async () => {
@@ -228,6 +236,14 @@ function setLarge(on) {
 $("bigText").addEventListener("click", () => setLarge(!document.body.classList.contains("large")));
 setLarge(localStorage.getItem("se-large") === "1");
 
+let trustStats = null;
+function showTrust() {
+  const el = $("trust");
+  if (!trustStats || trustStats.total < 5) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = t("trust").replace("{r}", trustStats.right).replace("{n}", trustStats.total);
+}
+
 function showPin() { $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").focus(); }
 function showCheck() { $("pinBox").hidden = true; $("checkBox").hidden = false; pollHome(); }
 setInterval(pollHome, 15000);
@@ -268,6 +284,8 @@ $("qrIn").addEventListener("change", async () => {
   const shared = takeShared();
   if (shared) $("msg").value = shared;
   const s = await fetch("/api/session").then((r) => r.json()).catch(() => ({ authed: false }));
+  trustStats = s.feedback || null;
+  showTrust();
   if (s.authed) { showCheck(); if (shared) check(); } else { showPin(); }
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();

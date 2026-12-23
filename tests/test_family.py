@@ -276,3 +276,14 @@ def test_llama_explain_endpoint(app_db, monkeypatch):
     assert d["llm"] is True and "threatens" in d["explanation"]
     assert c.post("/api/explain", json={"text": "https://netbanking.hdfcbank.com/netbanking/"}).status_code == 400
     assert c.post("/api/explain", json={"text": SCAM}, environ_base=PHONE).status_code == 401
+
+
+def test_trust_counts_in_session(tmp_path):
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(str(tmp_path / "a.db")), pin="482193",
+                            feedback_path=str(tmp_path / "fb.json"), collect_dir=str(tmp_path / "raw"))
+    c = app.test_client()
+    for right in (True, True, True, False, True, True):
+        c.post("/api/feedback", json={"verdict": "SCAM", "right": right})
+    assert c.get("/api/session").get_json()["feedback"] == {"right": 5, "total": 6}
+    assert "feedback" not in c.get("/api/session", environ_base=PHONE).get_json()  # not before the PIN

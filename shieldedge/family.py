@@ -288,7 +288,15 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
 
     @app.route("/api/session")
     def session():
-        return jsonify({"authed": authed(), "langs": list(LANGS)})
+        out = {"authed": authed(), "langs": list(LANGS)}
+        if out["authed"]:  # how often ShieldEdge was right in this house (counts only)
+            try:
+                stats = json.load(open(feedback_path))
+                out["feedback"] = {"right": sum(v.get("right", 0) for v in stats.values()),
+                                   "total": sum(v.get("right", 0) + v.get("wrong", 0) for v in stats.values())}
+            except (OSError, ValueError, AttributeError):
+                out["feedback"] = {"right": 0, "total": 0}
+        return jsonify(out)
 
     @app.route("/api/login", methods=["POST"])
     def login():
