@@ -1,0 +1,55 @@
+"""
+Export the SMS model for phones: plain files any language can read, no scikit-learn needed.
+
+Writes (default: android/ShieldEdgeCompanion/app/src/main/assets/sms_model/, git-ignored, rebuilt from
+models/sms_pipeline.joblib before building the app):
+  meta.json     thresholds, n-gram settings, feature counts, calibration (a, b) per fold, intercepts
+  vocab.json    {"word": {term: [index, idf]}, "char": {gram: [index, idf]}}
+  coef.f32      float32 little-endian, folds x n_features linear weights
+
+shieldedge/mobile_sms.py scores with these files in pure Python and is tested to match the
+scikit-learn pipeline; the Android app ports the same steps.
+Usage: python models/export_sms_mobile.py [OUT_DIR]
+"""
+import json
+import os
+import sys
+
+import joblib
+import numpy as np
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_OUT = os.path.join(BASE, "android", "ShieldEdgeCompanion", "app", "src", "main", "assets", "sms_model")
+
+
+def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
+    sys.path.insert(0, BASE)
+    b = joblib.load(model_path or os.path.join(BASE, "models", "sms_pipeline.joblib"))
+    pipe = b["pipeline"]
+    word = pipe.named_steps["tfidf"].transformer_list[0][1]
+    char = pipe.named_steps["tfidf"].transformer_list[1][1]
+    cal = pipe.named_steps["clf"]
+    assert word.analyzer == "word" and char.analyzer == "char_wb" and word.sublinear_tf and char.sublinear_tf
+    n_word, n_char = len(word.vocabulary_), len(char.vocabulary_)
+    folds = []
+    coefs = []
+    for cc in cal.calibrated_classifiers_:
+        est = cc.estimator
+        coefs.append(est.coef_.ravel().astype(np.float32))
+        folds.append({"intercept": float(est.intercept_[0]), "a": float(cc.calibrators[0].a_),
+                      "b": float(cc.calibrators[0].b_)})
+    meta = {"threshold_scam": b["threshold_scam"], "threshold_suspicious": b["threshold_suspicious"],
+            "mask_links": b["mask_links"], "word_ngram": list(word.ngram_range), "char_ngram": list(char.ngram_range),
+            "token_pattern": word.token_pattern, "n_word": n_word, "n_char": n_char, "folds": folds}
+    vocab = {"word": {t: [int(i), float(word.idf_[i])] for t, i in word.vocabulary_.items()},
+             "char": {t: [int(i), float(char.idf_[i])] for t, i in char.vocabulary_.items()}}
+    os.makedirs(out_dir, exist_ok=True)
+    json.dump(meta, open(os.path.join(out_dir, "meta.json"), "w"), indent=1)
+    json.dump(vocab, open(os.path.join(out_dir, "vocab.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    np.stack(coefs).astype("<f4").tofile(os.path.join(out_dir, "coef.f32"))
+    return meta
+
+
+if __name__ == "__main__":
+    m = export(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT)
+    print(f"exported {m['n_word']} word + {m['n_char']} char features, {len(m['folds'])} folds")

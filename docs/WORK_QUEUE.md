@@ -86,6 +86,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 45. [x] **Measure the Android app's offline rules** (Python mirror that reads the regexes from LocalRules.kt): 10/80 held-out scams, 0/67 genuine; fixed one false alarm on a police safety advisory.
 
+46. [~] **Full SMS model on the phone (away from home):** export + pure-Python reference done and proven equal to scikit-learn (max difference 1.3e-8 on 447 messages, 0.27 ms/message); Kotlin port of preprocessing + scoring next.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -159,3 +161,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: Android companion app source (`android/ShieldEdgeCompanion`, Kotlin): NotificationListenerService on Messages/WhatsApp/Telegram, sends text + sender to the home device's /api/check with the household PIN, high-priority warning notification in the chosen language; offline LocalRules away from home (.apk, screen-sharing, digital arrest, cheap link + pressure, QR receive). Not built: no Android SDK on the laptop (not installed without Harman's OK).
 - 23 Dec, 23:55: report (section 1b + Table 4 rows), PHASE2_PLAN and README updated for the scam shield, dashboard home view and Android app; 167 tests pass. Hand-off to the overnight run.
 - 24 Dec: Android offline rules measured via a Python mirror that reads the Kotlin regexes (stays in sync): 10/80 held-out scams caught, 0/67 genuine flagged after adding the 'never ... arrest' advisory exception (the Cyber Dost advisory was flagged before).
+- 24 Dec: phone-side SMS model: `models/export_sms_mobile.py` (meta.json, vocab.json, coef.f32; 123,143 features x 5 calibrated folds, ~6.5 MB, generated at build time and git-ignored) and `shieldedge/mobile_sms.py` (pure-Python scorer, no scikit-learn). Matches the trained pipeline to 1.3e-8 on 447 messages; 0.27 ms per message.
