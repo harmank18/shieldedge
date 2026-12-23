@@ -233,7 +233,7 @@ identical on both devices, because the models and rules are deterministic.
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
 | SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.950 |
+| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.6% | 93.4% | 0.904 | 13.4% | 0.951 |
 | SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
@@ -301,7 +301,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - **URL:** analysis is lexical only and offline (no WHOIS, content or blocklist). It can be evaded by phishing on
   reputable shared platforms. The allowlist needs maintenance.
 - **SMS:** Indian and code-mixed coverage comes mostly from AI-generated messages and is tested on the same
-  generator. Real Indian SMS collected with consent are the most valuable next step. 13.7% of genuine Indian
+  generator. Real Indian SMS collected with consent are the most valuable next step. 13.4% of genuine Indian
   look-alikes and 2.2% of casual UK chats are still flagged.
 - **Network:** trained and tested on one testbed (CIC-IDS-2017). The 2.5% benign alarm rate and the botnet result,
   which relies on the C2 port, need validation on other networks. This copy of the data has no usable timestamps,
@@ -353,7 +353,7 @@ advice when translating.
 | Disguised scams flagged: zero-width / look-alike characters | 67% / 87% | 100% / 100% |
 | 2024-25 scam types (18 scam / 12 genuine)* | 17/18, 1 false alarm (police advisory) | 18/18, 0 false alarms |
 | Fake-app (.apk) and screen-sharing scams (7) | 5/7, no "if installed" step | 7/7 with an "if installed" step |
-| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.934 / 13.7% |
+| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.934 / 13.4% |
 | Phishing domains looked up at home (DNS watch): held-out lists | – | 16/16 caught, 1/62 everyday hostnames flagged (fixed by allowlisting cred.club) |
 | QUIC video sessions flagged as anomalies (held-out synthetic) | 100% without baseline | 0% with a learned baseline; scan probes unchanged |
 | Live guardian throughput (i5 laptop) | 361 packets/s | 13,619 packets/s |

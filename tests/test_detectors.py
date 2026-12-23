@@ -222,3 +222,12 @@ def test_investment_set():
     v = [det.predict(t)["verdict"] for t in d.message]
     assert all(x == "SCAM" for x, lab in zip(v, d.label) if lab == "spam")                # 12/12 red
     assert sum(x != "SAFE" for x, lab in zip(v, d.label) if lab == "ham") <= 1            # measured 1/10 (yellow)
+
+
+def test_whatsapp_formatting_does_not_change_verdicts():
+    from shieldedge.sms_detector import SMSDetector, clean_text
+    det = SMSDetector("models/sms_pipeline.joblib")
+    plain = "आपके आधार से जुड़ा सिम कार्ड 24 घंटे में बंद हो जाएगा। केवाईसी अपडेट के लिए 1 दबाएँ या 8899001122 पर कॉल करें।"
+    forwarded = "Forwarded many times\n🚨 आपके *आधार* से जुड़ा सिम कार्ड 24 घंटे में *बंद* हो जाएगा। ⚠️ केवाईसी अपडेट के लिए 1 दबाएँ या 8899001122 पर कॉल *करें*। 🙏🙏"
+    assert det.predict(plain)["verdict"] == det.predict(forwarded)["verdict"] == "SCAM"
+    assert clean_text("pay ₹500 to @hr_priya_jobs at http://x.top/a_b ✅") == "pay ₹500 to @hr_priya_jobs at http://x.top/a_b"

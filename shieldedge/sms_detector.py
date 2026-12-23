@@ -137,12 +137,25 @@ _LOOKALIKE = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7
 _SKIP_TOKEN = re.compile(r"://|www\.|@[\w\-]+\.[a-z]|\.[a-z]{2,}\b|^[Xx*]+\d+$", re.I)  # links, e-mails, XX4521
 
 
-def clean_text(text: str) -> str:
-    """Unicode NFKC and removal of invisible characters scammers insert to split words.
+_WA_MARK = re.compile(r"(?<![\w*_~])[*_~]+(?=[^\s*_~])|(?<=[^\s*_~])[*_~]+(?![\w*_~])")  # *bold* _italic_ ~strike~
+_FORWARDED = re.compile(r"^\s*forwarded( many times)?\s*$", re.I | re.M)
 
-    Zero-width joiners are kept next to Devanagari, where they shape conjuncts."""
+
+def _drop_symbols(text: str) -> str:
+    """Remove emoji and other pictographs (Unicode 'So' symbols, variation selectors); keep currency like ₹."""
+    return "".join(" " if unicodedata.category(ch) == "So" else ch for ch in text if ch not in "\ufe0e\ufe0f")
+
+
+def clean_text(text: str) -> str:
+    """Unicode NFKC, removal of invisible characters scammers insert to split words, and of WhatsApp
+    formatting (*bold*, _italic_, ~strike~, emoji, 'Forwarded' labels) that splits the phrases the rules read.
+
+    Zero-width joiners are kept next to Devanagari, where they shape conjuncts. Underscores inside words
+    (Telegram handles, links) are kept."""
     text = unicodedata.normalize("NFKC", str(text))
-    return _JOINER.sub("", _INVISIBLE.sub("", text))
+    text = _JOINER.sub("", _INVISIBLE.sub("", text))
+    text = _FORWARDED.sub("", _WA_MARK.sub("", _drop_symbols(text)))
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
 def unlookalike(text: str) -> str:

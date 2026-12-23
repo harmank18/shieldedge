@@ -15,8 +15,8 @@ All numbers come from the deployed decision path (model + rules + thresholds). P
 | SMS scam | UCI SMS Spam held-out (deduplicated), previous model (baseline) | 1,034 (131) | 96.2% | 95.4% | 0.958 | 0.6% | 0.998 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
 | SMS scam | Real smishing 2022-25 held-out (IMC reports + Mishra & Soni), previous model (baseline) | 1,510 (1,045) | 100.0% | 51.4% | 0.679 | 0.0% | 0.987 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.4% | 93.4% | 0.903 | 13.7% | 0.950 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 74.8% | 83.7% | 0.790 | 28.8% | 0.838 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.6% | 93.4% | 0.904 | 13.4% | 0.951 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline) | 632 (319) | 75.0% | 83.7% | 0.791 | 28.4% | 0.839 |
 | SMS scam | India SMS test set (team-authored) | 60 (30) | 100.0% | 100.0% | 1.000 | 0.0% | 1.000 |
 | SMS scam | India SMS test set (team-authored), previous model (baseline) | 60 (30) | 90.9% | 100.0% | 0.952 | 10.0% | 0.999 |
 | Network anomaly | CIC-IDS-2017 Friday (train: Monday benign) | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
@@ -40,9 +40,9 @@ DDoS and botnet C2 flows have ordinary values feature by feature, so the Isolati
 
 | Detector | Mean (ms) | Std (ms) |
 |---|---|---|
-| URL | 5.08 | 0.67 |
-| SMS | 3.56 | 0.19 |
-| Network (1 flow) | 7.32 | 0.65 |
+| URL | 8.11 | 0.45 |
+| SMS | 3.62 | 0.34 |
+| Network (1 flow) | 10.65 | 1.87 |
 
 200 timed calls after 10 warm-up calls, single Python process.
 

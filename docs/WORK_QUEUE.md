@@ -70,6 +70,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 36. [x] **Report Table 4 + README architecture diagram** (household list, red-needs-a-reason rule, investment set; mermaid diagram of the Phase 2 system).
 
+37. [x] **WhatsApp formatting robustness:** *bold*, emoji and "Forwarded many times" labels changed 9 of 147 held-out verdicts (5 scams to SAFE); now stripped in text cleanup, 0 of 147 change.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -130,3 +132,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: found the SMS model calling ordinary chats ('Hi, this is Ravi, please call me back when free') SCAM at 0.99 with no reason. A red SCAM now needs at least one visible reason; model-only alarms become yellow SUSPICIOUS with an honest 'resembles scam wording, no specific sign' line. Unexplained SCAMs: 1/63 on the scam sets, 3/4 of red false alarms on UCI chats. Official recall/FPR unchanged everywhere (ROC-AUC: UCI 0.9865->0.9858, smishing 0.9943->0.9940, Indian 0.9457->0.9497). The crypto-doubling scam in the 2025 set is now yellow; investment wording queued as 35 with a fresh set.
 - 23 Dec: investment scams. Fresh held-out set (12 scam / 10 genuine) written first: 12/12 scams already red with reasons, 1/10 genuine yellow (an NSDL IPO-allotment notice). No investment rule added (not needed; the 2025-set crypto message was a one-off). The IPO-notice false alarm is recorded, not tuned away.
 - 23 Dec: technical report Table 4 updated (investment set, explainable red verdicts, household list); README gets a Phase 2 architecture diagram (mermaid).
+- 23 Dec: WhatsApp formatting. Measured 9/147 held-out verdicts changing (5 scams -> SAFE, e.g. a Hindi SIM-block scam) when messages get *bold* markers, emoji and 'Forwarded' labels; clean_text now strips them (keeps _ inside handles/links and the rupee sign). Now 0/147 change; official AI-generated Indian FPR 13.7% -> 13.4%, recall unchanged.
