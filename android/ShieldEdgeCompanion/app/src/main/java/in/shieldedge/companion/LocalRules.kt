@@ -14,12 +14,14 @@ object LocalRules {
         RegexOption.IGNORE_CASE)
     private val screenShare = Regex("""\b(anydesk|teamviewer|quick ?support|rustdesk)\b""", RegexOption.IGNORE_CASE)
     private val receiveQr = Regex("""\b(scan|qr)\b.*\b(receive|refund|cashback|prize)\b""", RegexOption.IGNORE_CASE)
+    // Safety advice ("police never arrest anyone on a video call, call 1930") must not be flagged
+    private val advisory = Regex("""\b(never|nahi)\b.{0,60}\b(arrest|ask|call you)""", RegexOption.IGNORE_CASE)
 
     /** A short reason in English if the message is a clear scam, else null. */
     fun reason(text: String): String? = when {
         apk.containsMatchIn(text) -> "asks you to install an app file (.apk)"
         screenShare.containsMatchIn(text) -> "asks you to install a screen-sharing app"
-        arrest.containsMatchIn(text) -> "threatens arrest over a video call"
+        arrest.containsMatchIn(text) && !advisory.containsMatchIn(text) -> "threatens arrest over a video call"
         cheapTld.containsMatchIn(text) && pressure.containsMatchIn(text) -> "pushes you to a cheap scam-style link"
         receiveQr.containsMatchIn(text) -> "says scanning a QR will give you money"
         else -> null

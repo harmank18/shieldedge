@@ -11,6 +11,8 @@ People tap the link in a scam SMS or WhatsApp message before checking anything. 
 - **Away from home** (device unreachable within 2.5 s): `LocalRules` catches only clear-cut cases offline: `.apk` files, screen-sharing apps, digital-arrest threats, cheap scam links with pressure words, and "scan the QR to receive money".
 - Message text goes **only** to the ShieldEdge device on the home network, never to the internet. Nothing is stored on the phone except the settings.
 
+**Measured (offline rules only, mirrored in Python from `LocalRules.kt` by `tests/test_android_rules.py`):** on the team-written held-out sets they catch **10 of 80 scams** with **0 of 67 genuine messages** flagged (0 of 903 UCI chats). They are a quiet safety net for clear-cut cases; the full check (the home device) is what catches the rest. Next step: the detectors on the phone itself.
+
 ## Build (once)
 1. Install Android Studio, or the command-line SDK (platform 35, build-tools), and Java 17.
 2. Open `android/ShieldEdgeCompanion` in Android Studio, which creates the Gradle wrapper, then **Build > Build APK(s)**. Or, with Gradle installed: `gradle wrapper && ./gradlew assembleDebug`.
