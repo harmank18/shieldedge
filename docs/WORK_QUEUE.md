@@ -13,7 +13,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 ## Queue (top = next)
 1. [x] Hindi / Hinglish advisories (`--lang`, API `lang`): `33406bd`
-2. [ ] **Web dashboard language switch:** EN / हिंदी / Hinglish selector, which the jury will see in the demo.
+2. [x] **Web dashboard language switch:** EN / हिंदी / Hinglish selector, which the jury will see in the demo.
 3. [ ] **Indian SMS data tooling:** consent text (EN + HI), an anonymiser (names, numbers, UPI IDs, account numbers, links → placeholders, while keeping the scam signals), a labelling CSV format, and a retrain + re-evaluate script that runs once real data exists.
 4. [ ] **Scan detector per host:** a time-window aggregator over flows (one source touching many ports or hosts in N seconds → port-scan or sweep alert). It catches scans even when the 2017-trained kNN misses them, and works with `--pcap`.
 5. [ ] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
@@ -31,3 +31,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 ## Log
 - 23 Dec: pytest/ROS fix (`55b7d78`), pcap flow meter (`a387c07`), Hindi/Hinglish (`33406bd`), Llama-Hindi experiment (`c8a86d0`, harman-experiments).
+- 23 Dec: web dashboard language selector (English / हिंदी / Hinglish), `/api/explain?lang=`, saved per browser; REST API test no longer writes the real audit log.

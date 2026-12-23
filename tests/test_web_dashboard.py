@@ -57,3 +57,20 @@ def test_stats_device_quality_alerts(client):
     a = client.get("/api/alerts").get_json()
     assert a["alerts"] and client.post(f"/api/alerts/{a['alerts'][0]['id']}/safe").get_json()["ok"]
     assert client.post("/api/alerts/clear").get_json()["deleted"] >= 1
+
+
+def test_explain_in_hindi_and_hinglish(client):
+    import json
+    r = client.post("/api/analyze", json={"text": "http://sbi-net-banking-update.xyz/login"}).get_json()
+    for lang, marker in (("hi", "फ़िशिंग"), ("hinglish", "phishing (nakli link)")):
+        body = client.get(f"/api/explain/{r['id']}?lang={lang}").get_data(as_text=True)
+        done = [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")][-1]
+        assert done["type"] == "done" and done["lang"] == lang
+        assert marker in done["explanation"] and done["source"].startswith("ShieldEdge vetted")
+        assert len(done["remediation"]) == 3 and done["caveat"]
+    assert client.get(f"/api/explain/{r['id']}?lang=fr").status_code == 400
+
+
+def test_language_selector_in_page(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="langSel"' in html and "हिंदी" in html

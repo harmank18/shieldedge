@@ -8,6 +8,14 @@ let filter = "smart";
 let selected = null;
 let explainES = null;
 let llmBench = null;
+const LANGS = ["en", "hi", "hinglish"];
+let lang = LANGS.includes(localStorage.getItem("shieldedge-lang")) ? localStorage.getItem("shieldedge-lang") : "en";
+const EXPLAIN_LABEL = { en: "Explain with Llama", hi: "हिंदी में समझाएँ", hinglish: "Hinglish mein samjhao" };
+const EXPLAIN_HINT = {
+  en: "Llama 3.2 1B can explain this verdict in plain language, on this device.",
+  hi: "ShieldEdge इस नतीजे को सरल हिंदी में समझा सकता है (जाँचा हुआ टेक्स्ट, इसी डिवाइस पर)।",
+  hinglish: "ShieldEdge is verdict ko simple Hinglish mein samjha sakta hai (vetted text, isi device par).",
+};
 
 // ------------------------------------------------------------------ helpers
 const KIND_LABEL = { URL: "LINK", SMS: "SMS", NETWORK: "NET" };
@@ -127,9 +135,10 @@ function select(id, autoExplain = false) {
   if (ev.advisory) {
     btn.disabled = false;
     btn.hidden = false;
-    txt.textContent = "Llama 3.2 1B can explain this verdict in plain language, on this device.";
+    btn.textContent = EXPLAIN_LABEL[lang];
+    txt.textContent = EXPLAIN_HINT[lang];
     txt.classList.add("muted");
-    if (autoExplain) explain(id);
+    if (autoExplain || lang !== "en") explain(id);  // Hindi/Hinglish are instant (vetted text, no Llama)
   } else {
     btn.hidden = true;
     txt.textContent = "No explanation needed: nothing suspicious was found.";
@@ -144,16 +153,16 @@ function explain(id) {
   btn.disabled = true;
   txt.classList.remove("muted");
   txt.textContent = "";
-  meta.textContent = "starting llama_main…";
+  meta.textContent = lang === "en" ? "starting llama_main…" : "";
   const t0 = performance.now();
   let first = null;
-  explainES = new EventSource(`/api/explain/${id}`);
+  explainES = new EventSource(`/api/explain/${id}?lang=${lang}`);
   explainES.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (selected !== id) return;
     if (d.type === "start") {
       txt.classList.add("streaming");
-      meta.textContent = d.llm ? `${d.model} · running on this device…` : "Llama runner not installed: template explanation";
+      meta.textContent = d.lang && d.lang !== "en" ? "" : d.llm ? `${d.model} · running on this device…` : "Llama runner not installed: template explanation";
     } else if (d.type === "token") {
       if (first === null) first = performance.now() - t0;
       txt.textContent += d.text;
@@ -170,6 +179,7 @@ function explain(id) {
         steps.replaceChildren();
         d.remediation.forEach((s) => steps.append(el("li", "", s)));
       }
+      if (d.caveat) $("dCaveat").textContent = d.caveat;
       btn.disabled = false;
       explainES.close();
       explainES = null;
@@ -195,6 +205,13 @@ function explain(id) {
   };
 }
 $("explainBtn").addEventListener("click", () => selected && explain(selected));
+$("langSel").value = lang;
+$("langSel").addEventListener("change", (e) => {
+  lang = e.target.value;
+  localStorage.setItem("shieldedge-lang", lang);
+  if (explainES) { explainES.close(); explainES = null; }
+  if (selected !== null) select(selected);
+});
 
 // ------------------------------------------------------------------ try it
 document.querySelectorAll(".chip.ex").forEach((c) =>

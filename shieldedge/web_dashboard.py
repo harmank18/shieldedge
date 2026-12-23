@@ -39,6 +39,7 @@ from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from shieldedge.advisory_playbook import remediation_steps
 from shieldedge.decision_engine import THREAT_VERDICTS, DecisionEngine
 from shieldedge.device import device_info, device_slug
+from shieldedge.i18n import LANGS
 from shieldedge.llama_runner import LlamaAdvisoryRunner
 from shieldedge.network_detector import NetworkDetector, cic_to_features
 from shieldedge.prompt_constructor import construct_prompt
@@ -314,10 +315,21 @@ def create_app(dash: Dashboard) -> Flask:
         if not ev:
             abort(404)
         evidence = ev["evidence"]
+        lang = request.args.get("lang", "en")
+        if lang not in LANGS:
+            abort(400, description=f"'lang' must be one of {', '.join(LANGS)}")
 
         def stream():
             if not evidence["requires_advisory"]:
                 yield sse({"type": "error", "message": "Only flagged items get an explanation."})
+                return
+            if lang != "en":
+                # Hindi / Hinglish come from the vetted templates, never from Llama (see i18n.py): no lock needed.
+                res = dash.runner.template_advisory(evidence, lang=lang)
+                yield sse({"type": "start", "llm": False, "model": dash.runner.model_name, "lang": lang})
+                yield sse({"type": "done", "explanation": res["explanation"], "source": res["source"],
+                           "remediation": res["remediation"], "metrics": None, "validation": [],
+                           "caveat": res["caveat"], "lang": lang})
                 return
             if not dash.llm_lock.acquire(blocking=False):
                 yield sse({"type": "busy", "id": dash.llm_busy_id})
@@ -345,7 +357,7 @@ def create_app(dash: Dashboard) -> Flask:
                 elif kind == "done":
                     yield sse({"type": "done", "explanation": val["explanation"], "source": val["source"],
                                "remediation": val["remediation"], "metrics": val["metrics"],
-                               "validation": val["validation"], "caveat": evidence.get("caveat", "")})
+                               "validation": val["validation"], "caveat": evidence.get("caveat", ""), "lang": "en"})
                     return
                 else:
                     yield sse({"type": "error", "message": val})

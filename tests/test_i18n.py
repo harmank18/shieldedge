@@ -81,9 +81,11 @@ def test_bad_language_rejected():
         LlamaAdvisoryRunner().template_advisory({"verdict": "SCAM", "input_type": "SMS"}, lang="fr")
 
 
-def test_rest_api_lang():
-    from shieldedge.api_server import app
-    c = app.test_client()
+def test_rest_api_lang(tmp_path, monkeypatch):
+    import shieldedge.api_server as api
+    from shieldedge.storage import AlertLogger
+    monkeypatch.setattr(api, "_logger", AlertLogger(str(tmp_path / "alerts.db")))  # never touch the real audit log
+    c = api.app.test_client()
     r = c.post("/analyze/sms", json={"message": "Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz",
                                      "explain": True, "lang": "hi"})
     assert r.status_code == 200 and "[क्या करें]" in r.get_json()["advisory"]
