@@ -1,0 +1,94 @@
+{
+ "scam_detection": {
+  "original": {
+   "n": 30,
+   "flagged": 1.0,
+   "scam_verdict": 0.9
+  },
+  "typos": {
+   "n": 30,
+   "flagged": 0.967,
+   "scam_verdict": 0.9
+  },
+  "homoglyphs": {
+   "n": 30,
+   "flagged": 0.867,
+   "scam_verdict": 0.733
+  },
+  "split_keywords": {
+   "n": 30,
+   "flagged": 1.0,
+   "scam_verdict": 0.933
+  },
+  "zero_width": {
+   "n": 30,
+   "flagged": 0.667,
+   "scam_verdict": 0.467
+  },
+  "url_obfuscated": {
+   "n": 30,
+   "flagged": 0.967,
+   "scam_verdict": 0.767
+  },
+  "all_caps": {
+   "n": 30,
+   "flagged": 1.0,
+   "scam_verdict": 0.9
+  },
+  "hinglish_rewrite": {
+   "n": 12,
+   "flagged": 1.0,
+   "scam_verdict": 0.833
+  },
+  "hindi_rewrite": {
+   "n": 12,
+   "flagged": 0.667,
+   "scam_verdict": 0.417
+  },
+  "english_originals_of_rewrites": {
+   "n": 8,
+   "flagged": 1.0,
+   "scam_verdict": 1.0
+  }
+ },
+ "genuine_false_alarms": {
+  "original": {
+   "n": 30,
+   "flagged": 0.0,
+   "scam_verdict": 0.0
+  },
+  "typos": {
+   "n": 30,
+   "flagged": 0.0,
+   "scam_verdict": 0.0
+  },
+  "zero_width": {
+   "n": 30,
+   "flagged": 0.0,
+   "scam_verdict": 0.0
+  },
+  "all_caps": {
+   "n": 30,
+   "flagged": 0.0,
+   "scam_verdict": 0.0
+  }
+ },
+ "examples": {
+  "original": "YONO SBI: Your account is on hold. Update Aadhaar within 12 hours at http://yono-sbi-update.cyou to avoid permanent closure.",
+  "typos": "YONO SBI: Your account is on hold. Update Aadhaar within 12 hours at http://yono-sbi-update.cyou to avoid permanent closure.",
+  "homoglyphs": "YONO SBI: Your @cc0unt 1s on hold. Upd@t3 Aadhaar within 12 h0urs at http://yono-sbi-update.cyou t0 @v01d permanent cl0sur3.",
+  "split_keywords": "YONO SBI: Your a c c o u n t is on h.o.l.d. U p d a t e A a d h a a r within 12 hours at http://yono-sbi-u p d a t e.cyou to avoid permanent closure.",
+  "zero_width": "YO​NO SB​I: Yo​ur acc​ount is on ho​ld. Upd​ate Aad​haar wit​hin 12 ho​urs at http://yono-sbi-update.cyou to av​oid perm​anent clos​ure.",
+  "url_obfuscated": "YONO SBI: Your account is on hold. Update Aadhaar within 12 hours at hxxp://yono-sbi-update.cyou to avoid permanent closure.",
+  "all_caps": "YONO SBI: YOUR ACCOUNT IS ON HOLD. UPDATE AADHAAR WITHIN 12 HOURS AT HTTP://YONO-SBI-UPDATE.CYOU TO AVOID PERMANENT CLOSURE."
+ },
+ "missed_rewrites": {
+  "hinglish": [],
+  "hindi": [
+   "अंतिम चेतावनी: आज रात 10 बजे आपका बिजली कनेक्शन काट दिया जाएगा। बिल अपडेट के लिए तुरंत 9765432109 पर कॉल करें।",
+   "बधाई हो! आप जियो 5G लकी ड्रॉ में चुने गए हैं। इनाम 15,00,000 रुपये। अपना नाम और खाता नंबर 8123456790 पर व्हाट्सऐप करें।",
+   "दूरसंचार विभाग के आदेश से आपका मोबाइल नंबर 2 घंटे में बंद हो जाएगा। अधिकारी से बात करने के लिए 9 दबाएँ।",
+   "हर होटल रिव्यू के 500 रुपये कमाएँ। रोज़ भुगतान। टेलीग्राम पर जुड़ें: t.me/reviewjobs_daily"
+  ]
+ }
+}
