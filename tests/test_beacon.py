@@ -69,3 +69,11 @@ def test_live_capture_with_beaconing_camera(tmp_path):
     LiveGuardian(NetworkDetector(os.path.join(BASE, "models", "network_model.joblib")), on_alert=quiet.append,
                  beacon=BeaconDetector(["192.168.1.50|45.61.136.77|8443"])).run(io.BytesIO(path.read_bytes()))
     assert quiet == []  # the same series in the baseline is normal for this home
+
+
+def test_state_is_pruned_for_24_7_use():
+    det = BeaconDetector()
+    for i in range(20_000):  # 20k one-off destinations over ~5.5 hours
+        det.add_flow({"Src IP": "192.168.1.5", "Dst IP": f"10.{i // 65536}.{(i // 256) % 256}.{i % 256}",
+                      "Dst Port": 443, "Timestamp": T0 + i})
+    assert len(det.starts) < 9000 and len(det.users) < 9000   # only the last ~2 hours are kept

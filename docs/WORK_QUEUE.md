@@ -60,6 +60,10 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 30. [x] **Llama on the family page:** an optional "Explain in more detail" button for English answers runs Llama 3.2 1B on the device (same validator and template fallback; one at a time), so the family product shows the challenge's on-device Llama. Hindi/Hinglish stay vetted text.
 
+31. [x] **24/7 soak test:** stream a long, busy synthetic capture through the full live pipeline (flows, scans, DNS watch, beacons) and check memory stays flat; prune any state that grows without bound (the beacon detector keeps every series forever).
+32. [ ] **Show the household's feedback count** on the family page ("ShieldEdge was right N of M times in this house"), from the stored counts only.
+33. [ ] **README quick start for families vs developers:** the command list has grown; split it into "set up at home" and "develop / evaluate".
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -68,6 +72,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - Record ~10 minutes of normal traffic and learn the baseline: `sudo timeout 600 tcpdump -i wlan0 -w normal.pcap` then `venv/bin/python shieldedge.py --learn-baseline normal.pcap`; then re-run live mode and note the flagged share.
 - Try the family phone check on a real phone (`--family`), and the HTTPS share setup in docs/FAMILY_CHECK.md on an Android phone.
 - To try `--beacons`: record 1-2 hours of normal home traffic for the baseline (longer than the 10-minute one), then run live mode with `--beacons` for an evening and note any alerts.
+- On the Pi, leave `python scripts/soak_live.py 24` running overnight and check memory stays flat.
 - Optional, for whole-home monitoring: try `sudo ./scripts/setup_access_point.sh` on the Pi (Ethernet to the router) and move a phone to ShieldEdge-Home.
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
@@ -112,3 +117,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: family page feedback (right/wrong counts per verdict; opt-in anonymised copy with the family's label into data/collected/raw/family_page.csv, refused if personal data remains; rows pass prepare.py). Screenshot check found a real UI bug: CSS display rules overrode the hidden attribute, so the red Call-1930 button showed even on SAFE answers; fixed with [hidden]{display:none !important}.
 - 23 Dec: `scripts/benchmark_device.sh` now also runs the Phase 2 network and family benchmarks and the test suite (SKIP_LLM=1 to skip Llama), so the Pi numbers take one command; PHASE2_PLAN progress table refreshed.
 - 23 Dec: family page 'Explain in more detail' (English): Llama 3.2 1B via ExecuTorch through /api/explain, one at a time, validator + template fallback. Real run on the laptop: valid, grounded explanation of a Hinglish KYC scam in 5.8 s.
+- 23 Dec: 24/7 soak test (`scripts/soak_live.py`): 6 synthetic busy hours (64k flows, 19k DNS names) through live + scan + DNS watch + beacons. Found the beacon detector growing ~7.5k series/hour forever; now prunes series/destinations silent for 2 h, levelling off at ~15-18k. Memory flat at 438 MB (models included); flow table empty between ticks; scan state bounded; DNS cache capped at 50k.
