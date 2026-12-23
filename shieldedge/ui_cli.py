@@ -52,7 +52,7 @@ def verdict_label(verdict: str) -> str:
     return f"{GREEN}{BOLD}[OK] {verdict}{RESET}"
 
 
-def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=False):
+def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=False, lang="en"):
     t0 = time.perf_counter()
     ev = engine.evaluate(detection_result)
     t_detect = (time.perf_counter() - t0) * 1000
@@ -69,7 +69,11 @@ def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=F
 
     advisory_text = ""
     if ev["requires_advisory"] and not quiet:
-        if use_llm and runner.has_executorch:
+        if lang != "en":
+            adv = runner.template_advisory(ev, lang=lang)
+            print(f"\n{BOLD}Explanation{RESET} {DIM}({adv['source']}; Llama 1B is not used for Hindi/Hinglish){RESET}")
+            print(adv["explanation"])
+        elif use_llm and runner.has_executorch:
             print(f"\n{BOLD}Explanation{RESET} {DIM}(Llama 3.2 1B on-device via ExecuTorch, {runner.model_name}){RESET}")
             adv = runner.generate_advisory(ev, construct_prompt(ev), stream=lambda s: print(s, end="", flush=True))
             print()
@@ -86,7 +90,7 @@ def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=F
         print(f"\n{BOLD}What to do{RESET} {DIM}(vetted ShieldEdge playbook){RESET}")
         for i, step in enumerate(adv["remediation"], 1):
             print(f"  {i}. {step}")
-        print(f"\n{DIM}Note: {ev['caveat']}{RESET}")
+        print(f"\n{DIM}Note: {adv.get('caveat') or ev['caveat']}{RESET}")
         advisory_text = adv["advisory"]
 
         m = adv.get("metrics")
@@ -137,6 +141,8 @@ def main():
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
     g.add_argument("--fast", "--no-llm", dest="fast", action="store_true", help="skip Llama; use the template explanation")
+    g.add_argument("--lang", choices=("en", "hi", "hinglish"), default="en",
+                   help="language of the explanation and steps (hi/hinglish use vetted templates, not Llama)")
     g.add_argument("--max-rows", type=int, default=50, help="max rows printed for --flows (default 50)")
     t = p.add_argument_group("tools")
     t.add_argument("--alerts", action="store_true", help="show the recent local audit log")
@@ -200,13 +206,13 @@ def main():
     if args.benchmark:
         run_benchmark(url_det, sms_det, net_det)
     elif args.url:
-        run_pipeline(url_det.predict(args.url), engine, runner, logger, use_llm)
+        run_pipeline(url_det.predict(args.url), engine, runner, logger, use_llm, lang=args.lang)
     elif args.sms:
-        run_pipeline(sms_det.predict(args.sms), engine, runner, logger, use_llm)
+        run_pipeline(sms_det.predict(args.sms), engine, runner, logger, use_llm, lang=args.lang)
     elif args.flow:
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
-        run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm)
+        run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm, lang=args.lang)
     elif args.flows or args.pcap:
         results = net_det.predict_pcap(args.pcap) if args.pcap else net_det.predict_csv(args.flows)
         if not results:
@@ -226,14 +232,14 @@ def main():
         if flagged:
             worst = max(flagged, key=lambda r: r["confidence"])
             print(f"\nMost anomalous flow: row {worst['row']}")
-            run_pipeline(worst, engine, runner, logger, use_llm)
+            run_pipeline(worst, engine, runner, logger, use_llm, lang=args.lang)
     elif args.qr:
         from shieldedge.qr_scanner import QRScanner, print_scan_result
         scan = QRScanner(url_det).scan(args.qr)
         print_scan_result(scan)
         for r in scan.get("results", []):
             if r.get("is_url") and r.get("url_analysis", {}).get("verdict") in {"PHISHING", "SUSPICIOUS"}:
-                run_pipeline(url_det.predict(r["raw_data"]), engine, runner, logger, use_llm)
+                run_pipeline(url_det.predict(r["raw_data"]), engine, runner, logger, use_llm, lang=args.lang)
     else:
         p.print_help()
 

@@ -21,6 +21,7 @@ import time
 from shieldedge.prompt_constructor import reply_prefix
 from shieldedge.advisory_playbook import format_advisory, remediation_steps, template_explanation
 from shieldedge.url_detector import OFFICIAL_DOMAINS
+from shieldedge import i18n
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ET_DIR = os.path.join(BASE_DIR, "executorch")
@@ -226,7 +227,9 @@ class LlamaAdvisoryRunner:
         }
 
     # ------------------------------------------------------------------ public API
-    def generate_advisory(self, evidence: dict, prompt: str, stream=None, use_llm: bool = True) -> dict:
+    def generate_advisory(self, evidence: dict, prompt: str, stream=None, use_llm: bool = True, lang: str = "en") -> dict:
+        if i18n.check_lang(lang) != "en":
+            return self.localized_advisory(evidence, lang)
         steps = remediation_steps(evidence.get("input_type"), evidence.get("verdict"))
         caveat = evidence.get("caveat", "")
         result = {"source": "ShieldEdge template engine", "metrics": None, "validation": []}
@@ -261,6 +264,20 @@ class LlamaAdvisoryRunner:
         result["advisory"] = format_advisory(explanation, steps, caveat)
         return result
 
-    def template_advisory(self, evidence: dict) -> dict:
+    def template_advisory(self, evidence: dict, lang: str = "en") -> dict:
         """Fast path without the LLM (used by --fast and the REST API)."""
-        return self.generate_advisory(evidence, prompt="", use_llm=False)
+        return self.generate_advisory(evidence, prompt="", use_llm=False, lang=lang)
+
+    @staticmethod
+    def localized_advisory(evidence: dict, lang: str) -> dict:
+        """Hindi / Hinglish advisory from the vetted translation layer (never from Llama; see i18n.py)."""
+        verdict = evidence.get("verdict")
+        explanation = i18n.template_explanation(evidence, lang)
+        steps = i18n.remediation_steps(evidence.get("input_type"), verdict, lang)
+        note = i18n.caveat(verdict, lang)
+        return {
+            "source": f"ShieldEdge vetted {'Hindi' if lang == 'hi' else 'Hinglish'} template",
+            "metrics": None, "validation": [], "lang": lang,
+            "explanation": explanation, "remediation": steps, "caveat": note,
+            "advisory": i18n.format_advisory(explanation, steps, note, lang),
+        }

@@ -30,6 +30,7 @@ from shieldedge.sms_detector import SMSDetector
 from shieldedge.network_detector import NetworkDetector
 from shieldedge.decision_engine import DecisionEngine
 from shieldedge.storage import AlertLogger
+from shieldedge.i18n import LANGS
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL_MODEL  = os.path.join(BASE_DIR, "models", "url_model.joblib")
@@ -85,7 +86,7 @@ def _get_logger():
     return _logger
 
 
-def _run_pipeline(raw_result: dict, input_type_key: str, explain: bool = False) -> dict:
+def _run_pipeline(raw_result: dict, input_type_key: str, explain: bool = False, lang: str = "en") -> dict:
     """Run decision engine + logging and return structured JSON response."""
     t0 = time.perf_counter()
     engine = _get_engine()
@@ -102,7 +103,7 @@ def _run_pipeline(raw_result: dict, input_type_key: str, explain: bool = False) 
     remediation_text = ""
     if explain and eval_res.get("requires_advisory"):
         from shieldedge.llama_runner import LlamaAdvisoryRunner
-        remediation_text = LlamaAdvisoryRunner().template_advisory(eval_res)["advisory"]
+        remediation_text = LlamaAdvisoryRunner().template_advisory(eval_res, lang=lang)["advisory"]
 
     logger.log_alert(
         input_type=eval_res["input_type"],
@@ -152,7 +153,7 @@ def health():
 def analyze_url():
     """
     Analyze a URL for phishing.
-    Body: {"url": "https://example.com", "explain": false}
+    Body: {"url": "https://example.com", "explain": false, "lang": "en"}   (lang: en | hi | hinglish)
     """
     data = request.get_json(silent=True) or {}
     url = data.get("url", "").strip()
@@ -165,7 +166,10 @@ def analyze_url():
         raw = _get_url_det().predict(url)
     except Exception:
         abort(400, description="Could not parse URL")
-    response = _run_pipeline(raw, "url", explain=bool(data.get("explain", False)))
+    lang = data.get("lang", "en")
+    if lang not in LANGS:
+        abort(400, description=f"'lang' must be one of {', '.join(LANGS)}")
+    response = _run_pipeline(raw, "url", explain=bool(data.get("explain", False)), lang=lang)
     response["features"] = raw.get("features", {})
     return jsonify(response)
 
@@ -174,7 +178,7 @@ def analyze_url():
 def analyze_sms():
     """
     Analyze an SMS for scam/smishing.
-    Body: {"message": "Your account is blocked...", "explain": false}
+    Body: {"message": "Your account is blocked...", "explain": false, "lang": "en"}   (lang: en | hi | hinglish)
     """
     data = request.get_json(silent=True) or {}
     message = data.get("message", "").strip()
@@ -184,7 +188,10 @@ def analyze_sms():
         abort(400, description="Message too long (max 1600 chars)")
 
     raw = _get_sms_det().predict(message)
-    response = _run_pipeline(raw, "sms", explain=bool(data.get("explain", False)))
+    lang = data.get("lang", "en")
+    if lang not in LANGS:
+        abort(400, description=f"'lang' must be one of {', '.join(LANGS)}")
+    response = _run_pipeline(raw, "sms", explain=bool(data.get("explain", False)), lang=lang)
     return jsonify(response)
 
 
@@ -192,7 +199,7 @@ def analyze_sms():
 def analyze_flow():
     """
     Analyze a network flow for anomalies.
-    Body: {"dst_port": 4444, "byte_rate": 2000000, "packet_rate": 600, "explain": false}
+    Body: {"dst_port": 4444, "byte_rate": 2000000, "packet_rate": 600, "explain": false, "lang": "en"}   (lang: en | hi | hinglish)
     """
     data = request.get_json(silent=True) or {}
     try:
@@ -205,7 +212,10 @@ def analyze_flow():
         abort(400, description="Invalid flow parameters. Expected: dst_port (int), byte_rate (float), packet_rate (float)")
 
     raw = _get_net_det().predict_flow(flow)
-    response = _run_pipeline(raw, "flow", explain=bool(data.get("explain", False)))
+    lang = data.get("lang", "en")
+    if lang not in LANGS:
+        abort(400, description=f"'lang' must be one of {', '.join(LANGS)}")
+    response = _run_pipeline(raw, "flow", explain=bool(data.get("explain", False)), lang=lang)
     return jsonify(response)
 
 
