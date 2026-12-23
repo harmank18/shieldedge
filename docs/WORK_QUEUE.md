@@ -16,7 +16,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 2. [x] **Web dashboard language switch:** EN / हिंदी / Hinglish selector, which the jury will see in the demo.
 3. [x] **Indian SMS data tooling:** consent text (EN + HI), an anonymiser (names, numbers, UPI IDs, account numbers, links → placeholders, while keeping the scam signals), a labelling CSV format, and a retrain + re-evaluate script that runs once real data exists.
 4. [x] **Scan detector per host:** a time-window aggregator over flows (one source touching many ports or hosts in N seconds → port-scan or sweep alert). It catches scans even when the 2017-trained kNN misses them, and works with `--pcap`.
-5. [ ] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
+5. [x] **Live mode code:** `--live IFACE` reads `tcpdump -w -` from stdin or a pipe through the flow meter and prints verdicts as flows finish. Test it by streaming a pcap through stdin. A real interface test goes on the needs-Harman list.
 6. [ ] **Flow meter benchmark:** packets/s and flows/s on the laptop, with a script ready to rerun on the Pi.
 7. [ ] **Experiment:** SMS model robustness to Hinglish and spelling variants of known scams (`harman-experiments`).
 8. [ ] **Docs:** README and technical report sections for the Phase 2 features; update the PHASE2_PLAN progress.
@@ -25,6 +25,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
   - `sudo timeout 60 tcpdump -i any -w ~/shieldedge/capture_scan.pcap & sleep 3; nmap -sT -p 1-2000 127.0.0.1`
+- Try live mode on the real Wi-Fi: `sudo tcpdump -i wlan0 -U -w - | venv/bin/python shieldedge.py --live -` (find the interface name with `ip link`), browse for a minute, then run `nmap -sT -p 1-2000 <router IP>` from the same laptop.
 - Review the Hindi wording with a native speaker in the family; the translations are in `shieldedge/i18n.py`.
 - Collect real SMS with the kit in `data/collection/` (consent form, template, prepare + eval scripts).
 - Decide on merging `harman-devs` into `main`.
@@ -35,3 +36,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: web dashboard language selector (English / हिंदी / Hinglish), `/api/explain?lang=`, saved per browser; REST API test no longer writes the real audit log.
 - 23 Dec: SMS collection kit: `shieldedge/anonymise.py`, consent (EN+HI), template, `prepare.py` (validate + contributor split), `models/eval_collected_sms.py`, training picks up `data/collected/train.csv` (git-ignored).
 - 23 Dec: per-host scan/sweep detector (`shieldedge/scan_detector.py`), shown by `--pcap` and explained in EN/HI/Hinglish; streaming API ready for live mode.
+- 23 Dec: live guardian `--live SOURCE` (stdin / file / FIFO / interface via tcpdump), flows scored as they close + scan alerts with EN/HI/Hinglish advice; `SHIELDEDGE_DB` env var so tests never touch the real audit log.

@@ -130,6 +130,44 @@ def run_benchmark(url_det, sms_det, net_det, n=200):
     print(f"\nPython process RSS with all three detectors loaded: {psutil.Process().memory_info().rss / 2**20:.0f} MB")
 
 
+def run_live(source, net_det, engine, runner, logger, lang="en"):
+    """Live guardian: print a line per flagged flow and per scan alert, as flows finish."""
+    import dpkt
+
+    from shieldedge.live import LiveGuardian, capture_error_hint, open_source
+
+    stream, proc = open_source(source)
+    print(f"{BOLD}ShieldEdge live guardian{RESET} {DIM}- reading {source}; Ctrl+C to stop. Packets stay on this device.{RESET}")
+
+    def on_flow(r):
+        if r["verdict"] == "SAFE":
+            return
+        logger.log_alert("NETWORK_FLOW", r["input"], r["verdict"], r["confidence"])
+        print(f"{time.strftime('%H:%M:%S')}  {verdict_label(r['verdict']):<12} {r['confidence'] * 100:5.1f}%  "
+              f"{r.get('endpoints', '')}  {DIM}{r['flow_summary']}{RESET}")
+
+    def on_alert(a):
+        logger.log_alert("NETWORK_FLOW", a["input"], a["verdict"], a["confidence"])
+        adv = runner.template_advisory(engine.evaluate(a), lang=lang)
+        print(f"\n{RED}{BOLD}SCAN ALERT{RESET}  {a['flow_summary']}\n  {adv['explanation']}")
+        for i, step in enumerate(adv["remediation"], 1):
+            print(f"  {i}. {step}")
+        print()
+
+    try:
+        stats = LiveGuardian(net_det, on_flow, on_alert).run(stream)
+    except (ValueError, dpkt.UnpackError):  # no pcap header: tcpdump failed to start, or not a pcap stream
+        if proc is not None:
+            proc.wait(timeout=5)
+            sys.exit(capture_error_hint(proc))
+        sys.exit("Input is not a pcap stream (use tcpdump -w -, classic pcap format).")
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+    print(f"\n{DIM}{stats['packets']} packets, {stats['flows']} flows, {stats['flagged']} flagged, "
+          f"{stats['scan_alerts']} scan alerts.{RESET}")
+
+
 def main():
     p = argparse.ArgumentParser(description="ShieldEdge: on-device threat, phishing & scam detection")
     g = p.add_argument_group("analysis")
@@ -137,6 +175,9 @@ def main():
     g.add_argument("--sms", help="analyse SMS text for scam/smishing")
     g.add_argument("--flows", metavar="CSV", help="analyse a pre-captured flow CSV (CICFlowMeter/CICIDS columns), one verdict per row")
     g.add_argument("--pcap", metavar="FILE", help="build flows from a packet capture (.pcap/.pcapng) and analyse each one")
+    g.add_argument("--live", metavar="SOURCE",
+                   help="live guardian: '-' reads a pcap stream from stdin (sudo tcpdump -i wlan0 -U -w - | ... --live -), "
+                        "a path reads a capture file or FIFO, an interface name (e.g. wlan0) starts tcpdump itself")
     g.add_argument("--flow", nargs=3, metavar=("DST_PORT", "BYTE_RATE", "PKT_RATE"),
                    help="quick single-flow check from 3 numbers (other features unknown; prefer --flows)")
     g.add_argument("--qr", help="decode a QR code image and analyse any URL in it")
@@ -213,6 +254,8 @@ def main():
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
         run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm, lang=args.lang)
+    elif args.live:
+        run_live(args.live, net_det, engine, runner, logger, args.lang)
     elif args.flows or args.pcap:
         host_alerts = []
         if args.pcap:
