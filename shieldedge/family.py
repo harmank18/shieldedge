@@ -227,11 +227,18 @@ def _save_anonymised(directory, text: str, verdict: str, right: bool) -> bool:
 
 
 def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None,
-                      secret_path: str = None, feedback_path: str = None, collect_dir: str = None) -> Flask:
+                      secret_path: str = None, feedback_path: str = None, collect_dir: str = None,
+                      household_path: str = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE + 64 * 1024
     secret = _session_secret(secret_path)
     feedback_path = feedback_path or os.path.join(LOCAL_DIR, "family_feedback.json")
+    from shieldedge.household import HouseholdList, apply as apply_household
+    household = HouseholdList(household_path)
+
+    def with_household(det: dict, text: str, verdict_if_known: str) -> dict:
+        """Flag at once anything containing a contact point the family already confirmed as a scam."""
+        return apply_household(det, household.matches(text), verdict_if_known)
     collect_dir = collect_dir or COLLECT_DIR
     token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()  # changes when the PIN changes
     fails = defaultdict(deque)
@@ -333,9 +340,10 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify({"error": "too_long"}), 400
         from shieldedge.upi_qr import analyse_upi, is_upi
         if is_upi(text):
-            return jsonify(answer(analyse_upi(text), lang, "UPI_QR", text))
+            return jsonify(answer(with_household(analyse_upi(text), text, "SCAM"), lang, "UPI_QR", text))
         kind = "URL" if looks_like_url(text) else "SMS"
         det = url_det.predict(text) if kind == "URL" else sms_det.predict(text)
+        det = with_household(det, text, "PHISHING" if kind == "URL" else "SCAM")
         return jsonify(answer(det, lang, kind, text))
 
     def report_text(det: dict, kind: str, text: str) -> str:
@@ -420,10 +428,10 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify({"error": "no_qr"}), 422
         data = codes[0]["data"][:MAX_TEXT]
         if is_upi(data):
-            return jsonify(answer(analyse_upi(data), lang, "UPI_QR", data))
+            return jsonify(answer(with_household(analyse_upi(data), data, "SCAM"), lang, "UPI_QR", data))
         if looks_like_url(data):
-            return jsonify(answer(url_det.predict(data), lang, "URL", data))
-        return jsonify(answer(sms_det.predict(data), lang, "SMS", data))
+            return jsonify(answer(with_household(url_det.predict(data), data, "PHISHING"), lang, "URL", data))
+        return jsonify(answer(with_household(sms_det.predict(data), data, "SCAM"), lang, "SMS", data))
 
     llm_lock = threading.Lock()
 
@@ -465,11 +473,14 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         if verdict not in ("SAFE", "SUSPICIOUS", "SCAM", "PHISHING"):
             return jsonify({"error": "bad_verdict"}), 400
         stats = _bump_feedback(feedback_path, verdict, right)
-        saved = False
+        saved, learned = False, 0
         text = str(d.get("text", "")).strip()[:MAX_TEXT]
+        confirmed_scam = (verdict != "SAFE") == right
+        if text and confirmed_scam:
+            learned = household.remember(text)  # salted hashes of the scammer's numbers / UPI IDs / domains
         if d.get("save") and text and not text.lower().startswith("upi://"):
             saved = _save_anonymised(collect_dir, text, verdict, right)
-        return jsonify({"ok": True, "saved": saved, "stats": stats})
+        return jsonify({"ok": True, "saved": saved, "learned": learned, "stats": stats})
 
     @app.route("/api/home")
     def home_alerts():

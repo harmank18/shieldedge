@@ -105,7 +105,8 @@ async function sendFeedback(right) {
   localStorage.setItem("se-save", save ? "1" : "0");
   try {
     const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ verdict: lastCheck.verdict, right, save, text: save ? lastCheck.text : "" }) });
+      // the text goes only to this home device: it keeps hashed scammer contacts, and a copy only if save is ticked
+      body: JSON.stringify({ verdict: lastCheck.verdict, right, save, text: lastCheck.text }) });
     const d = await r.json();
     $("fbThanks").textContent = !save ? t("fb_thanks") : d.saved ? t("fb_saved") : t("fb_notsaved");
     if (d.stats) {
@@ -163,7 +164,7 @@ function show(d) {
   $("fbBox").hidden = !valid;
   $("fbYes").disabled = $("fbNo").disabled = false;
   $("fbThanks").textContent = "";
-  lastCheck = valid ? { verdict: d.verdict, text: d.kind === "UPI_QR" || d.fromPhoto ? "" : $("msg").value.trim() } : null;
+  lastCheck = valid ? { verdict: d.verdict, text: d.fromPhoto ? "" : $("msg").value.trim() } : null;
   $("reportBox").hidden = !d.report;
   $("reportText").value = d.report || "";
   $("copyReport").textContent = t("copy");
