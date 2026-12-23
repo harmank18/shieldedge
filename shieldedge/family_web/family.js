@@ -1,21 +1,30 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const T = {
-  en: { title: "Check a message", prompt: "Paste the SMS, WhatsApp message or link you are unsure about:",
+  en: { title: "Check a message",
+        home_title: "Home Wi-Fi", home_watching: "ShieldEdge is watching your home Wi-Fi. No problems found.",
+        home_off: "The home Wi-Fi watch is not running on the ShieldEdge device.", home_alert: "Problem on your home Wi-Fi",
+        home_alerts: "ShieldEdge found something on your home Wi-Fi:", prompt: "Paste the SMS, WhatsApp message or link you are unsure about:",
         check: "Check it", checking: "Checking…", private: "Checked on this home device. Nothing is sent to the internet.",
         what_to_do: "What to do", call: "Lost money? Call 1930 now", pin_help: "Enter the household PIN shown on the ShieldEdge device.",
         pin_go: "Continue", wrong_pin: "Wrong PIN. Try again.", too_many: "Too many tries. Wait a minute.",
         bad: "Danger: this looks like a scam", warn: "Be careful: this looks suspicious", safe: "No warning signs found",
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
-  hi: { title: "संदेश जाँचें", prompt: "जिस SMS, व्हाट्सऐप संदेश या लिंक पर शक है, उसे यहाँ चिपकाएँ:",
+  hi: { title: "संदेश जाँचें",
+        home_title: "घर का Wi-Fi", home_watching: "ShieldEdge आपके घर के Wi-Fi पर नज़र रख रहा है। कोई समस्या नहीं मिली।",
+        home_off: "ShieldEdge डिवाइस पर घर के Wi-Fi की निगरानी चालू नहीं है।", home_alert: "घर के Wi-Fi पर समस्या",
+        home_alerts: "ShieldEdge को आपके घर के Wi-Fi पर कुछ मिला है:", prompt: "जिस SMS, व्हाट्सऐप संदेश या लिंक पर शक है, उसे यहाँ चिपकाएँ:",
         check: "जाँचें", checking: "जाँच हो रही है…", private: "जाँच इसी घर के डिवाइस पर होती है। कुछ भी इंटरनेट पर नहीं भेजा जाता।",
         what_to_do: "क्या करें", call: "पैसे गए? अभी 1930 पर कॉल करें", pin_help: "ShieldEdge डिवाइस पर दिखाया गया घर का PIN डालें।",
         pin_go: "आगे बढ़ें", wrong_pin: "गलत PIN। फिर से कोशिश करें।", too_many: "बहुत ज़्यादा कोशिशें। एक मिनट रुकें।",
         bad: "ख़तरा: यह धोखाधड़ी लगती है", warn: "सावधान: यह संदिग्ध लगता है", safe: "कोई ख़तरे का संकेत नहीं मिला",
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
-  hinglish: { title: "Message check karein", prompt: "Jis SMS, WhatsApp message ya link par shak hai, use yahan paste karein:",
+  hinglish: { title: "Message check karein",
+        home_title: "Ghar ka Wi-Fi", home_watching: "ShieldEdge aapke ghar ke Wi-Fi par nazar rakh raha hai. Koi problem nahi mili.",
+        home_off: "ShieldEdge device par ghar ke Wi-Fi ki nigrani chalu nahi hai.", home_alert: "Ghar ke Wi-Fi par problem",
+        home_alerts: "ShieldEdge ko aapke ghar ke Wi-Fi par kuch mila hai:", prompt: "Jis SMS, WhatsApp message ya link par shak hai, use yahan paste karein:",
         check: "Check karein", checking: "Check ho raha hai…", private: "Check isi ghar ke device par hota hai. Kuch bhi internet par nahi jaata.",
         what_to_do: "Kya karein", call: "Paise gaye? Abhi 1930 par call karein", pin_help: "ShieldEdge device par dikhaya gaya ghar ka PIN daalein.",
         pin_go: "Aage badhein", wrong_pin: "Galat PIN. Phir try karein.", too_many: "Bahut zyada try. Ek minute rukein.",
@@ -33,7 +42,7 @@ function applyLang() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
-  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang();
+  lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); pollHome();
   if (!$("result").hidden && $("msg").value.trim()) check();
 }));
 
@@ -77,8 +86,40 @@ function show(d) {
   v.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+let homeSeen = Number(sessionStorage.getItem("se-home-seen") || 0);
+async function pollHome() {
+  if ($("checkBox").hidden) return;
+  let d;
+  try { d = await fetch(`/api/home?lang=${lang}`).then((r) => r.json()); } catch (e) { return; }
+  if (!d.enabled) { $("homeBox").hidden = true; return; }
+  $("homeBox").hidden = false;
+  const list = $("homeAlerts");
+  list.replaceChildren();
+  (d.alerts || []).slice().reverse().forEach((a) => {
+    const card = document.createElement("div");
+    card.className = "home-alert";
+    const when = document.createElement("div"); when.className = "when"; when.textContent = a.time;
+    const h = document.createElement("h3"); h.textContent = t("home_alert");
+    const p = document.createElement("p"); p.textContent = a.explanation;
+    const ol = document.createElement("ol");
+    a.steps.forEach((s) => { const li = document.createElement("li"); li.textContent = s; ol.append(li); });
+    card.append(when, h, p, ol);
+    list.append(card);
+  });
+  const status = $("homeStatus");
+  status.className = (d.alerts || []).length ? "hint" : "hint ok-line";
+  status.textContent = !d.watching && !(d.alerts || []).length ? t("home_off")
+    : (d.alerts || []).length ? t("home_alerts") : t("home_watching");
+  const newest = Math.max(0, ...(d.alerts || []).map((a) => a.id));
+  if (newest > homeSeen) {
+    if (homeSeen && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    homeSeen = newest; sessionStorage.setItem("se-home-seen", String(newest));
+  }
+}
+
 function showPin() { $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").focus(); }
-function showCheck() { $("pinBox").hidden = true; $("checkBox").hidden = false; }
+function showCheck() { $("pinBox").hidden = true; $("checkBox").hidden = false; pollHome(); }
+setInterval(pollHome, 15000);
 
 $("pinForm").addEventListener("submit", async (e) => {
   e.preventDefault();

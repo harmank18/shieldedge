@@ -141,7 +141,7 @@ Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network vali
 
 | Feature | What it does | Measured |
 |---|---|---|
-| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | instant (no Llama); share sheet needs HTTPS |
+| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. With `--live`, it also shows home Wi-Fi alerts (a device scanning others, remote-control ports) on every family phone. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | instant (no Llama); share sheet needs HTTPS |
 | **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 13,619 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
 | **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
 | **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |

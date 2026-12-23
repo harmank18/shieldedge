@@ -80,3 +80,52 @@ def test_page_and_static(app_db):
     for f in ("family.js", "family.css", "icon.svg"):
         assert c.get(f"/static/{f}").status_code == 200
     assert c.get("/sw.js").status_code == 200
+
+
+def _home_app(tmp_path):
+    from shieldedge.family import HomeAlerts, start_home_guard
+    from test_live import _capture
+    cap = tmp_path / "home.pcap"
+    _capture(cap)
+    db = str(tmp_path / "alerts.db")
+    home = HomeAlerts()
+    start_home_guard(str(cap), home, AlertLogger(db), baseline=False).join(timeout=120)
+    app = create_family_app(URLDetector("models/url_model.joblib"), SMSDetector("models/sms_pipeline.joblib"),
+                            DecisionEngine(), LlamaAdvisoryRunner(), AlertLogger(db), pin="4821", home=home)
+    return app, home
+
+
+def test_home_alerts_show_the_scan_in_hindi(tmp_path):
+    app, home = _home_app(tmp_path)
+    assert home.status["flows"] == 66
+    c = app.test_client()
+    assert c.get("/api/home", environ_base=PHONE).status_code == 401
+    d = c.get("/api/home?lang=hi").get_json()
+    assert d["enabled"] is True
+    kinds = [a["kind"] for a in d["alerts"]]
+    assert "port_scan" in kinds
+    scan = next(a for a in d["alerts"] if a["kind"] == "port_scan")
+    assert "पोर्ट स्कैन" in scan["explanation"] and len(scan["steps"]) == 3
+    # one card for the whole scan, not one per probe
+    assert kinds == ["port_scan"]
+
+
+def test_home_alert_filter():
+    from shieldedge.family import HomeAlerts
+    home = HomeAlerts()
+    home.on_flow({"verdict": "ANOMALY", "signals": ["Traffic pattern is more unusual than 99.5% of normal flows"]})
+    home.on_flow({"verdict": "SUSPICIOUS", "signals": ["Connects to port 4444, often used by Metasploit/remote shell tools"]})
+    assert home.recent() == []
+    shell = {"verdict": "ANOMALY", "endpoints": "10.0.0.7:51000 -> 1.2.3.4:4444",
+             "signals": ["Connects to port 4444, often used by Metasploit/remote shell tools",
+                         "Traffic pattern is more unusual than 99.9% of normal flows"]}
+    home.on_flow(shell)
+    home.on_flow(dict(shell, endpoints="10.0.0.7:51001 -> 1.2.3.4:4444"))  # same device and port again: no new card
+    home.on_flow({"verdict": "ANOMALY", "endpoints": "10.0.0.9:1 -> 10.0.0.1:2",
+                  "signals": ["Very short connection that was reset immediately, typical of port scanning"]})
+    assert [a["kind"] for a in home.recent()] == ["flow"]
+
+
+def test_home_disabled_without_live(app_db):
+    d = app_db[0].test_client().get("/api/home").get_json()
+    assert d == {"enabled": False, "alerts": []}

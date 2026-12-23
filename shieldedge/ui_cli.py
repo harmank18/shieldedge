@@ -272,7 +272,8 @@ def main():
         return
     if args.family:
         from shieldedge.family import run as run_family
-        run_family(host=args.host or "0.0.0.0", port=args.port or 8090, pin=args.pin, tls=args.tls)
+        run_family(host=args.host or "0.0.0.0", port=args.port or 8090, pin=args.pin, tls=args.tls,
+                   live=args.live, baseline=not args.no_baseline)
         return
     if args.host is None:
         args.host = "127.0.0.1"

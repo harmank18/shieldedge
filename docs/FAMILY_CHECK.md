@@ -19,6 +19,20 @@ The page picks Hindi automatically on phones set to Hindi. The language buttons 
 
 For flagged messages the page shows a red or yellow warning, the reasons (masked numbers, the suspicious link), the vetted steps (do not click, never share OTP/UPI PIN, report on Sanchar Saathi or cybercrime.gov.in) and a big **Call 1930** button.
 
+## Home Wi-Fi alerts
+The same page can show what ShieldEdge sees on the home network, for every device on the Wi-Fi (phones, smart TV, cameras), not just the one it runs on:
+```bash
+sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --family --live -
+# or, once tcpdump has capture rights:  python shieldedge.py --family --live wlan0
+```
+- When a device starts scanning other devices (a typical sign it has been hacked), or connects to a known remote-control or botnet port, a red **घर के Wi-Fi पर समस्या / Problem on your home Wi-Fi** card appears on every family phone. It names the device's address, explains the problem in the chosen language and lists what to do. The phone vibrates when a new alert arrives (the page checks every 15 seconds while open).
+- To avoid crying wolf, a whole scan gives one card, the same device and port give at most one card per 10 minutes, and traffic the model merely finds unusual is not shown. It stays on the technical dashboard (`--web`).
+- First run `--learn-baseline` on about 10 minutes of normal traffic (see the README), so the model knows what is normal for this home.
+
+![Home Wi-Fi alert on the family page](family_home_wifi_hindi.png)
+
+*Status (23 Dec 2026):* tested with recorded captures in headless Chrome. It still needs a real home network and the Pi.
+
 ## Enable "Share → ShieldEdge" on Android (one-time)
 Android only offers web apps in the share sheet when they are served over HTTPS. At home that means a small local certificate authority whose certificate is installed on the family phones:
 ```bash

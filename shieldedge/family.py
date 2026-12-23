@@ -4,6 +4,7 @@ suspicious SMS, WhatsApp forward or link from their own phone.
 
   python shieldedge.py --family            # http://<pi-address>:8090 on the home network, PIN printed at start
   python shieldedge.py --family --pin 4821 # choose the household PIN
+  sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --family --live -   # also watch the home Wi-Fi
 
 Design:
   * One box, big text, English / हिंदी / Hinglish. Answers come from the same detectors and the
@@ -19,9 +20,11 @@ Design:
 import hashlib
 import hmac
 import ipaddress
+import itertools
 import json
 import os
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from urllib.parse import quote
@@ -47,7 +50,96 @@ def _is_loopback(addr: str) -> bool:
         return False
 
 
-def create_family_app(url_det, sms_det, engine, runner, logger, pin: str) -> Flask:
+class HomeAlerts:
+    """Recent alerts about the home network, kept in memory for the family page.
+
+    Scan and sweep alerts are always kept. Single flows are kept only when the model calls them an
+    ANOMALY *and* a concrete rule fired (for example a remote-access port), so ordinary unusual
+    traffic does not alarm the family."""
+
+    def __init__(self, maxlen: int = 50):
+        self.items = deque(maxlen=maxlen)
+        self.lock = threading.Lock()
+        self.ids = itertools.count(1)
+        self.status = {"running": False, "source": None, "baseline": None, "flows": 0}
+        self._last_flow_alert = {}
+        self._scanners = {}
+
+    def add(self, det: dict, kind: str):
+        with self.lock:
+            self.items.append({"id": next(self.ids), "ts": time.time(), "kind": kind, "det": det})
+
+    # Signals that do not justify telling the family on their own: model-only scores, and the per-flow
+    # scan rule (the scan detector reports the whole scan once instead of every probe).
+    _NOT_ENOUGH = ("Traffic pattern is more unusual", "Only partial flow data", "Very short connection that was reset")
+    REPEAT_S = 600
+
+    def on_flow(self, det: dict):
+        self.status["flows"] += 1
+        if det["verdict"] != "ANOMALY" or not any(not s.startswith(self._NOT_ENOUGH) for s in det["signals"]):
+            return
+        ends = det.get("endpoints", "")
+        key = (ends.split(":")[0], ends.rsplit(":", 1)[-1])  # (source address, destination port)
+        now = time.time()
+        if now - self._scanners.get(key[0], 0) < self.REPEAT_S:
+            return  # already reported as part of this device's scan
+        if now - self._last_flow_alert.get(key, 0) < self.REPEAT_S:
+            return
+        self._last_flow_alert[key] = now
+        self.add(det, "flow")
+
+    def on_alert(self, det: dict):
+        src, now = det.get("src", ""), time.time()
+        self._scanners[src] = now
+        with self.lock:  # single-flow cards from the scanner are part of the scan: fold them in
+            for a in [a for a in self.items if a["kind"] == "flow" and a["det"].get("endpoints", "").startswith(src + ":")
+                      and now - a["ts"] < self.REPEAT_S]:
+                self.items.remove(a)
+        self.add(det, det.get("kind", "scan"))
+
+    def recent(self, since_id: int = 0) -> list:
+        with self.lock:
+            return [a for a in self.items if a["id"] > since_id]
+
+
+def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = True):
+    """Run the live guardian on `source` in a background thread, feeding `home`."""
+    from shieldedge.live import LiveGuardian, capture_error_hint, open_source
+    from shieldedge.network_detector import NetworkDetector
+
+    models = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
+    net = NetworkDetector(os.path.join(models, "network_model.joblib"))
+    if baseline:
+        from shieldedge.baseline import load_baseline
+        home.status["baseline"] = (load_baseline(net) or {}).get("created")
+
+    def log_and(fn):
+        def inner(det):
+            before = len(home.items)
+            fn(det)
+            if len(home.items) != before:
+                logger.log_alert("NETWORK_FLOW", det["input"], det["verdict"], det["confidence"])
+        return inner
+
+    def work():
+        proc = None
+        try:
+            stream, proc = open_source(source)
+            home.status.update(running=True, source=source)
+            LiveGuardian(net, log_and(home.on_flow), log_and(home.on_alert)).run(stream)
+        except BaseException as exc:  # keep the phone page up whatever happens to the capture
+            print(f"[family] home network watch stopped ({exc}).\n{capture_error_hint(proc) if proc else ''}")
+        finally:
+            home.status["running"] = False
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    return t
+
+
+def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: HomeAlerts = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     secret = secrets.token_bytes(32)
     token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()
@@ -146,6 +238,29 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str) -> Fla
             out.update(explanation="", steps=[], caveat="")
         return jsonify(out)
 
+    @app.route("/api/home")
+    def home_alerts():
+        """Home Wi-Fi alerts for the family page, explained in the requested language."""
+        if not authed():
+            abort(401)
+        lang = request.args.get("lang", "en")
+        lang = lang if lang in LANGS else "en"
+        try:
+            since = int(request.args.get("since", 0))
+        except ValueError:
+            since = 0
+        if home is None:
+            return jsonify({"enabled": False, "alerts": []})
+        out = []
+        for a in home.recent(since):
+            ev = engine.evaluate(a["det"])
+            adv = runner.template_advisory(ev, lang=lang)
+            out.append({"id": a["id"], "time": time.strftime("%H:%M", time.localtime(a["ts"])), "kind": a["kind"],
+                        "summary": a["det"]["flow_summary"], "explanation": adv["explanation"],
+                        "steps": adv["remediation"]})
+        return jsonify({"enabled": True, "watching": home.status["running"], "baseline": home.status["baseline"],
+                        "alerts": out[-10:]})
+
     @app.errorhandler(401)
     def unauthorized(e):
         return jsonify({"error": "pin_required"}), 401
@@ -153,7 +268,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str) -> Fla
     return app
 
 
-def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None):
+def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None, live: str = None, baseline: bool = True):
     from shieldedge.decision_engine import DecisionEngine
     from shieldedge.llama_runner import LlamaAdvisoryRunner
     from shieldedge.sms_detector import SMSDetector
@@ -162,9 +277,14 @@ def run(host: str = "0.0.0.0", port: int = 8090, pin: str = None, tls=None):
 
     models = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
     pin = pin or os.environ.get("SHIELDEDGE_PIN") or f"{secrets.randbelow(10 ** 6):06d}"
+    logger = AlertLogger()
+    home = HomeAlerts() if live else None
+    if live:
+        print(f"[family] watching the home network from {live}; alerts appear on the family page")
+        start_home_guard(live, home, logger, baseline)
     app = create_family_app(URLDetector(os.path.join(models, "url_model.joblib")),
                             SMSDetector(os.path.join(models, "sms_pipeline.joblib")), DecisionEngine(),
-                            LlamaAdvisoryRunner(), AlertLogger(), pin)
+                            LlamaAdvisoryRunner(), logger, pin, home)
     scheme = "https" if tls else "http"
     print(f"[family] ShieldEdge family check on {scheme}://<this device's address>:{port}  (household PIN: {pin})")
     print("[family] Open it on a phone connected to the same Wi-Fi. Nothing is sent to the internet.")
