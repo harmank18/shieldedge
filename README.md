@@ -141,6 +141,7 @@ Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network vali
 
 | Feature | What it does | Measured |
 |---|---|---|
+| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | instant (no Llama); share sheet needs HTTPS |
 | **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 13,619 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
 | **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
 | **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |
@@ -178,6 +179,7 @@ sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # 
 python shieldedge.py --alerts            # local audit log (hashes only)
 python shieldedge.py --mark-safe 12      # report alert #12 as a false positive
 python shieldedge.py --clear-logs        # delete all stored alerts
+python shieldedge.py --family            # family phone check on the home Wi-Fi (port 8090, PIN printed)
 python shieldedge.py --web               # web dashboard on 127.0.0.1:8080 (see below)
 python shieldedge.py --dashboard         # terminal dashboard
 python shieldedge.py --serve             # REST API on 127.0.0.1:5050 (local only)
@@ -247,6 +249,7 @@ shieldedge/
   live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
   baseline.py                 learns the user's normal traffic into the flow model (stored locally)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
+  family.py, family_web/      family phone check page (PIN, share target, three languages)
   anonymise.py                removes personal data from collected SMS, keeps scam signals
   decision_engine.py          sanitised evidence, advisory trigger, uncertainty caveat
   prompt_constructor.py       Llama 3 chat prompt (evidence fenced as data, pre-filled reply opening)

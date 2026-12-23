@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1016">
+  <title>ShieldEdge - check a message</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/family.css">
+</head>
+<body>
+  <header>
+    <img src="/static/icon.svg" alt="" class="logo">
+    <h1 data-t="title">Check a message</h1>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="en">English</button>
+      <button data-lang="hi">हिंदी</button>
+      <button data-lang="hinglish">Hinglish</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="pinBox" hidden>
+      <p data-t="pin_help">Enter the household PIN shown on the ShieldEdge device.</p>
+      <form id="pinForm">
+        <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+        <button type="submit" class="big" data-t="pin_go">Continue</button>
+      </form>
+      <p id="pinErr" class="err" role="alert"></p>
+    </section>
+
+    <section id="checkBox" hidden>
+      <label for="msg" data-t="prompt">Paste the SMS, WhatsApp message or link you are unsure about:</label>
+      <textarea id="msg" rows="6" maxlength="2000"></textarea>
+      <button id="go" class="big" data-t="check">Check it</button>
+      <p class="hint" data-t="private">Checked on this home device. Nothing is sent to the internet.</p>
+
+      <div id="result" hidden aria-live="polite">
+        <div id="verdict" class="verdict"></div>
+        <p id="explain"></p>
+        <h2 id="stepsTitle" data-t="what_to_do">What to do</h2>
+        <ol id="steps"></ol>
+        <a id="call1930" class="call" href="tel:1930" hidden data-t="call">Lost money? Call 1930 now</a>
+        <p id="caveat" class="hint"></p>
+      </div>
+    </section>
+  </main>
+  <script src="/static/family.js"></script>
+</body>
+</html>

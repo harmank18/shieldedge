@@ -10,7 +10,9 @@ import re
 from urllib.parse import urlsplit
 
 _HOST_OK = re.compile(r"[^a-z0-9.\-]")
-_SIGNAL_OK = re.compile(r"[^\w\s.,:;()%/+\-@'&]")
+# Devanagari (U+0900-U+097F) is allowed whole: its vowel signs are not \w and would otherwise be stripped,
+# turning "ब्लॉक" into "ब ल क".
+_SIGNAL_OK = re.compile(r"[^\w\s.,:;()%/+\-@'&\u0900-\u097F]")
 
 
 def safe_host(url: str, max_len: int = 60) -> str:
