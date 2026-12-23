@@ -25,6 +25,9 @@ The page picks Hindi automatically on phones set to Hindi. The language buttons 
 
 For flagged messages the page shows a red or yellow warning, the reasons (masked numbers, the suspicious link), the vetted steps (do not click, never share OTP/UPI PIN, report on Sanchar Saathi or cybercrime.gov.in) and a big **Call 1930** button.
 
+## On-device Llama for more detail
+For English answers on a flagged message, an **Explain in more detail** button asks Llama 3.2 1B-Instruct (INT4, ExecuTorch) on the ShieldEdge device for a fuller explanation. It runs one request at a time, goes through the same validator as everywhere else, and falls back to the vetted template if the output fails. Measured: 5.8 s on the laptop for a Hinglish KYC scam; about 8 s is expected on the Pi. Hindi and Hinglish keep the vetted text, because in our tests the 1B model wrote empty Hindi and twice reversed the safety advice.
+
 ## Made for the whole family
 - **सुनें / Read it aloud:** a speaker button reads the verdict, the reasons and the steps with the phone's own voice (Hindi voice for Hindi, Indian English otherwise), a little slower than normal. Useful for grandparents and for anyone who reads slowly.
 - **A+:** larger text everywhere. The phone remembers the setting.

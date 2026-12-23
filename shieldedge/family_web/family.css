@@ -41,3 +41,4 @@ body.large .big { font-size:24px; } body.large .hint { font-size:18px; }
 .fb { margin-top:18px; padding-top:10px; border-top:1px solid var(--line); }
 .fb-buttons { display:flex; gap:10px; } .fb-buttons .tool { flex:1; padding:12px; font-size:17px; }
 .fb-save { display:flex; gap:8px; align-items:flex-start; margin-top:10px; } .fb-save input { width:auto; margin-top:4px; }
+.llm { border-left:3px solid var(--accent); padding-left:10px; }

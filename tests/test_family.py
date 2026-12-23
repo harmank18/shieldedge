@@ -264,3 +264,15 @@ def test_feedback_rows_pass_the_collection_kit(tmp_path):
     spec.loader.exec_module(prep)
     stats = prep.prepare(str(tmp_path / "raw"), str(tmp_path / "out"))
     assert stats["kept"] == 3 and stats["needs_review"] == 0
+
+
+def test_llama_explain_endpoint(app_db, monkeypatch):
+    app, _ = app_db
+    c = app.test_client()
+    from shieldedge.llama_runner import LlamaAdvisoryRunner as R
+    monkeypatch.setattr(R, "generate_advisory", lambda self, ev, prompt, **k: {
+        "explanation": "This message threatens you and asks for money.", "source": "Llama 3.2 1B-Instruct via ExecuTorch (x.pte)"})
+    d = c.post("/api/explain", json={"text": SCAM}).get_json()
+    assert d["llm"] is True and "threatens" in d["explanation"]
+    assert c.post("/api/explain", json={"text": "https://netbanking.hdfcbank.com/netbanking/"}).status_code == 400
+    assert c.post("/api/explain", json={"text": SCAM}, environ_base=PHONE).status_code == 401

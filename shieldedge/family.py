@@ -417,6 +417,35 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify(answer(url_det.predict(data), lang, "URL", data))
         return jsonify(answer(sms_det.predict(data), lang, "SMS", data))
 
+    llm_lock = threading.Lock()
+
+    @app.route("/api/explain", methods=["POST"])
+    def explain():
+        """Optional longer English explanation by Llama 3.2 1B on this device (validated; template fallback)."""
+        if not authed():
+            abort(401)
+        text = str((request.get_json(silent=True) or {}).get("text", "")).strip()[:MAX_TEXT]
+        if not text:
+            return jsonify({"error": "empty"}), 400
+        from shieldedge.prompt_constructor import construct_prompt
+        from shieldedge.upi_qr import analyse_upi, is_upi
+        if is_upi(text):
+            det = analyse_upi(text)
+        else:
+            det = url_det.predict(text) if looks_like_url(text) else sms_det.predict(text)
+        ev = engine.evaluate(det)
+        if not ev["requires_advisory"]:
+            return jsonify({"error": "not_flagged"}), 400
+        if not llm_lock.acquire(blocking=False):
+            return jsonify({"error": "busy"}), 429
+        try:
+            t0 = time.perf_counter()
+            res = runner.generate_advisory(ev, construct_prompt(ev))
+        finally:
+            llm_lock.release()
+        return jsonify({"explanation": res["explanation"], "source": res["source"],
+                        "llm": res["source"].startswith("Llama"), "seconds": round(time.perf_counter() - t0, 1)})
+
     @app.route("/api/feedback", methods=["POST"])
     def feedback():
         """'Was this answer right?' Counts only, plus an opt-in anonymised copy for the consent-based dataset."""

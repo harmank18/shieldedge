@@ -107,6 +107,25 @@ async function sendFeedback(right) {
     $("fbThanks").textContent = !save ? t("fb_thanks") : d.saved ? t("fb_saved") : t("fb_notsaved");
   } catch (e) { $("fbThanks").textContent = t("fb_thanks"); }
 }
+$("more").addEventListener("click", async () => {
+  const btn = $("more");
+  btn.disabled = true;
+  btn.textContent = "Thinking on this device… (about 3-10 s)";
+  try {
+    const r = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ text: $("msg").value.trim() }) });
+    const d = await r.json();
+    const out = $("moreText");
+    out.hidden = false;
+    out.textContent = r.status === 429 ? "Another explanation is running; try again in a few seconds."
+      : d.explanation ? `${d.explanation} (${d.llm ? "Llama 3.2 1B, on this device" : "ShieldEdge template"}, ${d.seconds} s)`
+      : "Could not explain this one.";
+  } catch (e) {
+    $("moreText").hidden = false; $("moreText").textContent = "Could not reach the ShieldEdge device.";
+  } finally {
+    btn.hidden = true;
+  }
+});
 $("fbYes").addEventListener("click", () => sendFeedback(true));
 $("fbNo").addEventListener("click", () => sendFeedback(false));
 $("fbSave").checked = localStorage.getItem("se-save") === "1";
@@ -128,6 +147,11 @@ function show(d) {
   $("call1930").hidden = level !== "bad";
   $("caveat").textContent = d.caveat || "";
   const valid = ["SAFE", "SUSPICIOUS", "SCAM", "PHISHING"].includes(d.verdict);
+  // Llama 3.2 1B explains in English only (Hindi/Hinglish use vetted text: the 1B model was unsafe there)
+  $("more").hidden = !(lang === "en" && valid && d.verdict !== "SAFE" && !d.fromPhoto);
+  $("more").disabled = false;
+  $("more").textContent = "Explain in more detail (Llama on this device)";
+  $("moreText").hidden = true;
   $("fbBox").hidden = !valid;
   $("fbYes").disabled = $("fbNo").disabled = false;
   $("fbThanks").textContent = "";

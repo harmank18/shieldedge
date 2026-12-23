@@ -58,6 +58,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 28. [x] **Pi day-one script:** one command on the Pi 5 that runs the tests, the detector, Llama, network and family benchmarks and the prompt evaluation, and collects the results with the device name, so the January Pi numbers take one evening.
 29. [x] **Refresh the PHASE2_PLAN progress table** to match everything done so far.
 
+30. [x] **Llama on the family page:** an optional "Explain in more detail" button for English answers runs Llama 3.2 1B on the device (same validator and template fallback; one at a time), so the family product shows the challenge's on-device Llama. Hindi/Hinglish stay vetted text.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
@@ -109,3 +111,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 23 Dec: pyflakes over all modules, scripts and tests: only unused imports / placeholder-less f-strings (mostly Phase 1), all fixed; now clean.
 - 23 Dec: family page feedback (right/wrong counts per verdict; opt-in anonymised copy with the family's label into data/collected/raw/family_page.csv, refused if personal data remains; rows pass prepare.py). Screenshot check found a real UI bug: CSS display rules overrode the hidden attribute, so the red Call-1930 button showed even on SAFE answers; fixed with [hidden]{display:none !important}.
 - 23 Dec: `scripts/benchmark_device.sh` now also runs the Phase 2 network and family benchmarks and the test suite (SKIP_LLM=1 to skip Llama), so the Pi numbers take one command; PHASE2_PLAN progress table refreshed.
+- 23 Dec: family page 'Explain in more detail' (English): Llama 3.2 1B via ExecuTorch through /api/explain, one at a time, validator + template fallback. Real run on the laptop: valid, grounded explanation of a Hinglish KYC scam in 5.8 s.
