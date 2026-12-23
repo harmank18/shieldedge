@@ -336,6 +336,14 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
   look-alike digits (87%) and Devanagari Hindi rewrites (67%) as weak spots. Unicode normalisation, removal of
   invisible characters and look-alike mapping for the model's view raised the first two to 100% with no false
   alarms and no change on the held-out evaluation. Hindi needs real data.
+- *Built for a family, not a benchmark.* `family.py` serves a phone page on the home Wi-Fi (PIN, three languages,
+  Android share target over HTTPS, call-1930 button). With `--live` it also shows home Wi-Fi alerts (scans,
+  remote-control ports) on every family phone, de-duplicated so one scan gives one card. The README's "How a
+  family uses ShieldEdge" table walks through the situations it is designed for. Field testing on real home
+  networks and with real users is the January work.
+- *Devanagari Hindi SMS.* Hindi pressure, reward, authority, request and payment phrases plus Hindi
+  transactional patterns. On a held-out Hindi set written before the rules (20 scams, 15 genuine) the share of
+  scams flagged rose from 60% to 95% with no false alarms.
 - *Real Indian SMS.* A consent-based collection kit (consent form in English and Hindi, anonymiser that keeps scam
   signals, contributor-level train/test split, evaluation script) feeds the training script when data exists.
 

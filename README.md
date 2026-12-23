@@ -41,6 +41,26 @@ utilisation and optimisation techniques.
 **Llama never decides the verdict.** It only explains. If the runner is missing, slow or produces bad
 output, the user still gets the verdict and a template explanation.
 
+## How a family uses ShieldEdge (Phase 2)
+
+ShieldEdge runs on one small device at home (a Raspberry Pi 5 next to the router). The family uses it from
+their own phones through the home Wi-Fi ([family phone check](docs/FAMILY_CHECK.md)). Nothing goes to the
+cloud, nobody needs an account, and it works in English, Hindi and Hinglish.
+
+| Situation | What they do | What ShieldEdge shows |
+|---|---|---|
+| **Papa** gets a WhatsApp forward: *"आपका SBI खाता आज ब्लॉक हो जाएगा। तुरंत पैन अपडेट करें: http://sbi-pan-seva.top"* | Select → **Share → ShieldEdge** (or paste it) | Red **ख़तरा: यह धोखाधड़ी लगती है**. In Hindi: the link pretends to be SBI but is not SBI's website, plus the pressure words. Steps: do not click, banks never ask for PAN by SMS, report on Sanchar Saathi. A **Call 1930** button |
+| **Mummy** gets *"Your electricity will be disconnected tonight. Call officer 98xxxxxx70 immediately"* | Paste it | Red warning: a threat with a deadline plus a *private mobile number* (shown masked). Real electricity boards do not do this |
+| **Dadi** gets *"Rs 5,000 sent to you by mistake, please return it to 98…@ybl"* | Paste it | Red warning: asks to send money to a UPI ID under pressure. Steps: never send money back. Check the bank app yourself |
+| The **smart TV** gets hacked and starts probing other devices | Nothing: the Pi watches the home Wi-Fi | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
+| A scammer hides the words with invisible characters or `bl0ck3d` spellings to get past filters | Paste it | Still caught: text is normalised before checking (67% → 100% on our disguised test set) |
+| A **real** bank alert *"Rs 1,250 debited from A/c XX4521 … -SBI"* | Paste it | Green **no warning signs** plus a reminder never to share an OTP. Avoiding false alarms matters as much as catching scams, or the family stops trusting it |
+
+**Status:** every situation above works on the laptop with recorded traffic and test messages
+(`tests/test_family.py`, screenshots in [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md)). Next, in January:
+run it on the Pi on a real home network, then a small pilot with the families who contribute messages to
+the [consent-based SMS collection](data/collection/README.md).
+
 ---
 
 ## Results (all numbers measured and reproducible)
