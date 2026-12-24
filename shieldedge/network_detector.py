@@ -21,11 +21,12 @@ Network flow anomaly detector for ShieldEdge.
 import os
 import re
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator
 from sklearn.neighbors import NearestNeighbors
+
+from shieldedge.model_store import load_model
 
 FLOW_FEATURE_NAMES = [
     "duration", "total_fwd_packets", "total_bwd_packets", "total_fwd_bytes", "total_bwd_bytes",
@@ -139,7 +140,7 @@ class NetworkDetector:
     def __init__(self, model_path: str = None):
         self.bundle = None
         if model_path and os.path.exists(model_path):
-            obj = joblib.load(model_path)
+            obj = load_model(model_path)
             if isinstance(obj, dict) and "pipeline" in obj:
                 self.bundle = obj
         self.medians = (self.bundle or {}).get("medians", {})

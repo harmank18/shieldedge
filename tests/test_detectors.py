@@ -292,3 +292,16 @@ def test_account_numbers_are_not_phone_numbers():
     det = SMSDetector("models/sms_pipeline.joblib")
     assert not det.analyse("Electricity account 6392748190 has a pending amount")["phones"]
     assert det.analyse("Electricity cut tonight, call officer 9823012938")["phones"]
+
+
+def test_models_are_read_once_and_reread_when_changed(tmp_path):
+    import joblib
+    from shieldedge.model_store import load_model
+    from shieldedge.url_detector import URLDetector
+    a, b = URLDetector("models/url_model.joblib"), URLDetector(os.path.abspath("models/url_model.joblib"))
+    assert a.bundle is b.bundle
+    path = str(tmp_path / "m.joblib")
+    joblib.dump({"v": 1}, path)
+    assert load_model(path) == {"v": 1}
+    joblib.dump({"v": "a new model"}, path)
+    assert load_model(path) == {"v": "a new model"}

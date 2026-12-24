@@ -63,6 +63,19 @@
       <h2 data-t="stopped_title">What ShieldEdge stopped</h2>
       <ol id="timeline" class="timeline"></ol>
       <p id="timelineEmpty" class="hint" data-t="stopped_none">Nothing yet. ShieldEdge is watching quietly.</p>
+      <details id="appBox" class="name-box" hidden>
+        <summary data-t="app_get">Get instant warnings on this phone (Android)</summary>
+        <p data-t="app_why">The ShieldEdge app warns you the moment a scam SMS or WhatsApp message arrives, before you open it.</p>
+        <ol>
+          <li><a id="appGet" class="big secondary" href="/app/ShieldEdge.apk" download data-t="app_download">Download the app</a>
+              <p class="hint" data-t="app_allow">Open the downloaded file. If the phone asks, allow your browser to install apps, and switch that off again afterwards.</p></li>
+          <li><a id="appOpen" class="big secondary" href="#" data-t="app_open">Connect the app to this home</a>
+              <p class="hint" data-t="app_pin">In the app, enter the household PIN, press Save, then allow it to see new messages.</p></li>
+        </ol>
+        <p class="warn-note" data-t="app_only">Install it only from this page at home. Never install an app from a link or file in a message: that is a scam.</p>
+        <p class="hint" data-t="app_other">For another phone in the house, scan this with its camera:</p>
+        <img id="appQr" class="qr" alt="QR">
+      </details>
       <details class="name-box">
         <summary data-t="name_title">Name this phone</summary>
         <p class="hint" data-t="name_help">So the list says "Papa's phone" instead of a number.</p>

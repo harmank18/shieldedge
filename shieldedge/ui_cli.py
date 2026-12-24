@@ -313,9 +313,11 @@ def main():
         app.run(host=args.host, port=port, debug=False)
         return
 
-    url_det = URLDetector(URL_MODEL_PATH)
-    sms_det = SMSDetector(SMS_MODEL_PATH)
-    net_det = NetworkDetector(NET_MODEL_PATH)
+    # Reading a model takes seconds, so load only what this command uses
+    url_det = URLDetector(URL_MODEL_PATH) if args.benchmark or args.url or args.live or args.qr else None
+    sms_det = SMSDetector(SMS_MODEL_PATH) if args.benchmark or args.sms else None
+    net_det = (NetworkDetector(NET_MODEL_PATH)
+               if args.benchmark or args.flow or args.learn_baseline or args.live or args.flows or args.pcap else None)
     engine = DecisionEngine()
     runner = LlamaAdvisoryRunner()
     use_llm = not args.fast

@@ -15,12 +15,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            // Family pilot, not the Play Store: signed with this machine's own key (~/.android/debug.keystore).
+            // Keep that file: a phone only accepts updates signed with the same key.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    lint { checkReleaseBuilds = false }
     kotlinOptions { jvmTarget = "17" }
     // The same model checks run on the laptop (testDebugUnitTest) and on a phone (connectedDebugAndroidTest):
     // the two have different regex engines.

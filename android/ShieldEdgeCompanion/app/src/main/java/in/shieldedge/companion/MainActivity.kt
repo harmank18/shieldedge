@@ -55,8 +55,10 @@ class MainActivity : Activity() {
             }
         })
         label(say("घर के ShieldEdge डिवाइस का पता:", "Ghar ke ShieldEdge device ka address:", "Address of the ShieldEdge device at home:"))
+        // "Connect the app" on the family page fills in the address; nothing changes until the person presses Save
+        val offered = intent?.data?.getQueryParameter("address")?.takeIf(ShieldEdgeClient::isPrivate)
         val address = EditText(this).apply {
-            setText(prefs.address); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(offered ?: prefs.address); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }.also(form::addView)
         label(say("घर का PIN:", "Ghar ka PIN:", "Household PIN:"))
         val pin = EditText(this).apply { setText(prefs.pin); inputType = InputType.TYPE_CLASS_NUMBER }.also(form::addView)
@@ -96,6 +98,9 @@ class MainActivity : Activity() {
         ShieldEdgeClient.Link.WRONG_PIN -> say("PIN गलत है।", "PIN galat hai.", "The PIN is wrong.")
         ShieldEdgeClient.Link.TOO_MANY_TRIES -> say("कई बार गलत PIN डाला गया। थोड़ी देर बाद कोशिश करें।",
             "Kai baar galat PIN dala gaya. Thodi der baad koshish karein.", "Too many wrong PINs. Try again later.")
+        ShieldEdgeClient.Link.NOT_HOME_ADDRESS -> say("यह घर के नेटवर्क का पता नहीं है। पता 192.168 या 10 से शुरू होता है।",
+            "Yeh ghar ke network ka address nahi hai. Address 192.168 ya 10 se shuru hota hai.",
+            "This is not a home network address. It usually starts with 192.168 or 10.")
         ShieldEdgeClient.Link.NOT_FOUND -> say("घर का डिवाइस नहीं मिला। पता और घर का Wi-Fi देखें। तब तक फ़ोन खुद जाँच करेगा।",
             "Ghar ka device nahi mila. Address aur ghar ka Wi-Fi dekhein. Tab tak phone khud jaanch karega.",
             "The home device was not found. Check the address and the home Wi-Fi. Until then the phone checks messages itself.")

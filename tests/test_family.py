@@ -348,3 +348,41 @@ def test_scan_card_folds_earlier_flow_events():
     home.add({"endpoints": "192.168.1.40:5555->192.168.1.1:23", "flow_summary": "telnet"}, "flow")
     home.on_alert({"kind": "port_scan", "src": "192.168.1.40", "target": "192.168.1.1"})
     assert [e["kind"] for e in home.events.events] == ["port_scan"]
+
+
+def test_app_recognises_the_home_device(app_db):
+    """The Android app sends nothing until the device answers HMAC(app key, nonce); the key needs the PIN."""
+    import hashlib
+    import hmac
+    app, _ = app_db
+    c = app.test_client()
+    assert "app_key" not in c.post("/api/login", json={"pin": "0000"}, environ_base=PHONE).get_json()
+    key = c.post("/api/login", json={"pin": "4821"}, environ_base=PHONE).get_json()["app_key"]
+    nonce = "0123456789abcdef" * 2
+    want = hmac.new(bytes.fromhex(key), nonce.encode(), hashlib.sha256).hexdigest()
+    assert app.test_client().get(f"/api/hello?nonce={nonce}", environ_base=PHONE).get_json() == {"proof": want}
+    for bad in ("", "xyz", "A" * 32, nonce + "00"):
+        assert c.get(f"/api/hello?nonce={bad}", environ_base=PHONE).status_code == 400
+
+
+def test_app_download(app_db, tmp_path, monkeypatch):
+    import shieldedge.family as fam
+    app, _ = app_db
+    home = "http://192.168.1.50:8090"
+    monkeypatch.setattr(fam, "APK_PLACES", ())
+    monkeypatch.delenv("SHIELDEDGE_APK", raising=False)
+    c = app.test_client()
+    c.post("/api/login", json={"pin": "4821"}, environ_base=PHONE, base_url=home)
+    assert "app" not in c.get("/api/session", environ_base=PHONE, base_url=home).get_json()          # not built: not offered
+    assert c.get("/app/ShieldEdge.apk", environ_base=PHONE, base_url=home).status_code == 404
+    apk = tmp_path / "x.apk"
+    apk.write_bytes(b"PK" + b"0" * 2_000_000)
+    monkeypatch.setenv("SHIELDEDGE_APK", str(apk))
+    s = c.get("/api/session", environ_base=PHONE, base_url=home).get_json()
+    assert s["app"] == {"mb": 2.0, "address": "http://192.168.1.50:8090"}
+    r = c.get("/app/ShieldEdge.apk", environ_base=PHONE, base_url=home)
+    assert r.status_code == 200 and r.mimetype == "application/vnd.android.package-archive" and len(r.data) == 2_000_002
+    assert c.get("/app/qr.png", environ_base=PHONE, base_url=home).data.startswith(b"\x89PNG")
+    stranger = app.test_client()
+    assert stranger.get("/app/ShieldEdge.apk", environ_base=PHONE, base_url=home).status_code == 401
+    assert "app" not in stranger.get("/api/session", environ_base=PHONE, base_url=home).get_json()

@@ -19,8 +19,8 @@ import os
 import re
 import unicodedata
 
-import joblib
 
+from shieldedge.model_store import load_model
 from shieldedge.sanitize import mask_phone, safe_host
 from shieldedge.url_detector import (APK_PATTERN, APK_SIGNAL, SHORTENER_DOMAINS, extract_url_features,
                                      impersonated_brand, official_brand)
@@ -282,7 +282,7 @@ class SMSDetector:
         self.t_scam, self.t_susp = 0.80, 0.50
         self.mask_links = False
         if model_path and os.path.exists(model_path):
-            obj = joblib.load(model_path)
+            obj = load_model(model_path)
             if isinstance(obj, dict):
                 self.pipeline = obj["pipeline"]
                 self.t_scam = obj.get("threshold_scam", self.t_scam)

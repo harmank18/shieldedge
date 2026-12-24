@@ -73,3 +73,5 @@ input.sender { font-size:18px; letter-spacing:normal; text-align:left; margin-bo
 .sos-steps .call, .sos-steps .link { margin-top:0; }
 a.big { display:block; text-align:center; text-decoration:none; }
 body.large .status-title { font-size:29px; } body.large .tile .num { font-size:40px; } body.large .sos { font-size:25px; }
+.warn-note { border-left:3px solid var(--warn); padding-left:10px; }
+.qr { display:block; width:220px; max-width:100%; background:#fff; border-radius:12px; padding:8px; }

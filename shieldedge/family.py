@@ -32,7 +32,7 @@ import time
 from collections import defaultdict, deque
 from urllib.parse import quote
 
-from flask import Flask, abort, jsonify, make_response, redirect, request, send_from_directory
+from flask import Flask, abort, jsonify, make_response, redirect, request, send_file, send_from_directory
 
 from shieldedge.i18n import LANGS
 
@@ -43,6 +43,17 @@ COOKIE = "se_family"
 MAX_FAILS_PER_MIN = 5          # per address
 MAX_FAILS_PER_MIN_TOTAL = 20   # whole household: several devices cannot multiply the guessing rate
 MAX_PIXELS = 40_000_000        # refuse images that would decode to more than this (decompression bombs)
+
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Where the Android app may be: copied to the Pi by scripts/copy_to_pi.sh, or built on this machine
+APK_PLACES = (os.path.join(REPO, "models", "local", "ShieldEdge.apk"),
+              os.path.join(REPO, "android", "ShieldEdgeCompanion", "app", "build", "outputs", "apk", "release", "app-release.apk"))
+
+
+def find_apk():
+    """The Android app to offer on the family page, or None when it has not been built."""
+    return next((p for p in (os.environ.get("SHIELDEDGE_APK"), *APK_PLACES) if p and os.path.isfile(p)), None)
 
 
 _BARE_CONTACT = re.compile(r"^\s*(?:(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}|[\w.\-]+@[a-z][a-z0-9]{1,15})\s*$", re.I)
@@ -268,6 +279,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         return apply_household(det, household.matches(text), verdict_if_known)
     collect_dir = collect_dir or COLLECT_DIR
     token = hmac.new(secret, pin.encode(), hashlib.sha256).hexdigest()  # changes when the PIN changes
+    # Lets the Android app recognise this device before it sends anything (see /api/hello); given out only after the PIN
+    app_key = hmac.new(secret, b"app:" + pin.encode(), hashlib.sha256).hexdigest()
     fails = defaultdict(deque)
 
     def authed() -> bool:
@@ -323,6 +336,9 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     @app.route("/api/session")
     def session():
         out = {"authed": authed(), "langs": list(LANGS)}
+        apk = find_apk() if out["authed"] else None
+        if apk:
+            out["app"] = {"mb": round(os.path.getsize(apk) / 1e6, 1), "address": home_address()}
         if out["authed"]:  # how often ShieldEdge was right in this house (counts only)
             try:
                 stats = json.load(open(feedback_path))
@@ -347,10 +363,48 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         if not hmac.compare_digest(given.encode("utf-8"), pin.encode("utf-8")):  # bytes: any keyboard's digits
             fails[ip].append(now)
             return jsonify({"ok": False, "error": "wrong_pin"}), 403
-        resp = jsonify({"ok": True})
+        resp = jsonify({"ok": True, "app_key": app_key})
         resp.set_cookie(COOKIE, token, max_age=180 * 24 * 3600, httponly=True, samesite="Strict",
                         secure=request.is_secure)
         return resp
+
+    @app.route("/api/hello")
+    def hello():
+        """Proves to the app that this is the household's own device, so on another Wi-Fi it never sends a message
+        or the PIN to a stranger that happens to have the same address."""
+        nonce = request.args.get("nonce", "")
+        if not re.fullmatch(r"[0-9a-f]{32}", nonce):
+            return jsonify({"error": "bad_nonce"}), 400
+        return jsonify({"proof": hmac.new(bytes.fromhex(app_key), nonce.encode(), hashlib.sha256).hexdigest()})
+
+    @app.route("/app/ShieldEdge.apk")
+    def app_download():
+        if not authed():
+            abort(401)
+        path = find_apk()
+        if path is None:
+            abort(404)
+        return send_file(path, mimetype="application/vnd.android.package-archive", as_attachment=True,
+                         download_name="ShieldEdge.apk")
+
+    @app.route("/app/qr.png")
+    def app_qr():
+        """A QR code that opens this page on another phone in the house."""
+        if not authed():
+            abort(401)
+        import io
+        import qrcode
+        buf = io.BytesIO()
+        qrcode.make(home_address()).save(buf, format="PNG")
+        buf.seek(0)
+        return send_file(buf, mimetype="image/png")
+
+    def home_address() -> str:
+        """This page's address as other phones reach it (the laptop or Pi itself may be using 127.0.0.1)."""
+        host, _, port = request.host.rpartition(":") if re.search(r":\d+$", request.host) else (request.host, "", "")
+        if host == "localhost" or _is_loopback(host):
+            host = lan_address()
+        return f"{request.scheme}://{host}{':' + port if port else ''}"
 
     @app.route("/api/check", methods=["POST"])
     def check():

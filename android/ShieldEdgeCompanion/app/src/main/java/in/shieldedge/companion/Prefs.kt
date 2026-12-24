@@ -11,6 +11,10 @@ class Prefs(context: Context) {
     var pin: String
         get() = p.getString("pin", "") ?: ""
         set(v) = p.edit().putString("pin", v.trim()).apply()
+    /** Proves that a device is the household's own (from the first sign-in); empty until the app is connected once. */
+    var homeKey: String
+        get() = p.getString("homeKey", "") ?: ""
+        set(v) = p.edit().putString("homeKey", v).apply()
     var lang: String
         get() = p.getString("lang", "hi") ?: "hi"
         set(v) = p.edit().putString("lang", v).apply()

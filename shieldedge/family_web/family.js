@@ -6,6 +6,7 @@ const T = {
         week_title: "This week ShieldEdge", n_blocked: "scam websites blocked", n_warned: "scam messages caught", n_home: "Wi-Fi problems found",
         sos_btn: "I clicked a link / I paid money", sos_sub: "Tap here: what to do in the first 10 minutes",
         stopped_title: "What ShieldEdge stopped", stopped_none: "Nothing yet. ShieldEdge is watching quietly.",
+        app_get: "Get instant warnings on this phone (Android)", app_why: "The ShieldEdge app warns you the moment a scam SMS or WhatsApp message arrives, before you open it.", app_download: "Download the app", app_allow: "Open the downloaded file. If the phone asks, allow your browser to install apps, and switch that off again afterwards.", app_open: "Connect the app to this home", app_pin: "In the app, enter the household PIN, press Save, then allow it to see new messages.", app_only: "Install it only from this page at home. Never install an app from a link or file in a message: that is a scam.", app_other: "For another phone in the house, scan this with its camera:",
         name_title: "Name this phone", name_help: "So the list says \"Papa's phone\" instead of a number.", save: "Save", back: "← Back", name_saved: "Saved",
         sos_title: "Don't panic. Do these now, in this order:",
         sos_1930: "Call 1930 (cyber fraud helpline) right now",
@@ -46,6 +47,7 @@ const T = {
         week_title: "इस हफ़्ते ShieldEdge ने", n_blocked: "धोखाधड़ी वाली वेबसाइटें रोकीं", n_warned: "धोखाधड़ी वाले संदेश पकड़े", n_home: "Wi-Fi पर समस्याएँ पकड़ीं",
         sos_btn: "मैंने लिंक खोला / पैसे भेज दिए", sos_sub: "यहाँ दबाएँ: पहले 10 मिनट में क्या करें",
         stopped_title: "ShieldEdge ने क्या रोका", stopped_none: "अभी तक कुछ नहीं। ShieldEdge चुपचाप नज़र रख रहा है।",
+        app_get: "इस फ़ोन पर तुरंत चेतावनी पाएँ (Android)", app_why: "धोखाधड़ी वाला SMS या WhatsApp संदेश आते ही ShieldEdge ऐप आपको बता देता है, उसे खोलने से पहले।", app_download: "ऐप डाउनलोड करें", app_allow: "डाउनलोड हुई फ़ाइल खोलें। फ़ोन पूछे तो ब्राउज़र को ऐप इंस्टॉल करने की अनुमति दें, और बाद में उसे फिर बंद कर दें।", app_open: "ऐप को इस घर से जोड़ें", app_pin: "ऐप में घर का PIN डालें, सेव दबाएँ, फिर संदेश देखने की अनुमति दें।", app_only: "इसे सिर्फ़ घर पर इसी पेज से इंस्टॉल करें। किसी संदेश के लिंक या फ़ाइल से कभी ऐप इंस्टॉल न करें: वह धोखाधड़ी है।", app_other: "घर के दूसरे फ़ोन के लिए, उसके कैमरे से इसे स्कैन करें:",
         name_title: "इस फ़ोन का नाम रखें", name_help: "ताकि सूची में नंबर की जगह \"पापा का फ़ोन\" लिखा आए।", save: "सहेजें", back: "← वापस", name_saved: "सहेज लिया",
         sos_title: "घबराएँ नहीं। अभी ये काम इसी क्रम में करें:",
         sos_1930: "अभी 1930 (साइबर धोखाधड़ी हेल्पलाइन) पर कॉल करें",
@@ -86,6 +88,7 @@ const T = {
         week_title: "Is hafte ShieldEdge ne", n_blocked: "scam websites rokin", n_warned: "scam messages pakde", n_home: "Wi-Fi problems pakdi",
         sos_btn: "Maine link khola / paise bhej diye", sos_sub: "Yahan dabayein: pehle 10 minute mein kya karein",
         stopped_title: "ShieldEdge ne kya roka", stopped_none: "Abhi tak kuch nahi. ShieldEdge chupchaap nazar rakh raha hai.",
+        app_get: "Is phone par turant warning paayein (Android)", app_why: "Scam SMS ya WhatsApp message aate hi ShieldEdge app aapko bata deta hai, use kholne se pehle.", app_download: "App download karein", app_allow: "Download hui file kholein. Phone pooche to browser ko app install karne ki permission dein, aur baad mein use phir band kar dein.", app_open: "App ko is ghar se jodein", app_pin: "App mein ghar ka PIN daalein, Save dabayein, phir messages dekhne ki permission dein.", app_only: "Ise sirf ghar par isi page se install karein. Kisi message ke link ya file se kabhi app install na karein: woh scam hai.", app_other: "Ghar ke doosre phone ke liye, uske camera se ise scan karein:",
         name_title: "Is phone ka naam rakhein", name_help: "Taaki list mein number ki jagah \"Papa ka phone\" likha aaye.", save: "Save", back: "← Wapas", name_saved: "Save ho gaya",
         sos_title: "Ghabrayein nahi. Abhi yeh kaam isi order mein karein:",
         sos_1930: "Abhi 1930 (cyber fraud helpline) par call karein",
@@ -407,7 +410,7 @@ $("pinForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
                                         body: JSON.stringify({ pin: $("pin").value.trim() }) });
-  if (r.ok) { $("pinErr").textContent = ""; const has = !!$("msg").value.trim(); showCheck(has ? "check" : "home"); if (has) check(); return; }
+  if (r.ok) { $("pinErr").textContent = ""; fetch("/api/session").then((q) => q.json()).then((q) => showApp(q.app)).catch(() => {}); const has = !!$("msg").value.trim(); showCheck(has ? "check" : "home"); if (has) check(); return; }
   const d = await r.json().catch(() => ({}));
   $("pinErr").textContent = t(d.error === "too_many" ? "too_many" : "wrong_pin");
 });
@@ -434,6 +437,14 @@ $("qrIn").addEventListener("change", async () => {
   }
 });
 
+// The Android app, when this device has a copy to offer (see find_apk in family.py)
+function showApp(app) {
+  $("appBox").hidden = !app;
+  if (!app) return;
+  $("appQr").src = "/app/qr.png";
+  $("appOpen").href = "shieldedge://setup?address=" + encodeURIComponent(app.address);
+}
+
 (async function start() {
   applyLang();
   const shared = takeShared();
@@ -441,6 +452,7 @@ $("qrIn").addEventListener("change", async () => {
   const s = await fetch("/api/session").then((r) => r.json()).catch(() => ({ authed: false }));
   trustStats = s.feedback || null;
   showTrust();
+  showApp(s.app);
   if (s.authed) { showCheck(shared ? "check" : "home"); if (shared) check(); } else { showPin(); }
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();

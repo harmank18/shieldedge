@@ -24,8 +24,9 @@ import os
 import re
 from urllib.parse import urlsplit
 
-import joblib
 import numpy as np
+
+from shieldedge.model_store import load_model
 
 # ----------------------------------------------------------------------------- reference lists
 MULTI_PART_TLDS = {
@@ -328,7 +329,7 @@ class URLDetector:
     def __init__(self, model_path: str = None):
         self.bundle = None
         if model_path and os.path.exists(model_path):
-            obj = joblib.load(model_path)
+            obj = load_model(model_path)
             if isinstance(obj, dict) and "stacker" in obj:
                 self.bundle = obj
         self.t_phish = self.bundle["threshold_phishing"] if self.bundle else 0.7
