@@ -24,15 +24,31 @@ class ShieldEdgeClient(private val prefs: Prefs) {
             (0 until (steps?.length() ?: 0)).map { steps!!.getString(it) })
     }
 
-    private fun login(): Boolean {
-        val conn = open("/api/login") ?: return false
+    enum class Link { CONNECTED, WRONG_PIN, TOO_MANY_TRIES, NOT_FOUND }
+
+    /** Signs in again and says how it went, for the setup screen. */
+    fun connect(): Link {
+        prefs.cookie = ""
+        return when (loginCode()) {
+            200 -> Link.CONNECTED
+            401, 403 -> Link.WRONG_PIN
+            429 -> Link.TOO_MANY_TRIES
+            else -> Link.NOT_FOUND
+        }
+    }
+
+    private fun login() = loginCode() == 200
+
+    /** The HTTP status of a sign-in, or null when there is no answer or no session. */
+    private fun loginCode(): Int? {
+        val conn = open("/api/login") ?: return null
         return try {
             conn.outputStream.use { it.write(JSONObject().put("pin", prefs.pin).toString().toByteArray()) }
-            if (conn.responseCode != 200) return false
-            val cookie = conn.headerFields["Set-Cookie"]?.firstOrNull()?.substringBefore(';') ?: return false
+            if (conn.responseCode != 200) return conn.responseCode
+            val cookie = conn.headerFields["Set-Cookie"]?.firstOrNull()?.substringBefore(';') ?: return null
             prefs.cookie = cookie
-            true
-        } catch (e: Exception) { false } finally { conn.disconnect() }
+            200
+        } catch (e: Exception) { null } finally { conn.disconnect() }
     }
 
     private fun post(path: String, json: JSONObject): Pair<Int, JSONObject?>? {

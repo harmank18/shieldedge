@@ -6,7 +6,10 @@ What was checked on the emulator, using notifications posted through `adb`:
 - **On-phone model:** gives the same prepared text and score (within 1e-6) as the trained Python model on 690 messages. About 2 ms per message; loading takes a few seconds, once.
 - **At home** (family server running on the laptop): scam texts got the full Hindi or English warning; a bank debit alert and family chat stayed quiet.
 - **Away from home** (server out of reach): a lottery scam and an `.apk` message got a Hindi warning; an OTP and family chat stayed quiet.
-- **Speed:** a warning showed 1 to 3 seconds after the message (busy laptop, including `adb` overhead).
+- **Chats:** a scam is caught even when newer messages follow it in the same notification, and again when it is sent again later.
+- **Speed:** a warning showed about half a second after the message (1 to 3 seconds on a heavily loaded laptop), including `adb` overhead.
+
+![Setup screen in Hindi: protection on, protection off](../docs/android_setup_hindi.png)
 
 ## Why
 People tap the link in a scam SMS or WhatsApp message before checking anything. Copy-pasting into the family page needs a habit most people don't have. The companion app removes that step: it reads **new notifications** from Messages and WhatsApp. The moment a scam arrives it shows a high-priority **"⚠ धोखाधड़ी: लिंक न खोलें / Scam: do not open the link"** notification with the reason and the first step, often before the message has been opened.
@@ -31,15 +34,15 @@ Android, desktop Java and Python disagree about what `\w`, `\b` and `\s` match (
 3. In `android/ShieldEdgeCompanion`:
    - `./gradlew assembleDebug` builds `app/build/outputs/apk/debug/app-debug.apk` (about 4 MB).
    - `./gradlew testDebugUnitTest` runs the checks on the laptop.
-   - `./gradlew connectedDebugAndroidTest` runs the model check on a connected phone or emulator.
+   - `./gradlew connectedDebugAndroidTest` runs the model and notification checks on a connected phone or emulator.
 4. Install the APK on the phone (allow "install unknown apps").
 
 To try a message without a second phone, on a debug build with notification access allowed:
 `adb shell "cmd notification post -t 9823012938 test1 'You won Rs 25 lakh in KBC Lucky Draw. WhatsApp 7019283746'"`
 
 ## Set up on the phone
-1. Open ShieldEdge, enter the device address printed by `--family` (for example `http://192.168.1.50:8090`), the household PIN and the language, then press **Save**.
-2. Tap **Allow notification access** and enable ShieldEdge. On Android 13+, also allow notifications.
+1. Open ShieldEdge, enter the device address printed by `--family` (for example `http://192.168.1.50:8090`), the household PIN and the language, then press **Save and connect**. It says whether the device was found and the PIN was right.
+2. Tap **Allow ShieldEdge to see new messages** and enable ShieldEdge. The bar at the top turns green when protection is on. On Android 13+, also allow notifications.
 3. Test: send the phone an SMS such as `Your SBI KYC is pending, update at http://sbi-kyc-help.xyz now`. A warning should appear within about a second.
 
 ## Limits and next steps
