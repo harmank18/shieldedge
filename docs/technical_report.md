@@ -91,7 +91,8 @@ REST API bound to 127.0.0.1. Users can mark an alert as safe, and `--clear-logs`
   risky TLD, brand misuse, entropy, punycode, `@`, sub-domain depth, auth keywords, look-alike digits, and free
   hosting. A HistGradientBoosting model stacks both. Its LR input is produced out-of-fold with GroupKFold, so there
   is no stacking leakage.
-- **Rules.** An official-domain allowlist covers 45 Indian banks, government portals and major services. It is
+- **Rules.** An official-domain allowlist covers 58 Indian banks, utilities, government portals and major services, plus the
+  endings only verified bodies can register (`.gov.in`, `.nic.in`, and `.bank.in`, RBI's new ending for licensed banks). It is
   never applied to shared hosting such as `weebly.com`, `web.app` or `docs.google.com`. Brand misuse means the
   brand token appears but the registered domain is not official, and it raises the score: to PHISHING on a risky
   host, otherwise to SUSPICIOUS. Shorteners are capped at SUSPICIOUS because their destination is unknown, not
@@ -233,7 +234,7 @@ identical on both devices, because the models and rules are deterministic.
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
 | SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.9% | 93.4% | 0.906 | 13.1% | 0.952 |
+| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 90.5% | 92.2% | 0.913 | 9.9% | 0.958 |
 | SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 86.4% | 92.4% | 0.893 | 2.1% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
@@ -301,7 +302,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - **URL:** analysis is lexical only and offline (no WHOIS, content or blocklist). It can be evaded by phishing on
   reputable shared platforms. The allowlist needs maintenance.
 - **SMS:** Indian and code-mixed coverage comes mostly from AI-generated messages and is tested on the same
-  generator. Real Indian SMS collected with consent are the most valuable next step. 13.1% of genuine Indian
+  generator. Real Indian SMS collected with consent are the most valuable next step. 9.9% of genuine Indian
   look-alikes and 2.2% of casual UK chats are still flagged.
 - **Network:** trained and tested on one testbed (CIC-IDS-2017). The 2.5% benign alarm rate and the botnet result,
   which relies on the C2 port, need validation on other networks. This copy of the data has no usable timestamps,
@@ -333,7 +334,10 @@ home (DNS watch) and, experimentally, new "calling home" beacons. One scan yield
 SMS before checking anything. Two answers: the **scam shield** (`dns_shield.py`) makes the Pi the home's DNS server
 and blocks scam domains the moment a link is tapped, on every device, with an alert to the family phones; and
 an **Android companion app** (`android/ShieldEdgeCompanion`, tested on an Android 15 emulator) reads new SMS/WhatsApp
-notifications, checks each one on the phone, asks the home device for the fuller answer and warns as soon as a scam arrives. The technical dashboard
+notifications, checks each one on the phone, asks the home device for the fuller answer and warns as soon as a scam arrives. A genuine site that is ever
+blocked can be unblocked on the family page, with a warning because scammers ask for exactly that. The family page hands
+out the app itself, and the app sends a message to the home device only after that device proves, with an HMAC over a
+random number, that it is this home's and not a stranger's at the same address. The technical dashboard
 now leads with a live view of the home network (devices, alerts, blocked sites).
 
 *2. Network guardian.* `flow_meter.py` builds bidirectional flows from packets (pcap/pcapng or a live tcpdump
@@ -360,7 +364,7 @@ advice when translating.
 | Disguised scams flagged: zero-width / look-alike characters | 67% / 87% | 100% / 100% |
 | 2024-25 scam types (18 scam / 12 genuine)* | 17/18, 1 false alarm (police advisory) | 18/18, 0 false alarms |
 | Fake-app (.apk) and screen-sharing scams (7) | 5/7, no "if installed" step | 7/7 with an "if installed" step |
-| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.934 / 13.1% |
+| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.922 / 9.9% |
 | Phishing domains looked up at home (DNS watch): held-out lists | – | 16/16 caught, 1/62 everyday hostnames flagged (fixed by allowlisting cred.club) |
 | QUIC video sessions flagged as anomalies (held-out synthetic) | 100% without baseline | 0% with a learned baseline; scan probes unchanged |
 | Live guardian throughput (i5 laptop) | 361 packets/s | 13,619 packets/s |
@@ -373,7 +377,11 @@ advice when translating.
 | Genuine messages linking to real company sites (designed on validation, test once) | false alarms 2.2% UCI / 13.4% Indian | 2.1% / 13.1%, recall unchanged |
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
 | SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
-| Android offline rules (clear-cut cases) | – | 10/80 held-out scams, 0/67 genuine flagged |
+| Phone on its own, away from home: held-out scams warned / genuine warned | 50 of 80 (Hindi script 1 of 20) / 0 of 67 | 75 of 80 (Hindi script 18 of 20) / 0 of 67, with the full rule layer in Kotlin |
+| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 726 of 726 cases, on an Android 15 emulator |
+| Time from a message arriving to the warning (emulator on the laptop) | about 5 s away from home | 0.5–1.5 s |
+| Genuine bank sites on RBI's new `.bank.in` ending | flagged as impersonation or phishing | trusted; look-alikes (`hdfc-bank.in`, `sbi.bank.in.evil.top`) still flagged |
+| Alerts for one tap on a scam link (IPv4, IPv6 and repeat lookups) | up to 4 | 1 |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
 Official UCI and real-smishing results are unchanged by all Phase 2 changes.

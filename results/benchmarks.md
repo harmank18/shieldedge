@@ -40,11 +40,12 @@ DDoS and botnet C2 flows have ordinary values feature by feature, so the Isolati
 
 | Detector | Mean (ms) | Std (ms) |
 |---|---|---|
-| URL | 18.39 | 1.13 |
-| SMS | 13.27 | 3.89 |
-| Network (1 flow) | 31.61 | 8.12 |
+| URL | 8.30 | 0.37 |
+| SMS | 3.76 | 0.23 |
+| Network (1 flow) | 11.55 | 1.03 |
 
-200 timed calls after 10 warm-up calls, single Python process.
+200 timed calls after 10 warm-up calls, single Python process. Measured on the idle laptop on 24 Dec 2026, before the
+`.bank.in` and official-link rules were added; the detection table above is from 25 Dec, when the laptop was too busy for timing.
 
 ## On-device Llama (ExecuTorch)
 
