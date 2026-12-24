@@ -3,7 +3,7 @@
 **Status (24 Dec 2026): builds, and tested on an Android 15 emulator.** Not yet tried on a real phone, or with the real Google Messages and WhatsApp apps.
 
 What was checked on the emulator, using notifications posted through `adb`:
-- **On-phone model:** gives the same prepared text and score (within 1e-6) as the trained Python model on 690 messages. About 2 ms per message; loading takes a few seconds, once.
+- **On-phone model:** gives the same score, verdict and reasons as the Python detector on 719 messages. About 2 ms per message; loading takes a few seconds, once.
 - **At home** (family server running on the laptop): scam texts got the full Hindi or English warning; a bank debit alert and family chat stayed quiet.
 - **Away from home** (server out of reach): a lottery scam and an `.apk` message got a Hindi warning; an OTP and family chat stayed quiet.
 - **Chats:** a scam is caught even when newer messages follow it in the same notification, and again when it is sent again later.
@@ -17,16 +17,17 @@ People tap the link in a scam SMS or WhatsApp message before checking anything. 
 ## How it works
 - `ScamListener` (a NotificationListenerService) takes the text and the sender (the notification title, for example `VM-SBIINB` or a phone number) from Google Messages, Samsung Messages, Xiaomi/stock SMS, WhatsApp, WhatsApp Business and Telegram.
 - **At home:** it asks the ShieldEdge device on the home Wi-Fi (`POST /api/check`, the same API and household PIN as the family page). That gives the full check: the detectors, the household scam list, the sender check, and Hindi/Hinglish/English text.
-- **On the phone, first:** the phone's own SMS model and `LocalRules` check the message in milliseconds and warn at once. If the home device answers, its fuller explanation replaces that warning, or withdraws it when the message is fine.
-- **Away from home** the phone's own check is all there is. `LocalRules` catches only clear-cut cases: `.apk` files, screen-sharing apps, digital-arrest threats, cheap scam links with pressure words, and "scan the QR to receive money".
+- **On the phone, first:** the phone runs the same SMS detector as the home device (the model and all the rules, only without the trained link model) and warns in milliseconds. If the home device answers, its fuller explanation replaces that warning, or withdraws it when the message is fine.
+- **Red or amber:** red "scam" when there is a reason to show; amber "be careful" when only the model is sure. Anything weaker stays quiet.
+- **Sender check:** a personal number that claims to be a bank is a warning sign for SMS only. In WhatsApp and Telegram everyone has a personal number, so the sender is ignored there.
 - Message text goes **only** to the ShieldEdge device on the home network, never to the internet. Nothing is stored on the phone except the settings.
 
-**Measured (offline rules only, mirrored in Python from `LocalRules.kt` by `tests/test_android_rules.py`):** on the team-written held-out sets they catch **10 of 80 scams** with **0 of 67 genuine messages** flagged (0 of 903 UCI chats). They are a quiet safety net for clear-cut cases; the full check (the home device) is what catches the rest.
+**Measured away from home** (team-written held-out sets, `tests/test_phone_detector.py`): warns on **75 of 80 scams** and **0 of 67 genuine messages**. Before the rules ran on the phone it was 50 of 80, and only 1 of 20 in Hindi script (now 18 of 20).
 
-## The full SMS model on the phone (away from home)
-`MobileModel.kt` is a port of `shieldedge/mobile_sms.py`, which is tested to give the same scores as the trained model (largest difference 1.3e-8 over 447 messages). Away from home, the app warns when the phone's own model scores a message at or above the scam threshold, as well as on the clear-cut rules. The model files (about 6.5 MB) are generated, not committed. The **Self-test** button in the app checks 10 golden messages against the expected scores.
+## The detector on the phone
+`MobileModel.kt` is the trained model and `Detector.kt` the rule layer of `shieldedge/sms_detector.py`. The phone keeps no word lists or patterns of its own: `models/export_sms_mobile.py` writes them, with the Hindi and Hinglish wording, to `rules.json` next to the model files (about 6.5 MB, generated, not committed). **After changing a rule in Python, run the exporter and rebuild the app.** The tests compare text, score, verdict and every reason in three languages on 719 messages. The **Self-test** button in the app checks 10 golden messages.
 
-Android, desktop Java and Python disagree about what `\w`, `\b` and `\s` match (Android also rejects Java's `(?U)` flag outright), so `MobileModel.kt` spells the character classes out. Run both test commands below after changing it: a pass on the laptop alone does not prove it works on a phone.
+Android, desktop Java and Python disagree about what `\w`, `\b` and `\s` match (Android also rejects Java's `(?U)` flag outright), so `PyRegex.kt` spells the character classes out. Run both test commands below after changing it: a pass on the laptop alone does not prove it works on a phone.
 
 ## Build and test
 1. Generate the model files and test cases: `venv/bin/python models/export_sms_mobile.py`.

@@ -77,6 +77,7 @@ LAW_THREAT = re.compile(r"\b(police|cbi|ed officer|enforcement directorate|custo
 SECRECY = re.compile(r"\b(do not|don't|dont) (tell|inform|share this with) (anyone|anybody|your family)|kisi ko (mat|na) "
                      r"(batana|batao|batayein)|किसी को (मत|न) (बताना|बताएँ|बताएं)", re.I)
 ADVISORY = re.compile(r"\b(never|nahi|kabhi nahi)\b.{0,60}\b(arrest|giraftar|ask|maang|call you|demand)", re.I)
+ADVISORY_SOURCE = re.compile(r"\b1930\b|cybercrime\.gov\.in|sancharsaathi|advisory|cyber dost")
 # Sender (TRAI DLT): genuine bank/government SMS come from registered headers such as VM-SBIINB or
 # AD-HDFCBK (optionally with -S/-T/-P/-G); scams usually come from personal 10-digit mobile numbers.
 SENDER_HEADER = re.compile(r"^(?:[A-Z]{2}-)?([A-Z0-9]{6})(?:-[STPG])?$")
@@ -216,8 +217,10 @@ def preprocess_text(text: str, mask: bool = True) -> str:
     return text.strip()
 
 
-def analyse_links(text: str) -> list:
-    """Return [(host, risk_reason or None)] for every link-like token in the SMS."""
+def analyse_links(text: str, url_model: bool = True) -> list:
+    """Return [(host, risk_reason or None)] for every link-like token in the SMS.
+
+    url_model=False skips the trained URL model, as on the phone away from home."""
     out = []
     for m in URL_PATTERN.finditer(text):
         token = m.group(0).rstrip(".,)")
@@ -244,7 +247,7 @@ def analyse_links(text: str) -> list:
         else:
             # Unknown but clean-looking domains (wipro.com, tatapower.com, zoom.us) are common in genuine
             # messages: only call them risky when the URL model itself finds the link suspicious.
-            reason = "is not a known official website" if _url_suspicious(token) else "WEAK:is not a known official website"
+            reason = "is not a known official website" if url_model and _url_suspicious(token) else "WEAK:is not a known official website"
         out.append((host, reason))
     return out
 
@@ -267,7 +270,8 @@ def _url_suspicious(token: str) -> bool:
 
 
 class SMSDetector:
-    def __init__(self, model_path: str = None):
+    def __init__(self, model_path: str = None, url_model: bool = True):
+        self.url_model = url_model
         self.pipeline = None
         self.t_scam, self.t_susp = 0.80, 0.50
         self.mask_links = False
@@ -285,7 +289,7 @@ class SMSDetector:
         text = clean_text(text)
         view = unlookalike(text)  # keyword view: look-alike digits mapped back to letters
         lower = view.lower()
-        links = analyse_links(text)
+        links = analyse_links(text, self.url_model)
         phones = [p for p in PHONE_PATTERN.findall(text)]
         a = {
             "urgency": [w.strip() for w in URGENCY_KEYWORDS if w in lower],
@@ -302,7 +306,7 @@ class SMSDetector:
             "devanagari": has_devanagari(text),
             "digital_arrest": bool(VIDEO_CALL.search(view) and LAW_THREAT.search(view)),
             "secrecy": bool(SECRECY.search(view)),
-            "advisory": bool(ADVISORY.search(view)) and bool(re.search(r"\b1930\b|cybercrime\.gov\.in|sancharsaathi|advisory|cyber dost", lower)),
+            "advisory": bool(ADVISORY.search(view)) and bool(ADVISORY_SOURCE.search(lower)),
             "apk": bool(APK_PATTERN.search(text)),
             "remote_app": (REMOTE_ACCESS_APPS.search(view).group(1) if REMOTE_ACCESS_APPS.search(view)
                            and INSTALL_WORDS.search(view) else ""),

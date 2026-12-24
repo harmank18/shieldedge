@@ -39,7 +39,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         button(say("चेतावनी कैसी दिखेगी, देखें", "Warning kaisi dikhegi, dekhein", "Show me a sample warning")) {
-            Warnings.show(this, SAMPLE_ID, say("यह सिर्फ़ एक नमूना है। असली चेतावनी ऐसी दिखेगी।",
+            Warnings.show(this, SAMPLE_ID, true, say("यह सिर्फ़ एक नमूना है। असली चेतावनी ऐसी दिखेगी।",
                 "Yeh sirf ek sample hai. Asli warning aisi dikhegi.", "This is only a sample. A real warning looks like this."), null)
         }
 
@@ -103,7 +103,7 @@ class MainActivity : Activity() {
 
     /** Scores the golden messages; the phone must give the same answers as the trained model. */
     private fun selfTest(): String = try {
-        val model = ScamListener.model(this) ?: throw IllegalStateException("model files missing")
+        val model = MobileModel.read { assets.open("sms_model/$it") }
         val cases = JSONArray(assets.open("sms_model/selftest.json").use { it.readBytes().toString(Charsets.UTF_8) })
         val worst = (0 until cases.length()).map { cases.getJSONObject(it) }
             .maxOf { abs(model.probability(it.getString("text")) - it.getDouble("probability")) }

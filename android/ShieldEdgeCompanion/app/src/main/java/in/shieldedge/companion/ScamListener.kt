@@ -15,42 +15,48 @@ class ScamListener : NotificationListenerService() {
     private val seen = LinkedHashSet<Int>()
 
     /** Loading the model takes a few seconds; do it now so the first warning is not late. */
-    override fun onListenerConnected() { worker.execute { model(this) } }
+    override fun onListenerConnected() { worker.execute { Detector.get(this) } }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         // Debug builds also check notifications posted with "adb shell cmd notification post", for testing
         val fromAdb = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && sbn.packageName == "com.android.shell"
-        if (sbn.packageName !in WATCHED && !fromAdb) return
+        if (sbn.packageName !in SMS_APPS && sbn.packageName !in CHAT_APPS && !fromAdb) return
         for (m in Incoming.from(sbn.notification)) {
             if (!seen.add(31 * m.text.hashCode() + m.time.hashCode())) continue
             if (seen.size > 200) seen.remove(seen.first())
-            worker.execute { check(m.text, m.sender) }
+            // Personal numbers are normal in chat apps, so only SMS senders say something about a message
+            val sender = m.sender.takeIf { sbn.packageName !in CHAT_APPS }
+            worker.execute { check(m.text, sender) }
         }
     }
 
     /** The phone's own check takes milliseconds, so it warns first; the home device's fuller answer then replaces it. */
     private fun check(text: String, sender: String?) {
         val prefs = Prefs(this)
+        val lang = prefs.lang
         val id = text.hashCode()
-        val rule = LocalRules.reason(text)
-        val scamHere = rule != null || model(this)?.let { it.probability(text) >= it.thresholdScam } == true
-        if (scamHere) Warnings.show(this, id, LocalRules.explain(rule, prefs.lang), LocalRules.firstStep(prefs.lang))
-        val v = ShieldEdgeClient(prefs).check(text, sender) ?: return  // away from home
-        if (v.verdict == "SCAM" || v.verdict == "PHISHING") Warnings.show(this, id, v.explanation, v.steps.firstOrNull())
-        else if (scamHere) Warnings.withdraw(this, id)
+        val here = Detector.get(this)?.let { d ->
+            d.check(text, sender).also { r ->
+                if (r.level != Detector.Level.QUIET) Warnings.show(this, id, r.level == Detector.Level.SCAM,
+                    r.signals.take(2).joinToString("\n") { d.say(it, lang) }, d.firstStep(r, lang))
+            }.level
+        } ?: Detector.Level.QUIET
+        val home = ShieldEdgeClient(prefs).check(text, sender) ?: return  // away from home
+        when (home.verdict) {
+            "SCAM", "PHISHING" -> Warnings.show(this, id, true, home.explanation, home.steps.firstOrNull())
+            // Unsure: keep it amber if the phone also saw something, otherwise stay quiet as on the family page
+            "SUSPICIOUS" -> if (here != Detector.Level.QUIET) Warnings.show(this, id, false, home.explanation, home.steps.firstOrNull())
+            "SAFE" -> if (here != Detector.Level.QUIET) Warnings.withdraw(this, id)
+        }
     }
 
-    companion object {
-        @Volatile private var cached: MobileModel? = null
-        fun model(ctx: android.content.Context): MobileModel? =
-            cached ?: synchronized(this) { cached ?: MobileModel.load(ctx.applicationContext).also { cached = it } }
-        val WATCHED = setOf(
-            "com.google.android.apps.messaging",   // Google Messages
+    private companion object {
+        val SMS_APPS = setOf(
+            "com.google.android.apps.messaging",    // Google Messages
             "com.samsung.android.messaging",        // Samsung Messages
             "com.android.messaging",                // stock Android
             "com.android.mms", "com.miui.smsextra", // older stock / Xiaomi
-            "com.whatsapp", "com.whatsapp.w4b",     // WhatsApp, WhatsApp Business
-            "org.telegram.messenger",
         )
+        val CHAT_APPS = setOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger")
     }
 }

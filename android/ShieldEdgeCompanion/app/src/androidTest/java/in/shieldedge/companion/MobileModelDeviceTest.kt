@@ -4,8 +4,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
 
 class MobileModelDeviceTest {
-    @Test fun matchesTrainedModel() {
+    @Test fun matchesPython() {
         val inst = InstrumentationRegistry.getInstrumentation()
-        ModelParity.check(MobileModel.load(inst.targetContext)!!, inst.context.assets.open("parity.json"))
+        ModelParity.check({ inst.targetContext.assets.open("sms_model/$it") }, inst.context.assets.open("parity.json"))
     }
 }

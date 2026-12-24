@@ -6,9 +6,11 @@ models/sms_pipeline.joblib before building the app):
   meta.json     thresholds, n-gram settings, feature counts, calibration (a, b) per fold, intercepts
   vocab.json    {"word": {term: [index, idf]}, "char": {gram: [index, idf]}}
   coef.f32      float32 little-endian, folds x n_features linear weights
+  rules.json    the rule layer of shieldedge/sms_detector.py as data: word lists, patterns, official
+                domains, and the Hindi/Hinglish wording of every signal
   selftest.json 10 messages with expected scores, for the app's Self-test button
 Also writes app/src/sharedTest/assets/parity.json (git-ignored): the committed sample messages and awkward
-text with the expected prepared text and score, which the Android project's tests must reproduce.
+text with the expected prepared text, score, verdict and signals, which the Android tests must reproduce.
 
 shieldedge/mobile_sms.py scores with these files in pure Python and is tested to match the
 scikit-learn pipeline; the Android app ports the same steps.
@@ -17,6 +19,7 @@ Usage: python models/export_sms_mobile.py [OUT_DIR]
 import glob
 import json
 import os
+import re
 import sys
 
 import joblib
@@ -66,7 +69,36 @@ def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
     probs = pipe.predict_proba([preprocess_text(unlookalike(clean_text(t)), b["mask_links"]) for t in golden])[:, 1]
     json.dump([{"text": t, "probability": float(p)} for t, p in zip(golden, probs)],
               open(os.path.join(out_dir, "selftest.json"), "w"), ensure_ascii=False, indent=1)
+    with open(os.path.join(out_dir, "rules.json"), "w", encoding="utf-8") as f:
+        json.dump(rules(), f, ensure_ascii=False, indent=0)
     return meta
+
+
+def rules() -> dict:
+    """The rule layer as plain data, so the phone never has its own copy of a word list or pattern."""
+    from shieldedge import i18n, sms_detector as sms, url_detector as url
+    from shieldedge.advisory_playbook import APP_STEP, REMEDIATION, SUSPICIOUS_STEP
+    names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
+             "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
+             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN"]
+
+    def pattern(rx):
+        assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
+        return [rx.pattern, bool(rx.flags & re.I)]
+    return {
+        "patterns": {n: pattern(getattr(sms, n)) for n in names},
+        "transactional": [pattern(rx) for rx in sms.TRANSACTIONAL_PATTERNS + sms.DEVANAGARI_TRANSACTIONAL],
+        "urgency": sms.URGENCY_KEYWORDS, "reward": sms.REWARD_KEYWORDS,
+        "hindi": sms.HINDI_KEYWORDS + sms.DEVANAGARI_PRESSURE + sms.DEVANAGARI_REWARD,
+        "authority": sms.AUTHORITY_KEYWORDS + sms.DEVANAGARI_AUTHORITY, "devanagari_request": sms.DEVANAGARI_REQUEST,
+        "official": [[brand, sorted(d)] for brand, d in url.OFFICIAL_DOMAINS.items()],  # a list: the order decides ties
+        "all_official": sorted(url.ALL_OFFICIAL), "shared_hosting": list(url.SHARED_HOSTING),
+        "shorteners": sorted(url.SHORTENER_DOMAINS), "suspicious_tlds": sorted(url.SUSPICIOUS_TLDS),
+        "multi_part_tlds": sorted(url.MULTI_PART_TLDS), "glue_words": sorted(url._GLUE_WORDS),
+        "translations": [list(row) for row in i18n._SIGNALS],
+        "steps": {"en": [REMEDIATION["SMS"][0], SUSPICIOUS_STEP, APP_STEP],
+                  **{lang: [t["SMS"][0], t["suspicious"], i18n.APP_STEP_I18N[lang]] for lang, t in i18n.REMEDIATION_I18N.items()}},
+    }
 
 
 # Text where Python, Java and Android regexes or Unicode handling can disagree.
@@ -77,23 +109,53 @@ AWKWARD = ["", "x", "आपका खाता", "क्या हिंदी �
            "Pay ram.kumar@okaxis or mail a.b-c@bank.co.in now", "क्\u200dष and क्\u200cष joiners", "ıİ ß é ñ তোমার টাকা உங்கள் பணம்",
            "snake_case_name *a*b* ** __ ~~", "$$$ fr33 @ff3r $5000", "1️⃣ open 2️⃣ install ₹500 € 20 ©®™ ½ ② x²"]
 
+# (text, sender): messages for rules the sample files do not reach
+RULE_CASES = [
+    ("Your SBI KYC is pending, call now", "9823012938"), ("Your SBI KYC is pending, call now", "+91 98230 12938"),
+    ("Your SBI account statement is ready", "VM-SBIINB"), ("Your SBI account statement is ready", "AD-HDFCBK-S"),
+    ("Your SBI account is blocked, pay Rs 500 to a@okaxis", "VM-SBIINB"), ("Hi, reached the police station", "Beta"),
+    ("Install any desk and share the 9 digit code for your refund", None), ("DOWNLOAD TeamViewer now", None),
+    ("CBI officer: stay on\r\nvideo call or arrest", None), ("Police never ask for money on a video call. Call 1930", None),
+    ("Do not tell anyone, customs parcel held, pay penalty", None), ("KYC update: http://192.168.4.5/login", None),
+    ("Verify at https://sbi-kyc.weebly.com/a?b=c#d now", None), ("Verify at https://my-page.weebly.com/a now", None),
+    ("Claim prize bit.ly/abc123.", None),
+    ("Join t.me/stocktips and earn rs 5000 per day", None), ("Win cashback at newshop.co now", None),
+    ("Offer letter: www.wipro.com/careers", None), ("Pay at https://user:pw@onlinesbi.sbi.evil.top:8080/x urgently", None),
+    ("Pay at https://onlinesbi.sbi.evil.top:8080/x urgently", None),
+    ("Track at https://www.indiapost.gov.in/x (official)", None), ("Login https://docs.google.com/forms/xyz to claim prize", None),
+    ("See hdfcbanking.net, sbikyc.in, license.in, publicbank.info", None), ("Update https://[::1]/kyc immediately", None),
+    ("UPDATE KYC HTTPS://SBI-SEVA.TOP/A.B NOW,", None), ("Wedding_Card.apk", None), ("Send Rs 500 by mistake sent, urgent", None),
+    ("Your card XX4521\u2028was debited", None), ("Your card XX4521 was\u2028debited Rs 5. Call 9823012938 immediately", None),
+]
+SENDERS = [None, "9823012938", "VM-SBIINB", "Beta", "AD-HDFCBK-S", "098230 12938"]
+
 
 def export_parity(path: str = PARITY_OUT) -> int:
-    """Expected prepared text and score for every committed sample message, from the trained pipeline."""
+    """Expected prepared text, score, verdict and signals for every committed sample message, from the trained pipeline."""
     import csv
     sys.path.insert(0, BASE)
-    from shieldedge.sms_detector import clean_text, preprocess_text, unlookalike
+    from shieldedge import i18n
+    from shieldedge.sms_detector import SMSDetector, clean_text, preprocess_text, unlookalike
     b = joblib.load(os.path.join(BASE, "models", "sms_pipeline.joblib"))
     texts = list(AWKWARD)
     files = sorted(glob.glob(os.path.join(BASE, "data", "curated", "india_sms_*.csv")))
     for path_in in files + [os.path.join(BASE, "data", "samples", "replay_messages.csv")]:
         with open(path_in, encoding="utf-8", newline="") as f:
             texts += [row.get("message") or row["text"] for row in csv.DictReader(f)]
+    senders = [SENDERS[i % len(SENDERS)] for i in range(len(texts))] + [s for _, s in RULE_CASES]
+    texts += [t for t, _ in RULE_CASES]
     docs = [preprocess_text(unlookalike(clean_text(t)), b["mask_links"]) for t in texts]
     probs = b["pipeline"].predict_proba(docs)[:, 1]
+    phone = SMSDetector(os.path.join(BASE, "models", "sms_pipeline.joblib"), url_model=False)
+    cases = []
+    for t, sender, d, p in zip(texts, senders, docs, probs):
+        res = phone.predict(t, sender=sender)
+        cases.append({"text": t, "sender": sender, "doc": d, "probability": float(p), "verdict": res["verdict"],
+                      "score": res["score"], "signals": {lang: [i18n.translate_signal(x, lang) for x in res["signals"]]
+                                                         for lang in i18n.LANGS}})
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump([{"text": t, "doc": d, "probability": float(p)} for t, d, p in zip(texts, docs, probs)], f)
+        json.dump(cases, f)
     return len(texts)
 
 

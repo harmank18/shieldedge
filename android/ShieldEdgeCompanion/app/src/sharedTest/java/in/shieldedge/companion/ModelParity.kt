@@ -6,18 +6,29 @@ import org.junit.Assert.assertTrue
 import java.io.InputStream
 import kotlin.math.abs
 
-/** Checks the Kotlin model against the text and scores the trained Python model produced (parity.json). */
+/** Checks the phone's detector against the text, scores, verdicts and reasons the Python detector produced (parity.json). */
 object ModelParity {
-    fun check(model: MobileModel, cases: InputStream) {
+    fun check(open: (String) -> InputStream, cases: InputStream) {
+        val model = MobileModel.read(open)
+        val detector = Detector.read(open)
         val all = JSONArray(cases.use { it.readBytes().toString(Charsets.UTF_8) })
-        assertTrue("only ${all.length()} cases", all.length() > 400)
+        assertTrue("only ${all.length()} cases", all.length() > 700)
+        val wrong = mutableListOf<String>()
         for (i in 0 until all.length()) {
             val c = all.getJSONObject(i)
             val text = c.getString("text")
-            assertEquals("prepared text of: $text", c.getString("doc"),
-                MobileModel.preprocess(MobileModel.unlookalike(MobileModel.cleanText(text)), true))
+            fun same(what: String, expected: Any?, actual: Any?) { if (expected != actual) wrong += "$what of <$text>\n  $expected\n  $actual" }
+            same("prepared text", c.getString("doc"), MobileModel.preprocess(MobileModel.unlookalike(MobileModel.cleanText(text)), true))
             val diff = abs(c.getDouble("probability") - model.probability(text))
-            assertTrue("score is off by $diff for: $text", diff < 1e-6)
+            if (diff >= 1e-6) wrong += "score of <$text> is off by $diff"
+            val r = detector.check(text, if (c.isNull("sender")) null else c.getString("sender"))
+            same("verdict", c.getString("verdict"), r.verdict)
+            if (abs(c.getDouble("score") - r.score) > 1e-4) wrong += "final score of <$text>: ${c.getDouble("score")} ${r.score}"
+            for (lang in listOf("en", "hi", "hinglish")) {
+                val signals = c.getJSONObject("signals").getJSONArray(lang)
+                same("reasons ($lang)", (0 until signals.length()).map { signals.getString(it) }, r.signals.map { detector.say(it, lang) })
+            }
         }
+        assertEquals("${wrong.size} differences:\n" + wrong.take(8).joinToString("\n"), 0, wrong.size)
     }
 }
