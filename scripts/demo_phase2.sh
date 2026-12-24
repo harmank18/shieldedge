@@ -13,6 +13,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
 PORT="${PORT:-8090}"
 PIN="${PIN:-482193}"
+DNS_PORT="${DNS_PORT:-10053}"
 TMP="$(mktemp -d)"
 venv/bin/python scripts/make_demo_capture.py "$TMP/demo_home.pcap"
 export SHIELDEDGE_DB="$TMP/alerts.db" SHIELDEDGE_HOUSEHOLD="$TMP/household.json" \
@@ -30,7 +31,12 @@ Paste these, one at a time (storyboard: demo/phase2_demo_script.md):
   4. Forwarded many times 🚨 Aapka *SIM* card band ho jayega 👉 turant call karo 8899001122
   5. Shaadi ka card bheja hai, zaroor aana! Wedding_Invitation_Card.apk
   6. upi://pay?pa=9876543210@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Receive%20your%20refund&cu=INR
+Scam shield, as if someone tapped a scam link (then look at the Home tab):
+  dig +short -p $DNS_PORT @127.0.0.1 hdfc-kyc-update.top     # answered with this device's address: blocked
+Android app: with a phone or emulator on this laptop, use the address http://10.0.2.2:$PORT (emulator).
+
 Then press "Yes, right" on message 2 and paste: Hi, please call me back on 98230 12938
 (the household list now recognises the number). Ctrl+C to stop.
 MSG
-exec venv/bin/python shieldedge.py --family --live "$TMP/demo_home.pcap" --host 127.0.0.1 --port "$PORT" --pin "$PIN"
+exec venv/bin/python shieldedge.py --family --live "$TMP/demo_home.pcap" --host 127.0.0.1 --port "$PORT" --pin "$PIN" \
+  --shield --shield-port "$DNS_PORT"

@@ -140,6 +140,20 @@ class Detector private constructor(private val model: MobileModel, private val r
     }
 
     /** One reason in the family's language ("hi", "hinglish" or "en"). */
+    /** What the message wants the person to do, for the warning's title. */
+    enum class Lure { APP, LINK, CONTACT }
+
+    fun lure(raw: String): Lure {
+        val text = MobileModel.cleanText(raw)
+        val view = MobileModel.unlookalike(text)
+        return when {
+            rx("APK_PATTERN").containsMatchIn(text) ||
+                rx("REMOTE_ACCESS_APPS").containsMatchIn(view) && rx("INSTALL_WORDS").containsMatchIn(view) -> Lure.APP
+            links(text).isNotEmpty() -> Lure.LINK
+            else -> Lure.CONTACT
+        }
+    }
+
     fun say(signal: String, lang: String): String {
         if (lang == "en") return signal
         for ((pattern, hi, hinglish) in translations) {

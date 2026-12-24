@@ -35,17 +35,19 @@ class ScamListener : NotificationListenerService() {
         val prefs = Prefs(this)
         val lang = prefs.lang
         val id = text.hashCode()
-        val here = Detector.get(this)?.let { d ->
+        val detector = Detector.get(this)
+        val lure = detector?.lure(text) ?: Detector.Lure.LINK
+        val here = detector?.let { d ->
             d.check(text, sender).also { r ->
-                if (r.level != Detector.Level.QUIET) Warnings.show(this, id, r.level == Detector.Level.SCAM,
+                if (r.level != Detector.Level.QUIET) Warnings.show(this, id, r.level == Detector.Level.SCAM, lure,
                     r.signals.take(2).joinToString("\n") { d.say(it, lang) }, d.firstStep(r, lang))
             }.level
         } ?: Detector.Level.QUIET
         val home = ShieldEdgeClient(prefs).check(text, sender) ?: return  // away from home
         when (home.verdict) {
-            "SCAM", "PHISHING" -> Warnings.show(this, id, true, home.explanation, home.steps.firstOrNull())
+            "SCAM", "PHISHING" -> Warnings.show(this, id, true, lure, home.explanation, home.steps.firstOrNull())
             // Unsure: keep it amber if the phone also saw something, otherwise stay quiet as on the family page
-            "SUSPICIOUS" -> if (here != Detector.Level.QUIET) Warnings.show(this, id, false, home.explanation, home.steps.firstOrNull())
+            "SUSPICIOUS" -> if (here != Detector.Level.QUIET) Warnings.show(this, id, false, lure, home.explanation, home.steps.firstOrNull())
             "SAFE" -> if (here != Detector.Level.QUIET) Warnings.withdraw(this, id)
         }
     }
@@ -56,6 +58,7 @@ class ScamListener : NotificationListenerService() {
             "com.samsung.android.messaging",        // Samsung Messages
             "com.android.messaging",                // stock Android
             "com.android.mms", "com.miui.smsextra", // older stock / Xiaomi
+            "com.oneplus.mms", "com.truecaller",    // OnePlus; Truecaller is the SMS app on many Indian phones
         )
         val CHAT_APPS = setOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger")
     }

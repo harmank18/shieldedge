@@ -171,6 +171,10 @@ def test_access_point_dry_run():
     assert out.returncode == 0, out.stderr
     assert "802-11-wireless.mode ap" in out.stdout and "ipv4.method shared" in out.stdout
     assert "ShieldEdge-Home" in out.stdout and "Password:" not in out.stdout
+    assert "dnsmasq-shared.d" not in out.stdout.replace("rm -f /etc/NetworkManager/dnsmasq-shared.d", "")
+    shield = subprocess.run(["bash", "scripts/setup_access_point.sh"], capture_output=True, text=True, timeout=30,
+                            env={**os.environ, "DRY_RUN": "1", "PASSWORD": "family-test-1", "SHIELD": "1"})
+    assert "port=0" in shield.stdout and "dns-server" in shield.stdout and "EXTRA_ARGS=--shield" in shield.stdout
     short = subprocess.run(["bash", "scripts/setup_access_point.sh"], capture_output=True, text=True, timeout=30,
                            env={**os.environ, "DRY_RUN": "1", "PASSWORD": "short"})
     assert short.returncode != 0

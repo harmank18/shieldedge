@@ -85,3 +85,14 @@ def test_organisation_names_are_kept():
     assert anonymise("Rs 500 paid to AIRTEL PAYMENTS BANK") == "Rs 500 paid to AIRTEL PAYMENTS BANK"
     assert anonymise("Refund from INCOME TAX DEPT pending") == "Refund from INCOME TAX DEPT pending"
     assert anonymise("Rs 3,000 credited by UPI from RAHUL S.") == "Rs 3,000 credited by UPI from <NAME>"
+
+
+@pytest.mark.parametrize("number", ["982 301 2938", "9823-012-938", "98 23 01 29 38", "+91 982 301 2938", "९८२३०१२९३८"])
+def test_phone_numbers_in_any_grouping_are_removed(number):
+    assert find_pii(f"call {number} now")
+    assert anonymise(f"call {number} now") == "call <PHONE> now"
+
+
+def test_dates_and_amounts_stay():
+    for text in ("Rs 12,450 on 12-05-2026", "balance 99 500 on 12 05 2026", "call 1800-123-4567 or 1930"):
+        assert anonymise(text) == text and not find_pii(text)

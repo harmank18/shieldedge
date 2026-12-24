@@ -30,7 +30,7 @@ People tap scam links straight from SMS and WhatsApp. With the shield, the Pi an
 ```bash
 sudo EXTRA_ARGS="--shield" ./scripts/install_home_service.sh
 ```
-Then, in the router's settings (usually http://192.168.1.1 → LAN/DHCP), set the **DNS server** handed to devices to the Pi's address and reconnect the phones. With the access-point setup below this is automatic. Normal lookups are passed on to the router as before; scam domains get the Pi's own address, so the scam site never loads (plain http links show a "Blocked by ShieldEdge" page in English and Hindi), and every family phone gets an alert. Phones with Android **Private DNS** turned on bypass the shield: set it to "Off" or "Automatic" on family phones.
+Then, in the router's settings (usually http://192.168.1.1 → LAN/DHCP), set the **DNS server** handed to devices to the Pi's address and reconnect the phones. With the access-point setup below (`SHIELD=1`) this is automatic. Normal lookups are passed on to the router as before; scam domains get the Pi's own address, so the scam site never loads (plain http links show a "Blocked by ShieldEdge" page in English and Hindi), and the family page shows it on every phone. If a genuine site is ever blocked, tap **This is a genuine website** twice on its card. Phones with Android **Private DNS** turned on bypass the shield: set it to "Off" or "Automatic" on family phones.
 
 ## 4. On each family phone
 Join the home Wi-Fi, open the address, enter the PIN once, and choose **Add to Home screen**. For **Share → ShieldEdge** on Android, follow the HTTPS steps in [FAMILY_CHECK.md](FAMILY_CHECK.md).
@@ -51,6 +51,9 @@ sudo ./scripts/setup_access_point.sh                 # creates "ShieldEdge-Home"
 # move phones, TV and cameras to ShieldEdge-Home, then learn the baseline on wlan0 and start the service:
 sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && venv/bin/python shieldedge.py --learn-baseline normal.pcap
 sudo IFACE=wlan0 ./scripts/install_home_service.sh
+# with the scam shield, use these two instead:
+#   sudo SHIELD=1 ./scripts/setup_access_point.sh
+#   sudo IFACE=wlan0 EXTRA_ARGS="--shield" ./scripts/install_home_service.sh
 ```
 Trade-offs: the home now has a second network behind the router (double NAT is fine for browsing, video and UPI apps), and the Pi's built-in Wi-Fi (2.4 GHz in this setup) is slower than a good router when many devices stream at once. `sudo ./scripts/setup_access_point.sh --remove` undoes it.
 

@@ -9,6 +9,7 @@
 #
 #   sudo ./scripts/setup_access_point.sh                    # create and start the access point
 #   sudo SSID=MyHome-Safe ./scripts/setup_access_point.sh    # choose the network name
+#   sudo SHIELD=1 ./scripts/setup_access_point.sh            # also hand out ShieldEdge as the DNS server (scam shield)
 #   sudo ./scripts/setup_access_point.sh --remove           # remove it again
 #   DRY_RUN=1 ./scripts/setup_access_point.sh               # print the commands only
 #
@@ -24,6 +25,10 @@ IFACE="${IFACE:-wlan0}"
 UPLINK="${UPLINK:-eth0}"
 CON="shieldedge-ap"
 DRY_RUN="${DRY_RUN:-0}"
+SHIELD="${SHIELD:-0}"
+# The shared Wi-Fi's own DNS server would hold port 53, so with the shield it only hands out addresses.
+# 0.0.0.0 means "this device" to dnsmasq.
+DNS_CONF=/etc/NetworkManager/dnsmasq-shared.d/shieldedge.conf
 
 run() {
   if [[ "$DRY_RUN" == "1" ]]; then printf '%q ' "$@"; echo; else "$@"; fi
@@ -32,6 +37,7 @@ run() {
 if [[ "${1:-}" == "--remove" ]]; then
   run nmcli connection down "$CON" || true
   run nmcli connection delete "$CON"
+  run rm -f "$DNS_CONF"
   echo "Access point removed. Move devices back to the router's Wi-Fi."
   exit 0
 fi
@@ -49,10 +55,21 @@ if [[ ${#PASSWORD} -lt 8 ]]; then echo "PASSWORD must have at least 8 characters
 run nmcli connection add type wifi ifname "$IFACE" con-name "$CON" autoconnect yes ssid "$SSID" \
   802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared ipv6.method disabled \
   wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PASSWORD"
+if [[ "$SHIELD" == "1" ]]; then
+  run mkdir -p "$(dirname "$DNS_CONF")"
+  run bash -c "printf 'port=0\\ndhcp-option=option:dns-server,0.0.0.0\\n' > $DNS_CONF"
+else
+  run rm -f "$DNS_CONF"
+fi
 run nmcli connection up "$CON"
 
 echo
 echo "Wi-Fi network: $SSID"
 [[ "$DRY_RUN" == "1" ]] || echo "Password:      $PASSWORD   (write it down; it is not shown again)"
 echo "Next: move the family's phones, TV and cameras to this network, then run ShieldEdge on $IFACE:"
-echo "  sudo IFACE=$IFACE ./scripts/install_home_service.sh"
+if [[ "$SHIELD" == "1" ]]; then
+  echo "  sudo IFACE=$IFACE EXTRA_ARGS=--shield ./scripts/install_home_service.sh"
+  echo "Until that is running, devices on $SSID cannot open websites: ShieldEdge is their DNS server."
+else
+  echo "  sudo IFACE=$IFACE ./scripts/install_home_service.sh"
+fi

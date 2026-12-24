@@ -27,6 +27,8 @@ _UPI = re.compile(r"\b[\w.-]+@([a-z][a-z0-9]{1,15})\b", re.I)
 _PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 _AADHAAR = re.compile(r"(?<!\d)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d)")  # unspaced 12 digits fall to <NUM>
 _PHONE = re.compile(r"(?<![\w])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+# However people group the digits (982 301 2938, 98 23 01 29 38) and in Devanagari digits
+_PHONE_GROUPED = re.compile(r"(?<![\w,.-])(?:\+?(?:91|९१)[\s-]?|[0०])?[6-9६-९](?:[\s-]?\d){9}(?![\d,]|[\s-]\d)")
 _TOLLFREE = re.compile(r"(?<![\d-])(1800[\d-]{6,10}|1860[\d-]{6,10}|1930|1909|1947|139|112)(?![\d-])")
 _MASKED_ACCT = re.compile(r"\b([Xx*]{2,})\d{2,6}\b")
 _CODE = re.compile(r"(?<!<)\b(otp|code|pin|password|passcode)\b([^\d\n]{0,25})\d{4,8}\b", re.I)
@@ -64,6 +66,7 @@ def anonymise(text: str, names=()) -> str:
     text = _PAN.sub("<PAN>", text)
     text = _AADHAAR.sub("<AADHAAR>", text)
     text = _PHONE.sub("<PHONE>", text)
+    text = _PHONE_GROUPED.sub("<PHONE>", text)
     text = _MASKED_ACCT.sub(lambda m: m.group(1) + "0000", text)
     text = _CODE.sub(lambda m: f"{m.group(1)}{m.group(2)}<CODE>", text)
     text = _CODE_IS.sub(lambda m: f"{m.group(1)}{m.group(2)}<CODE>", text)
@@ -89,7 +92,7 @@ def find_pii(text: str) -> list:
     probe = _PLACEHOLDER.sub(" ", _TOLLFREE.sub(" ", str(text)))
     found = []
     for label, rx in (("e-mail", _EMAIL), ("PAN", _PAN), ("Aadhaar-like number", _AADHAAR),
-                      ("mobile number", _PHONE), ("long number", _LONGNUM)):
+                      ("mobile number", _PHONE), ("mobile number", _PHONE_GROUPED), ("long number", _LONGNUM)):
         if rx.search(probe):
             found.append(label)
     if re.search(r"[\w.-]+@[a-z]", probe.replace("<UPI>@", ""), re.I):

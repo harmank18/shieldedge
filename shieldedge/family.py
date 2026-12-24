@@ -765,7 +765,10 @@ def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
 
     shield = DnsShield(url_det, upstream=upstream or default_upstream(), block_ip=block_ip, on_block=on_block)
     try:
-        server = shield.serve("0.0.0.0", port)
+        try:
+            server = shield.serve("0.0.0.0", port)
+        except OSError:  # Ubuntu's own resolver already uses this port on 127.0.0.53: take the home address only
+            server = shield.serve(lan_address(), port)
     except OSError as exc:
         print(f"[family] scam shield could not use port {port} ({exc}); run it from the service "
               f"(scripts/install_home_service.sh) or pass --shield-port")

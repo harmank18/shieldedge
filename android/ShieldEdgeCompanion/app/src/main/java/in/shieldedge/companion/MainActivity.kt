@@ -39,7 +39,7 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         button(say("चेतावनी कैसी दिखेगी, देखें", "Warning kaisi dikhegi, dekhein", "Show me a sample warning")) {
-            Warnings.show(this, SAMPLE_ID, true, say("यह सिर्फ़ एक नमूना है। असली चेतावनी ऐसी दिखेगी।",
+            Warnings.show(this, SAMPLE_ID, true, Detector.Lure.LINK, say("यह सिर्फ़ एक नमूना है। असली चेतावनी ऐसी दिखेगी।",
                 "Yeh sirf ek sample hai. Asli warning aisi dikhegi.", "This is only a sample. A real warning looks like this."), null)
         }
 

@@ -194,3 +194,21 @@ def test_upstream_is_never_this_device(tmp_path, monkeypatch):
     routes.write_text("Iface Destination Gateway Flags\nwlan0 00000000 0100A8C0 0003\n")
     assert default_upstream(str(resolv), str(routes), own="192.168.0.50") == "192.168.0.1"  # the router
     assert default_upstream(str(resolv), str(routes), own="192.168.0.7") == "192.168.0.50"
+
+
+def test_shield_starts_next_to_another_resolver(upstream, tmp_path, monkeypatch):
+    """Ubuntu's systemd-resolved holds the DNS port on 127.0.0.53, so all addresses at once cannot be taken."""
+    import shieldedge.family as fam
+    from shieldedge.storage import AlertLogger
+    monkeypatch.setattr(fam, "lan_address", lambda: "127.0.0.1")
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+        other.bind(("127.0.0.53", 0))
+        port = other.getsockname()[1]
+        home = fam.HomeAlerts()
+        shield = fam.start_shield(home, AlertLogger(str(tmp_path / "a.db")), URL, port=port, upstream="127.0.0.1")
+        shield.upstream = ("127.0.0.1", upstream)
+        assert home.status["shield"] and socket.inet_ntoa(_ask(port, "www.google.com").an[0].rdata) == REAL_IP
+        # and when nothing can be taken, the family page must not say the shield is on
+        home2 = fam.HomeAlerts()
+        assert fam.start_shield(home2, AlertLogger(str(tmp_path / "a.db")), URL, port=port, upstream="127.0.0.1") is None
+        assert not home2.status.get("shield")
