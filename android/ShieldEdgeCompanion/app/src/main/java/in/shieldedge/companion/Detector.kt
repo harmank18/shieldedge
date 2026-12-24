@@ -37,6 +37,8 @@ class Detector private constructor(private val model: MobileModel, private val r
     private val devanagariRequest = words("devanagari_request")
     private val official = rules.getJSONArray("official").let { a -> (0 until a.length()).map { i ->
         a.getJSONArray(i).let { it.getString(0) to it.getJSONArray(1).strings() } } }
+    private val restrictedEndings = words("restricted_endings")
+    private val openPlatforms = words("open_platforms").toSet()
     private val allOfficial = words("all_official").toSet()
     private val sharedHosting = words("shared_hosting")
     private val shorteners = words("shorteners").toSet()
@@ -56,7 +58,8 @@ class Detector private constructor(private val model: MobileModel, private val r
         val orgs = authority.filter { (word, whole) -> whole?.containsMatchIn(lower) ?: (word in lower) }.map { it.first.trim() }.distinct().sorted()
         val links = links(text)
         val upi = rx("UPI_PATTERN").containsMatchIn(text)
-        val phone = rx("PHONE_PATTERN").find(text)?.value.takeIf { links.isEmpty() }
+        val anyPhone = rx("PHONE_PATTERN").find(rx("ACCOUNT_NUMBER").replace(text, " "))?.value
+        val phone = anyPhone.takeIf { links.isEmpty() }
         val request = rx("REQUEST_PATTERNS").containsMatchIn(view) || devanagariRequest.any { it in view }
         val paymentAsk = rx("PAYMENT_ASK").containsMatchIn(view) || rx("DEVANAGARI_PAYMENT_ASK").containsMatchIn(view)
         val arrest = rx("VIDEO_CALL").containsMatchIn(view) && rx("LAW_THREAT").containsMatchIn(view)
@@ -98,10 +101,15 @@ class Detector private constructor(private val model: MobileModel, private val r
         if (risky.isNotEmpty() && (pressure || orgs.isNotEmpty() || request)) p = maxOf(p, tScam)
         else if ((risky.isNotEmpty() || upi || phone != null) && pressure && (orgs.isNotEmpty() || request)) p = maxOf(p, tScam)
         else if (paymentAsk && pressure) p = maxOf(p, tSusp)
-        val anyPhone = rx("PHONE_PATTERN").containsMatchIn(text)
-        if (transactional.any { it.containsMatchIn(view) } && risky.isEmpty() && !paymentAsk && !(anyPhone && pressure) && !app) {
+        if (transactional.any { it.containsMatchIn(view) } && risky.isEmpty() && !paymentAsk && !(anyPhone != null && pressure) && !app) {
             p = minOf(p, tSusp - 0.01)
             signals.removeAll { it.startsWith(TRUSTED_NAME) }
+        }
+
+        val officialLinks = links.isNotEmpty() && links.all { it.official && officialBrand(it.host) !in openPlatforms } &&
+            rx("URL_PATTERN").findAll(text).none { '@' in it.value }
+        if (officialLinks && !(upi || anyPhone != null || app || arrest || secrecy || rx("SECRET_CODE").containsMatchIn(view))) {
+            p = minOf(p, tSusp - 0.01)  // the only way to act on it is the organisation's own website
         }
 
         val (kind, header) = classifySender(sender)
@@ -161,7 +169,7 @@ class Detector private constructor(private val model: MobileModel, private val r
         }
     }
 
-    private class Link(val host: String, val reason: String?, val weak: Boolean = false)
+    private class Link(val host: String, val reason: String?, val weak: Boolean = false) { val official get() = reason == null }
 
     private fun links(text: String): List<Link> = rx("URL_PATTERN").findAll(text).mapNotNull { m ->
         val token = m.value.trimEnd('.', ',', ')')
@@ -198,8 +206,9 @@ class Detector private constructor(private val model: MobileModel, private val r
 
     private fun under(host: String, domain: String) = host == domain || host.endsWith(".$domain")
     private fun isShared(host: String) = sharedHosting.any { under(host, it) }
-    private fun isOfficial(host: String) = !isShared(host) && (official.any { (_, domains) -> domains.any { under(host, it) } }
-        || host.endsWith(".gov.in") || host.endsWith(".nic.in"))
+    private fun officialBrand(host: String): String? = if (isShared(host)) null else
+        official.firstOrNull { (_, domains) -> domains.any { under(host, it) } }?.first ?: restrictedEndings.firstOrNull { host.endsWith(it) }
+    private fun isOfficial(host: String) = officialBrand(host) != null
 
     private fun impersonated(host: String): String? {
         if (isOfficial(host) || registered(host).first in allOfficial) return null

@@ -260,3 +260,35 @@ def test_sender_on_family_page(tmp_path):
     d = c.post("/api/check", json={"text": msg, "sender": "9823012938", "lang": "hi"}).get_json()
     assert d["verdict"] == "SCAM" and "निजी मोबाइल नंबर से भेजा गया है" in d["explanation"]
     assert c.post("/api/check", json={"text": msg, "sender": "VM-SBIINB"}).get_json()["verdict"] == "SAFE"
+
+
+@pytest.mark.parametrize("url, safe", [
+    ("https://www.hdfc.bank.in/", True), ("https://icici.bank.in/login", True), ("https://onlinesbi.sbi.bank.in/", True),
+    ("https://www.tatapower.com/payments", True),
+    ("https://sbi.bank.in.evil.top/", False), ("https://hdfc-bank.in/login", False), ("https://sbibank.in/kyc", False),
+])
+def test_rbi_bank_in_domains(url, safe):
+    """Banks moved to .bank.in in 2025 (only licensed banks can register it); look-alikes stay flagged."""
+    from shieldedge.url_detector import URLDetector
+    assert (URLDetector("models/url_model.joblib").predict(url)["verdict"] == "SAFE") is safe
+
+
+@pytest.mark.parametrize("text, safe", [
+    ("Reminder: aapka HDFC credit card bill Rs 8,450 due hai. Pay: https://www.hdfcbank.com/personal/payments", True),
+    ("Your Tata Power account 7829456312 will be disconnected if Rs 2,750 is not paid. Visit https://www.tatapower.com/payments", True),
+    # an official link does not excuse another way to reach the victim, a secret code, or a hidden host
+    ("Urgent: your HDFC card is blocked, see https://www.hdfcbank.com and call 9823012938 immediately", False),
+    ("Urgent! PhonePe KYC pending. Verify OTP 845761 now: https://www.phonepe.com/kyc", False),
+    ("Urgent: SBI account blocked, KYC at https://www.sbi.co.in and https://sbi-kyc.top", False),
+    ("Congratulations, you won the KBC lottery prize! Claim: https://docs.google.com/forms/d/1", False),
+])
+def test_official_links_only(text, safe):
+    from shieldedge.sms_detector import SMSDetector
+    assert (SMSDetector("models/sms_pipeline.joblib").predict(text)["verdict"] == "SAFE") is safe
+
+
+def test_account_numbers_are_not_phone_numbers():
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib")
+    assert not det.analyse("Electricity account 6392748190 has a pending amount")["phones"]
+    assert det.analyse("Electricity cut tonight, call officer 9823012938")["phones"]

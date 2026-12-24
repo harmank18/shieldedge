@@ -124,6 +124,12 @@ UPI_PATTERN = re.compile(r"[\w.\-]+@(ok[a-z]+|upi|ybl|axl|paytm|ibl|apl|icici|sb
 URL_PATTERN = re.compile(r"(https?://\S+|www\.\S+|\b[a-z0-9\-]+(\.[a-z0-9\-]+)*\.(com|in|xyz|top|online|site|click|icu|vip|"
                          r"shop|store|live|info|sbs|cfd|cyou|win|link|me|ly|gy|co|app|io)(/\S*)?)", re.I)
 PHONE_PATTERN = re.compile(r"(?<!\d)(?:\+?91[\s\-]?)?[6-9]\d{9}(?!\d)")
+# "account 7829456312", "Ref no. 9876543210": a reference that only looks like a mobile number
+ACCOUNT_NUMBER = re.compile(r"\b(a/c|ac|acct|account|consumer|customer|card|loan|policy|pnr|order|ref|reference|bill|invoice|ticket|id)"
+                            r"( (no|number|id))?[\s.:#\-]*[6-9]\d{9}(?!\d)", re.I)
+# Official sites where anyone can post, chat or make a form: an official address proves nothing there
+OPEN_PLATFORMS = ("whatsapp", "instagram", "facebook", "google", "microsoft")
+SECRET_CODE = re.compile(r"\b(otp|pin|upi pin|cvv|password)\b|ओटीपी|पासवर्ड", re.I)
 SAFE_SENDER_NUMBERS = re.compile(r"\b(1800[\d\-]{6,8}|1930|1947|1909|5676\d{3})\b")
 
 
@@ -290,7 +296,7 @@ class SMSDetector:
         view = unlookalike(text)  # keyword view: look-alike digits mapped back to letters
         lower = view.lower()
         links = analyse_links(text, self.url_model)
-        phones = [p for p in PHONE_PATTERN.findall(text)]
+        phones = PHONE_PATTERN.findall(ACCOUNT_NUMBER.sub(" ", text))
         a = {
             "urgency": [w.strip() for w in URGENCY_KEYWORDS if w in lower],
             "reward": [w.strip() for w in REWARD_KEYWORDS if w in lower],
@@ -298,6 +304,9 @@ class SMSDetector:
             "authority": sorted({w.strip() for w in AUTHORITY_KEYWORDS + DEVANAGARI_AUTHORITY if _has_word(w, lower)}),
             "links": links,
             "risky_links": [(h, r) for h, r in links if r and not r.startswith("WEAK:")],
+            # Every link goes to the organisation's own site (a link with "@" may hide another one)
+            "official_links": bool(links) and all(r is None and official_brand(h) not in OPEN_PLATFORMS for h, r in links)
+                              and not any("@" in m.group(0) for m in URL_PATTERN.finditer(text)),
             "upi": bool(UPI_PATTERN.search(text)),
             "phones": phones,
             "request": bool(REQUEST_PATTERNS.search(view)) or any(w in view for w in DEVANAGARI_REQUEST),
@@ -381,6 +390,10 @@ class SMSDetector:
                 and not a["apk"] and not a["remote_app"]):
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
+
+        if a["official_links"] and not (a["upi"] or a["phones"] or a["apk"] or a["remote_app"] or a["digital_arrest"]
+                                        or a["secrecy"] or SECRET_CODE.search(unlookalike(clean_text(text)))):
+            p = min(p, self.t_susp - 0.01)  # the only way to act on it is the organisation's own website
 
         # Sender check (only when the sender is known, e.g. typed on the family page or --sender)
         kind, core = classify_sender(sender)

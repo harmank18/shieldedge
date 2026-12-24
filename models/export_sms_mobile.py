@@ -80,7 +80,7 @@ def rules() -> dict:
     from shieldedge.advisory_playbook import APP_STEP, REMEDIATION, SUSPICIOUS_STEP
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
-             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN"]
+             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE"]
 
     def pattern(rx):
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
@@ -92,7 +92,8 @@ def rules() -> dict:
         "hindi": sms.HINDI_KEYWORDS + sms.DEVANAGARI_PRESSURE + sms.DEVANAGARI_REWARD,
         "authority": sms.AUTHORITY_KEYWORDS + sms.DEVANAGARI_AUTHORITY, "devanagari_request": sms.DEVANAGARI_REQUEST,
         "official": [[brand, sorted(d)] for brand, d in url.OFFICIAL_DOMAINS.items()],  # a list: the order decides ties
-        "all_official": sorted(url.ALL_OFFICIAL), "shared_hosting": list(url.SHARED_HOSTING),
+        "all_official": sorted(url.ALL_OFFICIAL), "restricted_endings": list(url.RESTRICTED_ENDINGS),
+        "open_platforms": list(sms.OPEN_PLATFORMS), "shared_hosting": list(url.SHARED_HOSTING),
         "shorteners": sorted(url.SHORTENER_DOMAINS), "suspicious_tlds": sorted(url.SUSPICIOUS_TLDS),
         "multi_part_tlds": sorted(url.MULTI_PART_TLDS), "glue_words": sorted(url._GLUE_WORDS),
         "translations": [list(row) for row in i18n._SIGNALS],
@@ -125,6 +126,11 @@ RULE_CASES = [
     ("Track at https://www.indiapost.gov.in/x (official)", None), ("Login https://docs.google.com/forms/xyz to claim prize", None),
     ("See hdfcbanking.net, sbikyc.in, license.in, publicbank.info", None), ("Update https://[::1]/kyc immediately", None),
     ("UPDATE KYC HTTPS://SBI-SEVA.TOP/A.B NOW,", None), ("Wedding_Card.apk", None), ("Send Rs 500 by mistake sent, urgent", None),
+    ("Reminder: your HDFC credit card bill is due. Pay at https://www.hdfcbank.com/pay", None),
+    ("Urgent: update your ICICI KYC at https://www.icici.bank.in/login", None), ("Win a prize, see https://chat.whatsapp.com/AbC", None),
+    ("Urgent: verify the OTP 845761 at https://www.phonepe.com/kyc", None), ("SBI KYC blocked, see https://sbi.bank.in.evil.top/x", None),
+    ("Electricity account 6392748190 has a pending amount, clear it to avoid penalty", None),
+    ("Pay at sbi.co.in or http://a@evil.in/x to avoid penalty", None),
     ("Your card XX4521\u2028was debited", None), ("Your card XX4521 was\u2028debited Rs 5. Call 9823012938 immediately", None),
 ]
 SENDERS = [None, "9823012938", "VM-SBIINB", "Beta", "AD-HDFCBK-S", "098230 12938"]

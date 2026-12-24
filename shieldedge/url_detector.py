@@ -30,6 +30,7 @@ import numpy as np
 # ----------------------------------------------------------------------------- reference lists
 MULTI_PART_TLDS = {
     "co.in", "gov.in", "net.in", "org.in", "ac.in", "edu.in", "mil.in", "nic.in", "res.in", "firm.in", "gen.in", "ind.in",
+    "bank.in", "fin.in",
     "co.uk", "org.uk", "gov.uk", "ac.uk", "com.au", "net.au", "org.au", "co.jp", "co.nz", "com.br", "com.sg", "com.cn",
 }
 
@@ -43,7 +44,7 @@ SUSPICIOUS_TLDS = {
 # appearing in any *other* registered domain is treated as impersonation.
 OFFICIAL_DOMAINS = {
     "sbi": {"onlinesbi.sbi", "sbi.co.in", "sbi.bank.in", "sbicard.com", "sbilife.co.in", "yonosbi.com"},
-    "hdfc": {"hdfcbank.com", "hdfc.com", "hdfclife.com", "hdfcergo.com", "hdfcbank.bank.in"},
+    "hdfc": {"hdfcbank.com", "hdfc.com", "hdfclife.com", "hdfcergo.com"},
     "icici": {"icicibank.com", "icicidirect.com", "iciciprulife.com", "icicilombard.com"},
     "axis": {"axisbank.com", "axisbank.co.in", "axisdirect.in"},
     "kotak": {"kotak.com", "kotaksecurities.com"},
@@ -52,6 +53,18 @@ OFFICIAL_DOMAINS = {
     "bankofbaroda": {"bankofbaroda.in", "bankofbaroda.com", "bobibanking.com"},
     "yesbank": {"yesbank.in"},
     "indusind": {"indusind.com"},
+    "federalbank": {"federalbank.co.in"},
+    "idfcfirst": {"idfcfirstbank.com"},
+    "rblbank": {"rblbank.com"},
+    "bandhanbank": {"bandhanbank.com"},
+    "indianbank": {"indianbank.in"},
+    "ucobank": {"ucobank.com"},
+    "tatapower": {"tatapower.com"},
+    "adanielectricity": {"adanielectricity.com"},
+    "bses": {"bsesdelhi.com"},
+    "mahadiscom": {"mahadiscom.in"},
+    "wbsedcl": {"wbsedcl.in"},
+    "tangedco": {"tangedco.org"},
     "idbi": {"idbibank.in"},
     "rbi": {"rbi.org.in"},
     "cred": {"cred.club"},
@@ -90,6 +103,10 @@ OFFICIAL_DOMAINS = {
     "paypal": {"paypal.com"},
 }
 ALL_OFFICIAL = set().union(*OFFICIAL_DOMAINS.values()) | {"gov.in", "nic.in", "india.gov.in", "cybercrime.gov.in", "sancharsaathi.gov.in"}
+
+# Endings only the real organisation can register: government sites, and banks since the RBI circular of
+# 22 April 2025 (IDRBT is the only .bank.in registrar and gives it to licensed banks).
+RESTRICTED_ENDINGS = {".gov.in": "government of India", ".nic.in": "government of India", ".bank.in": "an RBI-licensed bank"}
 
 # Platforms where anyone can publish content: never trusted by the allowlist.
 SHARED_HOSTING = (
@@ -171,9 +188,7 @@ def official_brand(host: str):
     for brand, domains in OFFICIAL_DOMAINS.items():
         if any(host == d or host.endswith("." + d) for d in domains):
             return brand
-    if host.endswith(".gov.in") or host.endswith(".nic.in"):
-        return "government of India"
-    return None
+    return next((owner for ending, owner in RESTRICTED_ENDINGS.items() if host.endswith(ending)), None)
 
 
 def impersonated_brand(host: str):
