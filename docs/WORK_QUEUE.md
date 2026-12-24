@@ -93,6 +93,17 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 49. [x] **Read whole chats in the Android app:** WhatsApp and Google Messages keep several messages in one notification; check all of them, not only the newest, and check a scam text again when it is sent again later.
 50. [x] **Android setup screen a family can follow:** green/red "protection is on/off", sample warning, connection result (connected / wrong PIN / not found), all in Hindi, Hinglish or English.
 
+### 25 Dec morning run (04:00-10:10)
+51. [ ] **Sender check on the phone:** port `classify_sender` and the "personal mobile number claims to be a bank" sign to the Android app, so it works away from home. Same results as Python on shared cases; measure scams caught and false alarms before and after.
+52. [ ] **Look-alike links on the phone:** port the official-domain / look-alike check (for example sbi-pan-seva.top) for use away from home, with the same parity test and before/after numbers.
+53. [ ] **False alarms on genuine Indian messages:** study the errors on validation data only, try fixes, measure once on the test sets. Keep a change only if it helps without losing scams.
+54. [ ] **Get the app from the home device:** the family page offers the APK with a QR code and short Hindi/English steps, only when an APK has been built; no internet needed.
+55. [ ] **Security and bug review** of `main..harman-devs`: PIN and session handling, shield, Android app, stored data. Fix what is found, with tests.
+56. [ ] **Faster tests:** profile the slowest ones and share model loading without dropping any check.
+57. [ ] **Demo rehearsal with the app:** run the whole Phase 2 storyboard with the emulator and family page, fix what breaks, refresh screenshots.
+58. [ ] **Report and README:** update for the app and the numbers re-measured above; every number labelled with the device that produced it.
+59. [ ] **Jury Q&A sheet:** likely questions with short, honest answers that point to the evidence in the repo.
+
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
   - `sudo timeout 90 tcpdump -i any -w ~/shieldedge/capture_normal.pcap` (while browsing)
