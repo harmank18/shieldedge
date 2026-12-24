@@ -25,7 +25,6 @@ import json
 import os
 import re
 import secrets
-import socket
 import tempfile
 import threading
 import time
@@ -34,6 +33,7 @@ from urllib.parse import quote
 
 from flask import Flask, abort, jsonify, make_response, redirect, request, send_file, send_from_directory
 
+from shieldedge.dns_shield import allowed, lan_address
 from shieldedge.i18n import LANGS
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "family_web")
@@ -68,6 +68,14 @@ def looks_like_url(text: str) -> bool:
     return " " not in text and "\n" not in text and "." in text and len(text) <= 2048
 
 
+def _body() -> dict:
+    """The JSON object sent with this request ({} for anything else), without broken Unicode."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {}
+    return {k: v.encode("utf-8", "replace").decode() if isinstance(v, str) else v for k, v in data.items()}
+
+
 def _is_loopback(addr: str) -> bool:
     try:
         return ipaddress.ip_address(addr).is_loopback
@@ -89,6 +97,9 @@ class HomeAlerts:
         self.status = {"running": False, "source": None, "baseline": None, "flows": 0}
         self._last_flow_alert = {}
         self._scanners = {}
+        self._last_name_alert = {}
+        self.allowed = set()  # sites the family unblocked (shared with the scam shield)
+        self.shield = None    # DnsShield, set by start_shield
         self.events = None  # FamilyEvents, set by create_family_app
 
     # Signals that do not justify telling the family on their own: model-only scores, and the per-flow
@@ -96,21 +107,61 @@ class HomeAlerts:
     _NOT_ENOUGH = ("Traffic pattern is more unusual", "Only partial flow data", "Very short connection that was reset")
     REPEAT_S = 600
 
-    def on_flow(self, det: dict):
+    def on_flow(self, det: dict) -> bool:
+        """True when the family is told about it."""
         self.status["flows"] += 1
         if det["verdict"] != "ANOMALY" or not any(not s.startswith(self._NOT_ENOUGH) for s in det["signals"]):
-            return
+            return False
         ends = det.get("endpoints", "")
         key = (ends.split(":")[0], ends.rsplit(":", 1)[-1])  # (source address, destination port)
         now = time.time()
         if now - self._scanners.get(key[0], 0) < self.REPEAT_S:
-            return  # already reported as part of this device's scan
+            return False  # already reported as part of this device's scan
         if now - self._last_flow_alert.get(key, 0) < self.REPEAT_S:
-            return
+            return False
         self._last_flow_alert[key] = now
         self.add(det, "flow")
+        return True
 
-    def on_alert(self, det: dict):
+    def on_name(self, det: dict) -> bool:
+        """A scam website was looked up. One tap causes several lookups (IPv4, IPv6, retries), and the shield and the
+        Wi-Fi watch may both see them: tell the family once."""
+        src, name, kind, now = det.get("src", ""), det["target"], det["kind"], time.time()
+        if allowed(name, self.allowed):
+            return False
+        with self.lock:
+            last_kind, last = self._last_name_alert.get((src, name), ("", 0))
+            repeat = now - last < self.REPEAT_S
+            if repeat and (last_kind == kind or last_kind == "blocked"):
+                return False
+            self._last_name_alert = {k: v for k, v in self._last_name_alert.items() if now - v[1] < self.REPEAT_S}
+            self._last_name_alert[(src, name)] = (kind, now)
+            seen = [a for a in self.items if repeat and a["kind"] == "dns" and a["det"].get("target") == name
+                    and a["det"].get("src") == src]
+            for a in seen:  # "looked up" becomes "blocked"
+                self.items.remove(a)
+        if seen and self.events is not None:
+            self.events.forget("dns", src, [a["ts"] for a in seen])
+        self.add(det, kind)
+        return True
+
+    def allow(self, name: str) -> bool:
+        """The family says a blocked site is genuine. Only for sites ShieldEdge has just warned about."""
+        name = name.lower().rstrip(".").removeprefix("www.")
+        with self.lock:
+            cards = [a for a in self.items if a["kind"] in ("blocked", "dns")
+                     and a["det"].get("target", "").removeprefix("www.") == name]
+            for a in cards:
+                self.items.remove(a)
+            if cards:
+                self.allowed.add(name)
+        if cards and self.shield is not None:
+            self.shield.unblock(name)
+        return bool(cards)
+
+    def on_alert(self, det: dict) -> bool:
+        if det.get("kind") in ("blocked", "dns") and det.get("target"):
+            return self.on_name(det)
         src, now = det.get("src", ""), time.time()
         self._scanners[src] = now
         with self.lock:  # single-flow cards from the scanner are part of the scan: fold them in
@@ -121,6 +172,7 @@ class HomeAlerts:
         if folded and self.events is not None:
             self.events.forget("flow", src, [a["ts"] for a in folded])
         self.add(det, det.get("kind", "scan"))
+        return True
 
     def add(self, det: dict, kind: str):
         ts = time.time()
@@ -156,13 +208,22 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
 
     def log_and(fn):
         def inner(det):
-            before = len(home.items)
-            fn(det)
-            if len(home.items) != before:
+            if fn(det):
                 logger.log_alert(det.get("input_type", "NETWORK_FLOW"), det["input"], det["verdict"], det["confidence"])
         return inner
 
     def work():
+        wait = 10
+        while True:
+            started = time.time()
+            if not watch():
+                return
+            # The Wi-Fi went down or tcpdump stopped: try again, less often while it keeps failing
+            wait = 10 if time.time() - started > 300 else min(wait * 2, 300)
+            time.sleep(wait)
+
+    def watch() -> bool:
+        """Watch until the capture ends; True if it can be started again (an interface, not a file)."""
         proc = None
         try:
             stream, proc = open_source(source)
@@ -177,6 +238,7 @@ def start_home_guard(source: str, home: HomeAlerts, logger, baseline: bool = Tru
             home.status["running"] = False
             if proc is not None and proc.poll() is None:
                 proc.terminate()
+        return proc is not None
 
     t = threading.Thread(target=work, daemon=True)
     t.start()
@@ -273,6 +335,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             src = a["det"].get("src") or a["det"].get("endpoints", "").split(":")[0]
             events.add(a["kind"], src, a["det"].get("target") or a["det"].get("flow_summary", ""), ts=a["ts"])
         home.events = events
+        home.allowed.update(events.allowed)
 
     def with_household(det: dict, text: str, verdict_if_known: str) -> dict:
         """Flag at once anything containing a contact point the family already confirmed as a scam."""
@@ -359,7 +422,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
                 del fails[addr]
         if len(fails.get(ip, ())) >= MAX_FAILS_PER_MIN or sum(map(len, fails.values())) >= MAX_FAILS_PER_MIN_TOTAL:
             return jsonify({"ok": False, "error": "too_many"}), 429
-        given = str((request.get_json(silent=True) or {}).get("pin", ""))[:32]
+        given = str(_body().get("pin", ""))[:32]
         if not hmac.compare_digest(given.encode("utf-8"), pin.encode("utf-8")):  # bytes: any keyboard's digits
             fails[ip].append(now)
             return jsonify({"ok": False, "error": "wrong_pin"}), 403
@@ -410,7 +473,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
     def check():
         if not authed():
             abort(401)
-        data = request.get_json(silent=True) or {}
+        data = _body()
         text = str(data.get("text", "")).strip()
         lang = data.get("lang", "en")
         if lang not in LANGS:
@@ -532,7 +595,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         """Optional longer English explanation by Llama 3.2 1B on this device (validated; template fallback)."""
         if not authed():
             abort(401)
-        text = str((request.get_json(silent=True) or {}).get("text", "")).strip()[:MAX_TEXT]
+        text = str(_body().get("text", "")).strip()[:MAX_TEXT]
         if not text:
             return jsonify({"error": "empty"}), 400
         from shieldedge.prompt_constructor import construct_prompt
@@ -559,7 +622,7 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         """'Was this answer right?' Counts only, plus an opt-in anonymised copy for the consent-based dataset."""
         if not authed():
             abort(401)
-        d = request.get_json(silent=True) or {}
+        d = _body()
         verdict = str(d.get("verdict", ""))
         right = bool(d.get("right"))
         if verdict not in ("SAFE", "SUSPICIOUS", "SCAM", "PHISHING"):
@@ -570,6 +633,8 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         confirmed_scam = (verdict != "SAFE") == right
         if text and confirmed_scam:
             learned = household.remember(text)  # salted hashes of the scammer's numbers / UPI IDs / domains
+        elif text:
+            household.forget(text)  # a genuine message: undo an earlier mistaken report
         if d.get("save") and text and not text.lower().startswith("upi://"):
             saved = _save_anonymised(collect_dir, text, verdict, right)
         return jsonify({"ok": True, "saved": saved, "learned": learned, "stats": stats})
@@ -590,17 +655,28 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         """Give a device a family name, e.g. 'Papa's phone'."""
         if not authed():
             abort(401)
-        d = request.get_json(silent=True) or {}
+        d = _body()
         device = str(d.get("device") or request.remote_addr or "")
         events.name(device, str(d.get("name", "")))
         return jsonify({"ok": True, "names": events.names})
+
+    @app.route("/api/unblock", methods=["POST"])
+    def unblock():
+        """The family says a blocked website is genuine: stop blocking it, from now on."""
+        if not authed():
+            abort(401)
+        site = str(_body().get("site", ""))[:253]
+        if home is None or not home.allow(site):
+            return jsonify({"error": "not_blocked"}), 404
+        events.save_allowed(home.allowed)
+        return jsonify({"ok": True})
 
     @app.route("/api/event", methods=["POST"])
     def app_event():
         """The companion app reports a warning it showed on the phone (type only, no message text)."""
         if not authed():
             abort(401)
-        d = request.get_json(silent=True) or {}
+        d = _body()
         events.add("app_warning", request.remote_addr or "", str(d.get("detail", "SMS"))[:30])
         return jsonify({"ok": True})
 
@@ -619,11 +695,14 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
             return jsonify({"enabled": False, "alerts": []})
         out = []
         for a in home.recent(since):
+            if a["ts"] < time.time() - 86400:  # older ones stay in the timeline
+                continue
             ev = engine.evaluate(a["det"])
             adv = runner.template_advisory(ev, lang=lang)
             out.append({"id": a["id"], "time": time.strftime("%H:%M", time.localtime(a["ts"])), "kind": a["kind"],
                         "summary": a["det"]["flow_summary"], "explanation": adv["explanation"],
-                        "steps": adv["remediation"]})
+                        "steps": adv["remediation"], "site": a["det"].get("target", "")
+                        if a["kind"] in ("blocked", "dns") else ""})
         return jsonify({"enabled": True, "watching": home.status["running"], "baseline": home.status["baseline"],
                         "alerts": out[-10:]})
 
@@ -673,16 +752,6 @@ def start_block_page(port: int = 80):
     return server
 
 
-def lan_address() -> str:
-    """This device's address on the home network (no packet is sent)."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        try:
-            s.connect(("192.168.1.1", 9))
-            return s.getsockname()[0]
-        except OSError:
-            return "0.0.0.0"
-
-
 def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
     """Run the scam shield (DNS) and send every block to the family page alerts."""
     from shieldedge.dns_shield import DnsShield, default_upstream
@@ -691,13 +760,10 @@ def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
     block_ip = lan_address() if page else "0.0.0.0"
 
     def on_block(det):
-        if home is not None:
-            home.on_alert(det)
-        logger.log_alert("URL", det["input"], det["verdict"], det["confidence"])
+        if home is None or home.on_alert(det):
+            logger.log_alert("URL", det["input"], det["verdict"], det["confidence"])
 
     shield = DnsShield(url_det, upstream=upstream or default_upstream(), block_ip=block_ip, on_block=on_block)
-    if home is not None:
-        home.status["shield"] = True
     try:
         server = shield.serve("0.0.0.0", port)
     except OSError as exc:
@@ -705,6 +771,9 @@ def start_shield(home, logger, url_det, port: int = 53, upstream: str = None):
               f"(scripts/install_home_service.sh) or pass --shield-port")
         return None
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    if home is not None:
+        home.shield, shield.allow = shield, home.allowed
+        home.status["shield"] = True
     print(f"[family] scam shield answering DNS on port {port} (upstream {shield.upstream[0]}, blocked names -> "
           f"{block_ip}{', block page on port 80' if page else ''}). Set this device as the DNS server in the router.")
     return shield

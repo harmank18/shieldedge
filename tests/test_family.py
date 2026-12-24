@@ -386,3 +386,34 @@ def test_app_download(app_db, tmp_path, monkeypatch):
     stranger = app.test_client()
     assert stranger.get("/app/ShieldEdge.apk", environ_base=PHONE, base_url=home).status_code == 401
     assert "app" not in stranger.get("/api/session", environ_base=PHONE, base_url=home).get_json()
+
+
+def test_odd_requests_are_refused_not_crashed(app_db):
+    app, _ = app_db
+    c = app.test_client()
+    for body in ("[1]", "null", "5", "{", ""):
+        assert c.post("/api/login", data=body, content_type="application/json", environ_base=PHONE).status_code == 403
+        assert c.post("/api/check", data=body, content_type="application/json").status_code == 400
+    r = c.post("/api/check", data='{"text":"KYC blocked http://sbi-kyc.top \\ud800"}', content_type="application/json")
+    assert r.status_code == 200 and r.get_json()["verdict"] == "SCAM"
+
+
+def test_home_watch_starts_again_after_the_wifi_drops(tmp_path, monkeypatch):
+    import io
+    import shieldedge.live as live
+    from shieldedge.family import HomeAlerts, start_home_guard
+
+    class Stopped:
+        stderr = io.BytesIO(b"The interface went down")
+        poll = staticmethod(lambda: 1)
+    opened, sleeps = [], []
+    monkeypatch.setattr(live, "open_source", lambda s: (opened.append(s), (io.BytesIO(b""), Stopped))[1])
+
+    def sleep(s):
+        sleeps.append(s)
+        if len(sleeps) == 7:
+            raise SystemExit
+    import shieldedge.family as fam
+    monkeypatch.setattr(fam.time, "sleep", sleep)
+    start_home_guard("wlan0", HomeAlerts(), AlertLogger(str(tmp_path / "a.db")), baseline=False).join(30)
+    assert len(opened) == 7 and sleeps == [20, 40, 80, 160, 300, 300, 300]

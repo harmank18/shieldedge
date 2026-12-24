@@ -15,7 +15,8 @@ import threading
 
 from shieldedge.anonymise import _PHONE as LOOSE_PHONE  # +91 98230 12938, 98230-12938, 09823012938
 from shieldedge.sms_detector import SAFE_SENDER_NUMBERS, UPI_PATTERN, URL_PATTERN
-from shieldedge.url_detector import normalise_url, official_brand
+from shieldedge.url_detector import (ALL_OFFICIAL, SHARED_HOSTING, SHORTENER_DOMAINS, normalise_url, official_brand,
+                                     split_host)
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PATH = os.environ.get("SHIELDEDGE_HOUSEHOLD") or os.path.join(BASE, "models", "local", "household_scams.json")
@@ -38,9 +39,16 @@ def contact_points(text: str) -> list:
         if "@" in token:
             continue
         host = normalise_url(token)["host"]
-        if host and not official_brand(host):
+        # a shared site (bit.ly, Google Forms, WhatsApp) says nothing about who sent the link
+        if host and not official_brand(host) and not _shared(host):
             out.append(("link", host))
     return list(dict.fromkeys(out))
+
+
+def _shared(host: str) -> bool:
+    host = host.removeprefix("www.")
+    return (host in SHORTENER_DOMAINS or host in SHARED_HOSTING or host in ("wa.me", "forms.gle", "t.me")
+            or split_host(host)[0] in ALL_OFFICIAL)
 
 
 class HouseholdList:
@@ -65,13 +73,24 @@ class HouseholdList:
                     self.hashes[h] = kind
                     new += 1
             if new:
-                os.makedirs(os.path.dirname(self.path), exist_ok=True)
-                tmp = self.path + ".tmp"
-                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-                with os.fdopen(fd, "w") as fh:
-                    json.dump({"salt": self.salt, "hashes": self.hashes}, fh)
-                os.replace(tmp, self.path)
+                self._save()
         return new
+
+    def forget(self, text: str) -> int:
+        """Remove a genuine message's contact points (they were reported by mistake); returns how many."""
+        with _lock:
+            gone = [self.hashes.pop(self._h(k, v), None) for k, v in contact_points(text)]
+            if any(gone):
+                self._save()
+        return sum(g is not None for g in gone)
+
+    def _save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        tmp = self.path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            json.dump({"salt": self.salt, "hashes": self.hashes}, fh)
+        os.replace(tmp, self.path)
 
     def matches(self, text: str) -> list:
         """Signals for contact points already reported by this household."""

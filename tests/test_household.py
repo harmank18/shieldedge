@@ -78,3 +78,15 @@ def test_bare_number_or_upi_id(tmp_path):
         d = c.post("/api/check", json={"text": text, "lang": "hi"}).get_json()
         assert d["verdict"] == "SCAM" and "इस घर ने पहले धोखाधड़ी बताया था" in d["explanation"]
     assert c.post("/api/check", json={"text": "Call me on 9823012938 tonight"}).get_json()["verdict"] == "SCAM"
+
+
+def test_shared_sites_are_not_learned_and_mistakes_are_undone(tmp_path):
+    from shieldedge.household import HouseholdList, contact_points
+    for link in ("https://bit.ly/3xyz", "https://docs.google.com/forms/x", "https://sites.google.com/view/a", "https://forms.gle/a",
+                 "https://www.wa.me/x"):
+        assert contact_points(f"see {link} now") == [], link
+    assert contact_points("see https://sbi-kyc.github.io/a now") == [("link", "sbi-kyc.github.io")]
+    h = HouseholdList(str(tmp_path / "h.json"))
+    text = "Call 9823012938 or open http://sbi-kyc.top"
+    assert h.remember(text) == 2 and h.matches(text)
+    assert h.forget(text) == 2 and h.forget(text) == 0 and not HouseholdList(str(tmp_path / "h.json")).matches(text)

@@ -106,3 +106,91 @@ def test_service_unit_allows_dns_port():
     out = subprocess.run(["bash", "scripts/install_home_service.sh"], capture_output=True, text=True, timeout=30,
                          env={**os.environ, "DRY_RUN": "1", "IFACE": "wlan0", "EXTRA_ARGS": "--shield"})
     assert "CAP_NET_BIND_SERVICE" in out.stdout and "--family --live wlan0 --port 8090 --shield" in out.stdout
+
+
+def _family(tmp_path, home):
+    from shieldedge.decision_engine import DecisionEngine
+    from shieldedge.family import create_family_app
+    from shieldedge.llama_runner import LlamaAdvisoryRunner
+    from shieldedge.sms_detector import SMSDetector
+    from shieldedge.storage import AlertLogger
+    return create_family_app(URL, SMSDetector("models/sms_pipeline.joblib"), DecisionEngine(), LlamaAdvisoryRunner(),
+                             AlertLogger(str(tmp_path / "a.db")), "482193", home, events_dir=str(tmp_path / "ev"))
+
+
+def test_one_tap_is_one_alert_and_family_can_unblock(tmp_path):
+    from shieldedge.dns_watch import DnsWatch
+    from shieldedge.family import HomeAlerts
+    home = HomeAlerts()
+    home.shield = shield = DnsShield(URL, upstream="127.0.0.1", upstream_port=9, on_block=home.on_alert)
+    shield.allow = home.allowed
+    c = _family(tmp_path, home).test_client()
+    for det in DnsWatch(URL).check("192.168.1.9", "www.sbi-kyc-help.xyz"):   # the Wi-Fi watch sees it first
+        assert home.on_alert(det)
+    for qtype in (dpkt.dns.DNS_A, dpkt.dns.DNS_AAAA, 65, dpkt.dns.DNS_A):
+        shield.handle(_query("www.sbi-kyc-help.xyz", qtype), "192.168.1.9")
+    alerts = c.get("/api/home").get_json()["alerts"]
+    assert [(a["kind"], a["site"]) for a in alerts] == [("blocked", "www.sbi-kyc-help.xyz")]
+    assert c.get("/api/summary").get_json()["week"] == {"blocked": 1, "warned": 0, "home_alerts": 0}
+
+    assert c.post("/api/unblock", json={"site": "sbi-kyc-help.xyz"}, environ_base={"REMOTE_ADDR": "192.168.1.9"}).status_code == 401
+    for bad in ("never-blocked.top", "xyz", "", ["x"]):
+        assert c.post("/api/unblock", json={"site": bad}).status_code == 404
+    assert shield.check("www.sbi-kyc-help.xyz")[0] is True
+    assert c.post("/api/unblock", json={"site": "www.sbi-kyc-help.xyz"}).status_code == 200
+    assert shield.check("www.sbi-kyc-help.xyz")[0] is False and shield.check("m.sbi-kyc-help.xyz")[0] is False
+    assert shield.check("other-sbi-kyc-help.xyz")[0] is True
+    assert c.get("/api/home").get_json()["alerts"] == []
+    after_restart = HomeAlerts()
+    _family(tmp_path, after_restart)
+    assert after_restart.allowed == {"sbi-kyc-help.xyz"}
+
+
+def test_long_answers_over_tcp_and_home_only():
+    import struct
+    big = b"\x00\x07" + b"x" * 5000
+    up = socket.create_server(("127.0.0.1", 0))
+
+    def answer():
+        s, _ = up.accept()
+        s.recv(4096)
+        s.sendall(struct.pack("!H", len(big)) + big)
+        s.close()
+    threading.Thread(target=answer, daemon=True).start()
+    shield = DnsShield(URL, upstream="127.0.0.1", upstream_port=up.getsockname()[1])
+    server = shield.serve("127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(server.server_address, timeout=10) as s:
+            q = _query("www.google.com")
+            s.sendall(struct.pack("!H", len(q)) + q)
+            got = b""
+            while len(got) < len(big) + 2:
+                got += s.recv(65536)
+        assert got[2:] == big
+    finally:
+        server.shutdown()
+        up.close()
+    assert shield.handle(_query("www.google.com"), "8.8.8.8") == b""            # not a resolver for the internet
+
+
+def test_reply_to_another_question_is_dropped():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", 0))
+
+    def answer():
+        data, addr = s.recvfrom(4096)
+        s.sendto(b"\xff\xff" + data[2:], addr)
+    threading.Thread(target=answer, daemon=True).start()
+    shield = DnsShield(URL, upstream="127.0.0.1", upstream_port=s.getsockname()[1])
+    assert dpkt.dns.DNS(shield.handle(_query("www.google.com"), "10.0.0.5")).rcode == dpkt.dns.DNS_RCODE_SERVFAIL
+
+
+def test_upstream_is_never_this_device(tmp_path, monkeypatch):
+    from shieldedge.dns_shield import default_upstream
+    monkeypatch.delenv("SHIELDEDGE_UPSTREAM", raising=False)
+    resolv, routes = tmp_path / "resolv.conf", tmp_path / "route"
+    resolv.write_text("nameserver 127.0.0.53\nnameserver fe80::1\nnameserver 192.168.0.50\n")
+    routes.write_text("Iface Destination Gateway Flags\nwlan0 00000000 0100A8C0 0003\n")
+    assert default_upstream(str(resolv), str(routes), own="192.168.0.50") == "192.168.0.1"  # the router
+    assert default_upstream(str(resolv), str(routes), own="192.168.0.7") == "192.168.0.50"

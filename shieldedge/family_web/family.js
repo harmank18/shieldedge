@@ -6,6 +6,7 @@ const T = {
         week_title: "This week ShieldEdge", n_blocked: "scam websites blocked", n_warned: "scam messages caught", n_home: "Wi-Fi problems found",
         sos_btn: "I clicked a link / I paid money", sos_sub: "Tap here: what to do in the first 10 minutes",
         stopped_title: "What ShieldEdge stopped", stopped_none: "Nothing yet. ShieldEdge is watching quietly.",
+        unblock: "This is a genuine website: stop blocking it", unblock_ask: "Allow this only if you know the website yourself. If someone on the phone or in a message told you to open it, it is a scam. Tap again to allow it.", unblocked: "Allowed. It can take a minute to open.",
         app_get: "Get instant warnings on this phone (Android)", app_why: "The ShieldEdge app warns you the moment a scam SMS or WhatsApp message arrives, before you open it.", app_download: "Download the app", app_allow: "Open the downloaded file. If the phone asks, allow your browser to install apps, and switch that off again afterwards.", app_open: "Connect the app to this home", app_pin: "In the app, enter the household PIN, press Save, then allow it to see new messages.", app_only: "Install it only from this page at home. Never install an app from a link or file in a message: that is a scam.", app_other: "For another phone in the house, scan this with its camera:",
         name_title: "Name this phone", name_help: "So the list says \"Papa's phone\" instead of a number.", save: "Save", back: "← Back", name_saved: "Saved",
         sos_title: "Don't panic. Do these now, in this order:",
@@ -47,6 +48,7 @@ const T = {
         week_title: "इस हफ़्ते ShieldEdge ने", n_blocked: "धोखाधड़ी वाली वेबसाइटें रोकीं", n_warned: "धोखाधड़ी वाले संदेश पकड़े", n_home: "Wi-Fi पर समस्याएँ पकड़ीं",
         sos_btn: "मैंने लिंक खोला / पैसे भेज दिए", sos_sub: "यहाँ दबाएँ: पहले 10 मिनट में क्या करें",
         stopped_title: "ShieldEdge ने क्या रोका", stopped_none: "अभी तक कुछ नहीं। ShieldEdge चुपचाप नज़र रख रहा है।",
+        unblock: "यह असली वेबसाइट है: इसे न रोकें", unblock_ask: "तभी अनुमति दें जब आप इस वेबसाइट को खुद जानते हों। अगर किसी ने फ़ोन या संदेश में इसे खोलने को कहा है, तो यह धोखाधड़ी है। अनुमति देने के लिए फिर से दबाएँ।", unblocked: "अनुमति दे दी गई। खुलने में एक मिनट लग सकता है।",
         app_get: "इस फ़ोन पर तुरंत चेतावनी पाएँ (Android)", app_why: "धोखाधड़ी वाला SMS या WhatsApp संदेश आते ही ShieldEdge ऐप आपको बता देता है, उसे खोलने से पहले।", app_download: "ऐप डाउनलोड करें", app_allow: "डाउनलोड हुई फ़ाइल खोलें। फ़ोन पूछे तो ब्राउज़र को ऐप इंस्टॉल करने की अनुमति दें, और बाद में उसे फिर बंद कर दें।", app_open: "ऐप को इस घर से जोड़ें", app_pin: "ऐप में घर का PIN डालें, सेव दबाएँ, फिर संदेश देखने की अनुमति दें।", app_only: "इसे सिर्फ़ घर पर इसी पेज से इंस्टॉल करें। किसी संदेश के लिंक या फ़ाइल से कभी ऐप इंस्टॉल न करें: वह धोखाधड़ी है।", app_other: "घर के दूसरे फ़ोन के लिए, उसके कैमरे से इसे स्कैन करें:",
         name_title: "इस फ़ोन का नाम रखें", name_help: "ताकि सूची में नंबर की जगह \"पापा का फ़ोन\" लिखा आए।", save: "सहेजें", back: "← वापस", name_saved: "सहेज लिया",
         sos_title: "घबराएँ नहीं। अभी ये काम इसी क्रम में करें:",
@@ -88,6 +90,7 @@ const T = {
         week_title: "Is hafte ShieldEdge ne", n_blocked: "scam websites rokin", n_warned: "scam messages pakde", n_home: "Wi-Fi problems pakdi",
         sos_btn: "Maine link khola / paise bhej diye", sos_sub: "Yahan dabayein: pehle 10 minute mein kya karein",
         stopped_title: "ShieldEdge ne kya roka", stopped_none: "Abhi tak kuch nahi. ShieldEdge chupchaap nazar rakh raha hai.",
+        unblock: "Yeh asli website hai: ise na rokein", unblock_ask: "Tabhi allow karein jab aap is website ko khud jaante hon. Agar kisi ne phone ya message mein ise kholne ko kaha hai, to yeh scam hai. Allow karne ke liye phir se dabayein.", unblocked: "Allow kar diya. Khulne mein ek minute lag sakta hai.",
         app_get: "Is phone par turant warning paayein (Android)", app_why: "Scam SMS ya WhatsApp message aate hi ShieldEdge app aapko bata deta hai, use kholne se pehle.", app_download: "App download karein", app_allow: "Download hui file kholein. Phone pooche to browser ko app install karne ki permission dein, aur baad mein use phir band kar dein.", app_open: "App ko is ghar se jodein", app_pin: "App mein ghar ka PIN daalein, Save dabayein, phir messages dekhne ki permission dein.", app_only: "Ise sirf ghar par isi page se install karein. Kisi message ke link ya file se kabhi app install na karein: woh scam hai.", app_other: "Ghar ke doosre phone ke liye, uske camera se ise scan karein:",
         name_title: "Is phone ka naam rakhein", name_help: "Taaki list mein number ki jagah \"Papa ka phone\" likha aaye.", save: "Save", back: "← Wapas", name_saved: "Save ho gaya",
         sos_title: "Ghabrayein nahi. Abhi yeh kaam isi order mein karein:",
@@ -238,13 +241,31 @@ function show(d) {
   v.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// Two taps, with a warning in between: a scammer on the phone may tell the victim to unblock the site
+let asking = "";  // the site whose first tap was made (the list is redrawn every few seconds)
+function unblockButton(site) {
+  const box = document.createElement("div");
+  const note = document.createElement("p"); note.className = "warn-note"; note.setAttribute("role", "status");
+  note.textContent = t("unblock_ask"); note.hidden = asking !== site;
+  const b = document.createElement("button"); b.className = "tool"; b.textContent = t("unblock");
+  b.addEventListener("click", async () => {
+    if (asking !== site) { asking = site; note.hidden = false; return; }
+    asking = ""; b.disabled = true;
+    const r = await fetch("/api/unblock", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ site }) }).catch(() => null);
+    note.textContent = r && r.ok ? t("unblocked") : t("error"); note.hidden = false;
+  });
+  box.append(note, b);
+  return box;
+}
+
 let homeSeen = Number(sessionStorage.getItem("se-home-seen") || 0);
 let homeState = { enabled: false, watching: false, alerts: 0 };
 async function pollHome() {
   if ($("tabs").hidden) return;
   let d;
   try { d = await fetch(`/api/home?lang=${lang}`).then((r) => r.json()); } catch (e) { return; }
-  homeState = { enabled: !!d.enabled, watching: !!d.watching, alerts: (d.alerts || []).length };
+  homeState = { enabled: !!d.enabled, watching: !!d.watching, alerts: (d.alerts || []).filter((a) => a.kind !== "blocked").length };  // a blocked site is not a problem at home
   if (!d.enabled) { $("homeBox").hidden = true; return; }
   $("homeBox").hidden = false;
   const list = $("homeAlerts");
@@ -253,11 +274,12 @@ async function pollHome() {
     const card = document.createElement("div");
     card.className = "home-alert";
     const when = document.createElement("div"); when.className = "when"; when.textContent = a.time;
-    const h = document.createElement("h3"); h.textContent = t("home_alert");
+    const h = document.createElement("h3"); h.textContent = a.kind === "blocked" ? t("ev_blocked").replace("{d}", a.site) : t("home_alert");
     const p = document.createElement("p"); p.textContent = a.explanation;
     const ol = document.createElement("ol");
     a.steps.forEach((s) => { const li = document.createElement("li"); li.textContent = s; ol.append(li); });
     card.append(when, h, p, ol);
+    if (a.site) card.append(unblockButton(a.site));
     list.append(card);
   });
   const status = $("homeStatus");

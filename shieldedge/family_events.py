@@ -27,6 +27,8 @@ class FamilyEvents:
         self.lock = threading.Lock()
         self.events = self._load(self.path, [])
         self.names = self._load(self.names_path, {})
+        self.allowed_path = os.path.join(directory, "family_allowed_sites.json")
+        self.allowed = set(self._load(self.allowed_path, []))
 
     @staticmethod
     def _load(path, default):
@@ -69,6 +71,12 @@ class FamilyEvents:
             else:
                 self.names.pop(str(device)[:45], None)
             self._save(self.names_path, self.names)
+
+    def save_allowed(self, sites):
+        """Websites the family unblocked (kept across restarts)."""
+        with self.lock:
+            self.allowed = set(sites)
+            self._save(self.allowed_path, sorted(self.allowed))
 
     def summary(self, days: int = 7, limit: int = 20, now: float = None) -> dict:
         now = now or time.time()
