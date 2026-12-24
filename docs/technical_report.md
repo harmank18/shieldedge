@@ -332,8 +332,8 @@ home (DNS watch) and, experimentally, new "calling home" beacons. One scan yield
 *1b. Protection without copy-paste.* Trying the family page showed the real gap: people tap the link in an
 SMS before checking anything. Two answers: the **scam shield** (`dns_shield.py`) makes the Pi the home's DNS server
 and blocks scam domains the moment a link is tapped, on every device, with an alert to the family phones; and
-an **Android companion app** (`android/ShieldEdgeCompanion`, source not yet built) reads new SMS/WhatsApp
-notifications, asks the home device about each one and warns as soon as a scam arrives. The technical dashboard
+an **Android companion app** (`android/ShieldEdgeCompanion`, tested on an Android 15 emulator) reads new SMS/WhatsApp
+notifications, checks each one on the phone, asks the home device for the fuller answer and warns as soon as a scam arrives. The technical dashboard
 now leads with a live view of the home network (devices, alerts, blocked sites).
 
 *2. Network guardian.* `flow_meter.py` builds bidirectional flows from packets (pcap/pcapng or a live tcpdump
@@ -372,7 +372,7 @@ advice when translating.
 | WhatsApp-formatted forwards (bold, emoji, "Forwarded"): verdicts changed on the held-out sets | 9/147 (5 scams to safe) | 0/147 |
 | Genuine messages linking to real company sites (designed on validation, test once) | false alarms 2.2% UCI / 13.4% Indian | 2.1% / 13.1%, recall unchanged |
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
-| SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port written, not yet compiled |
+| SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
 | Android offline rules (clear-cut cases) | – | 10/80 held-out scams, 0/67 genuine flagged |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.

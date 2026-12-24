@@ -6,11 +6,15 @@ models/sms_pipeline.joblib before building the app):
   meta.json     thresholds, n-gram settings, feature counts, calibration (a, b) per fold, intercepts
   vocab.json    {"word": {term: [index, idf]}, "char": {gram: [index, idf]}}
   coef.f32      float32 little-endian, folds x n_features linear weights
+  selftest.json 10 messages with expected scores, for the app's Self-test button
+Also writes app/src/sharedTest/assets/parity.json (git-ignored): the committed sample messages and awkward
+text with the expected prepared text and score, which the Android project's tests must reproduce.
 
 shieldedge/mobile_sms.py scores with these files in pure Python and is tested to match the
 scikit-learn pipeline; the Android app ports the same steps.
 Usage: python models/export_sms_mobile.py [OUT_DIR]
 """
+import glob
 import json
 import os
 import sys
@@ -20,6 +24,7 @@ import numpy as np
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_OUT = os.path.join(BASE, "android", "ShieldEdgeCompanion", "app", "src", "main", "assets", "sms_model")
+PARITY_OUT = os.path.join(BASE, "android", "ShieldEdgeCompanion", "app", "src", "sharedTest", "assets", "parity.json")
 
 
 def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
@@ -64,6 +69,36 @@ def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
     return meta
 
 
+# Text where Python, Java and Android regexes or Unicode handling can disagree.
+AWKWARD = ["", "x", "आपका खाता", "क्या हिंदी की मात्राएँ ठीक हैं? ५००० रुपये भेजें १२३४५६",
+           "Forwarded\r\nKYC band ho jayega\r\nCall 98765 43210", "Forwarded many times 🚨 *KYC* _blocked_ ~today~",
+           "line one\u0085Forwarded\u0085line two", "non\u00a0breaking\u2003space\u3000text", "Bl\u200bocked acc\u00adount",
+           "ＦＵＬＬ ｗｉｄｔｈ ＫＹＣ １２３４５６", "ﬁnal notice: v3rify y0ur @cc0unt", "XX4521 XX4521\nnext",
+           "Pay ram.kumar@okaxis or mail a.b-c@bank.co.in now", "क्\u200dष and क्\u200cष joiners", "ıİ ß é ñ তোমার টাকা உங்கள் பணம்",
+           "snake_case_name *a*b* ** __ ~~", "$$$ fr33 @ff3r $5000", "1️⃣ open 2️⃣ install ₹500 € 20 ©®™ ½ ② x²"]
+
+
+def export_parity(path: str = PARITY_OUT) -> int:
+    """Expected prepared text and score for every committed sample message, from the trained pipeline."""
+    import csv
+    sys.path.insert(0, BASE)
+    from shieldedge.sms_detector import clean_text, preprocess_text, unlookalike
+    b = joblib.load(os.path.join(BASE, "models", "sms_pipeline.joblib"))
+    texts = list(AWKWARD)
+    files = sorted(glob.glob(os.path.join(BASE, "data", "curated", "india_sms_*.csv")))
+    for path_in in files + [os.path.join(BASE, "data", "samples", "replay_messages.csv")]:
+        with open(path_in, encoding="utf-8", newline="") as f:
+            texts += [row.get("message") or row["text"] for row in csv.DictReader(f)]
+    docs = [preprocess_text(unlookalike(clean_text(t)), b["mask_links"]) for t in texts]
+    probs = b["pipeline"].predict_proba(docs)[:, 1]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump([{"text": t, "doc": d, "probability": float(p)} for t, d, p in zip(texts, docs, probs)], f)
+    return len(texts)
+
+
 if __name__ == "__main__":
     m = export(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT)
     print(f"exported {m['n_word']} word + {m['n_char']} char features, {len(m['folds'])} folds")
+    if len(sys.argv) < 2:
+        print(f"exported {export_parity()} parity cases for the Android tests")

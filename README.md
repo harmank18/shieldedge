@@ -77,7 +77,7 @@ cloud, nobody needs an account, and it works in English, Hindi and Hinglish.
 | **Dadi** gets *"Rs 5,000 sent to you by mistake, please return it to 98…@ybl"* | Paste it | Red warning: asks to send money to a UPI ID under pressure. Steps: never send money back. Check the bank app yourself |
 | The **smart TV** gets hacked and starts probing other devices on the Wi-Fi | Nothing: the Pi is one of the devices it probes | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
 | **Anyone** taps a scam link straight from an SMS or WhatsApp, without checking | Nothing: the Pi is the home's DNS server (scam shield) | The scam site never opens ("Blocked by ShieldEdge"), and every family phone gets an alert naming the device |
-| A scam SMS or WhatsApp message **arrives** on a phone with the companion app | Nothing | A high-priority "⚠ धोखाधड़ी: लिंक न खोलें" (scam: don't open the link) notification before the message is opened (app source written, not yet built) |
+| A scam SMS or WhatsApp message **arrives** on a phone with the companion app | Nothing | A high-priority "⚠ धोखाधड़ी: लिंक न खोलें" (scam: don't open the link) notification before the message is opened (tested on an Android 15 emulator, not yet on a real phone) |
 | **Bhaiya** is selling a phone online; the "buyer" sends a QR: *"scan to receive ₹4,999"* | **Check a QR code** → photo or screenshot | Red warning in Hindi: this QR *pays* ₹4,999 to a personal UPI ID calling itself "SBI Refund Desk"; scanning a QR never gives you money |
 | **Chachi** gets a WhatsApp *"Shaadi ka card bheja hai! Wedding_Invitation_Card.apk"*, or a "customer care" call asking her to install AnyDesk | Paste it | Red warning: an app file from outside the Play Store (or a screen-sharing app) can read OTPs and take over the phone. First step: *do not install; if already installed, switch off data and Wi-Fi, uninstall, call the bank and 1930* |
 | **Papa** gets a video call from "CBI": *"you are under digital arrest, don't tell anyone, transfer money for verification"*, then a follow-up SMS | Paste the SMS | Red warning: a threat of arrest over a video call, which real officers never make, plus secrecy pressure. Genuine police advisories saying the same thing stay green |
@@ -321,7 +321,7 @@ shieldedge/
   beacon.py                   experimental: new clockwork-regular connections from one device (--beacons)
   dns_watch.py                phishing domains looked up by devices at home (live mode)
   dns_shield.py               scam shield: the home's DNS server, blocks scam domains before they open
-android/ShieldEdgeCompanion/  Android app: warns from SMS/WhatsApp notifications the moment a scam arrives (source, not yet built)
+android/ShieldEdgeCompanion/  Android app: warns from SMS/WhatsApp notifications the moment a scam arrives (tested on an emulator)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
   family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)
   upi_qr.py                   UPI QR analysis: whom it pays, 'scan to receive' scams

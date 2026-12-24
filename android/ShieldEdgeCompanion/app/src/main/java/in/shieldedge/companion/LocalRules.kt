@@ -26,4 +26,38 @@ object LocalRules {
         receiveQr.containsMatchIn(text) -> "says scanning a QR will give you money"
         else -> null
     }
+
+    private const val MODEL = "reads like a known scam"
+
+    /** Fixed, reviewed wording per language, like shieldedge/i18n.py: (Hindi, Hinglish). */
+    internal val TRANSLATED = mapOf(
+        "asks you to install an app file (.apk)" to
+            Pair("यह संदेश आपसे ऐप फ़ाइल (.apk) इंस्टॉल करवाना चाहता है।", "Yeh message aapse app file (.apk) install karwana chahta hai."),
+        "asks you to install a screen-sharing app" to
+            Pair("यह संदेश आपसे स्क्रीन दिखाने वाला ऐप इंस्टॉल करवाना चाहता है।", "Yeh message aapse screen-sharing app install karwana chahta hai."),
+        "threatens arrest over a video call" to
+            Pair("यह संदेश वीडियो कॉल पर गिरफ़्तारी की धमकी देता है। पुलिस ऐसा नहीं करती।", "Yeh message video call par arrest ki dhamki deta hai. Police aisa nahi karti."),
+        "pushes you to a cheap scam-style link" to
+            Pair("यह संदेश जल्दबाज़ी में एक संदिग्ध लिंक खुलवाना चाहता है।", "Yeh message jaldbaazi mein ek suspicious link khulwana chahta hai."),
+        "says scanning a QR will give you money" to
+            Pair("यह संदेश कहता है कि QR स्कैन करने से पैसे मिलेंगे। QR स्कैन करने से पैसे कटते हैं।", "Yeh message kehta hai ki QR scan karne se paise milenge. QR scan karne se paise kat-te hain."),
+        MODEL to
+            Pair("यह संदेश जाने-पहचाने धोखाधड़ी वाले संदेशों जैसा है।", "Yeh message jaane-pehchaane scam messages jaisa hai."),
+    )
+
+    /** The warning shown away from home. [reason] comes from reason(), or is null when the phone's SMS model decided. */
+    fun explain(reason: String?, lang: String): String {
+        val r = reason ?: MODEL
+        return when (lang) {
+            "hi" -> TRANSLATED.getValue(r).first
+            "hinglish" -> TRANSLATED.getValue(r).second
+            else -> "This message $r."
+        }
+    }
+
+    fun firstStep(lang: String): String = when (lang) {
+        "hi" -> "लिंक पर क्लिक न करें, दिए गए नंबर पर कॉल न करें और जवाब न दें।"
+        "hinglish" -> "Link par click na karein, diye gaye number par call na karein aur reply na karein."
+        else -> "Do not click the link, call the number or reply."
+    }
 }
