@@ -8,6 +8,15 @@ class MobileModelTest {
     @Test fun matchesPython() = ModelParity.check({ File("src/main/assets/sms_model", it).inputStream() },
         File("src/sharedTest/assets/parity.json").inputStream())
 
+    @Test fun oneTimeCodes() {
+        val d = Detector.read { File("src/main/assets/sms_model", it).inputStream() }
+        for (text in listOf("123456 is your OTP for SBI transaction of Rs.5,000", "Your WhatsApp code: 123-456", "आपका ओटीपी 482913 है",
+            "Use verification code 4821 to log in"))
+            assertEquals(text, true, d.hasCode(text))
+        for (text in listOf("Never share your OTP with anyone", "Rs 2,500.00 debited from A/c XX4521", "Kal 5 baje aana", "OTP help: call 9823012938"))
+            assertEquals(text, false, d.hasCode(text))
+    }
+
     /** The warning's title says what not to do, so it must fit the scam. */
     @Test fun lureFitsTheScam() {
         val d = Detector.read { File("src/main/assets/sms_model", it).inputStream() }

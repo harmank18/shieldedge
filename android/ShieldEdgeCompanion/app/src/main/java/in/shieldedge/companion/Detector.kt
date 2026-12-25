@@ -140,6 +140,12 @@ class Detector private constructor(private val model: MobileModel, private val r
     }
 
     /** One reason in the family's language ("hi", "hinglish" or "en"). */
+    /** Whether the message carries a one-time code. */
+    fun hasCode(raw: String): Boolean {
+        val text = MobileModel.cleanText(raw)
+        return rx("OTP_WORDS").containsMatchIn(text) && rx("OTP_DIGITS").containsMatchIn(text)
+    }
+
     /** What the message wants the person to do, for the warning's title. */
     enum class Lure { APP, LINK, CONTACT }
 

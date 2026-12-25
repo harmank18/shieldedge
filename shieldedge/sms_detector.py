@@ -130,6 +130,10 @@ ACCOUNT_NUMBER = re.compile(r"\b(a/c|ac|acct|account|consumer|customer|card|loan
 # Official sites where anyone can post, chat or make a form: an official address proves nothing there
 OPEN_PLATFORMS = ("whatsapp", "instagram", "facebook", "google", "microsoft")
 SECRET_CODE = re.compile(r"\b(otp|pin|upi pin|cvv|password)\b|ओटीपी|पासवर्ड", re.I)
+# A message that carries a one-time code. The Android app warns when one arrives during a call.
+OTP_WORDS = re.compile(r"\b(otp|one[ -]?time (?:password|pin|passcode|code)|(?:verification|security|login|confirmation|"
+                       r"registration|whatsapp|telegram) code|code is)\b|ओटीपी|कोड", re.I)
+OTP_DIGITS = re.compile(r"(?<![\d.,/-])(?:\d{4,8}|\d{3}[ -]\d{3})(?![\d/-]|[.,]\d)")
 SAFE_SENDER_NUMBERS = re.compile(r"\b(1800[\d\-]{6,8}|1930|1947|1909|5676\d{3})\b")
 
 

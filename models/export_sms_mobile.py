@@ -80,7 +80,7 @@ def rules() -> dict:
     from shieldedge.advisory_playbook import APP_STEP, REMEDIATION, SUSPICIOUS_STEP
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
-             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE"]
+             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE", "OTP_WORDS", "OTP_DIGITS"]
 
     def pattern(rx):
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE

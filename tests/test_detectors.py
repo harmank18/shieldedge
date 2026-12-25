@@ -305,3 +305,13 @@ def test_models_are_read_once_and_reread_when_changed(tmp_path):
     assert load_model(path) == {"v": 1}
     joblib.dump({"v": "a new model"}, path)
     assert load_model(path) == {"v": "a new model"}
+
+
+@pytest.mark.parametrize("text, code", [
+    ("123456 is your OTP for SBI transaction of Rs.5,000", True), ("Your WhatsApp code: 123-456", True),
+    ("Use verification code 4821 to log in", True), ("आपका ओटीपी 482913 है", True),
+    ("Never share your OTP with anyone", False), ("OTP help: call 9823012938", False), ("Rs 2,500.00 debited, not OTP", False),
+])
+def test_messages_with_a_one_time_code(text, code):
+    from shieldedge.sms_detector import OTP_DIGITS, OTP_WORDS
+    assert bool(OTP_WORDS.search(text) and OTP_DIGITS.search(text)) is code

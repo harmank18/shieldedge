@@ -8,12 +8,10 @@ import android.content.Context
 /** Shows and withdraws the scam warnings. */
 object Warnings {
     private const val CHANNEL = "scam_warnings"
+    private const val CODE_ID = 1930
 
     /** [sure] is a clear scam (red); otherwise the message only asks for care (amber). */
     fun show(ctx: Context, id: Int, sure: Boolean, lure: Detector.Lure, text: String, step: String?) {
-        val nm = manager(ctx)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_name),
-            NotificationManager.IMPORTANCE_HIGH))
         val title = when (Prefs(ctx).lang) {
             "hi" -> if (sure) "⚠ धोखाधड़ी: " + when (lure) {
                 Detector.Lure.APP -> "ऐप इंस्टॉल न करें"
@@ -31,12 +29,33 @@ object Warnings {
                 Detector.Lure.CONTACT -> "do not call or reply"
             } else "Be careful: this message may be a scam"
         }
+        // One line while folded: say what to do
+        post(ctx, id, sure, title, step ?: text, listOfNotNull(text, step, "1930").joinToString("\n"))
+    }
+
+    /** A one-time code arrived while the person is on a call: the moment when callers ask for it. */
+    fun codeDuringCall(ctx: Context) {
+        val (title, text) = when (Prefs(ctx).lang) {
+            "hi" -> "⚠ यह कोड कॉल पर किसी को न बताएँ" to
+                "बैंक, पुलिस या कंपनी का कोई भी असली व्यक्ति कोड (OTP) नहीं माँगता। अगर कॉल करने वाला माँगे, तो फ़ोन काट दें।"
+            "hinglish" -> "⚠ Yeh code call par kisi ko na batayein" to
+                "Bank, police ya company ka koi bhi asli vyakti code (OTP) nahi maangta. Caller maange to phone kaat dein."
+            else -> "⚠ Do not tell this code to the caller" to
+                "No real bank, police or company employee asks for a code (OTP). If the caller asks for it, hang up."
+        }
+        post(ctx, CODE_ID, true, title, text, text + "\n1930")
+    }
+
+    private fun post(ctx: Context, id: Int, sure: Boolean, title: String, line: String, full: String) {
+        val nm = manager(ctx)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_name),
+            NotificationManager.IMPORTANCE_HIGH))
         nm.notify(id, Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setColor(if (sure) 0xFFB3261E.toInt() else 0xFFB26A00.toInt())
             .setContentTitle(title)
-            .setContentText(step ?: text)  // one line while folded: say what to do
-            .setStyle(Notification.BigTextStyle().bigText(listOfNotNull(text, step, "1930").joinToString("\n")))
+            .setContentText(line)
+            .setStyle(Notification.BigTextStyle().bigText(full))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .build())

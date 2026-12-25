@@ -51,6 +51,12 @@ A fingerprint (hash) of flagged messages, not the text, plus a list of what was 
 **The app can read all my messages. Why should I trust it?**
 It reads notifications only from SMS and chat apps, checks them on the phone, and can send them only to a home-network address, after that device has proved it is yours. It has no account and no cloud. The code is open.
 
+**What if the scammer is on the phone, asking for the OTP?**
+Callers asking for the code is a common way to steal money, so the app watches for it: if a code arrives during a call, it shows "do not tell this code to the caller". It needs no extra permission and does not know who is calling. Tried on an emulator with a simulated call.
+
+**Can families install it easily?**
+Not yet from a download: Google's protections in India may refuse browser-installed apps that read notifications, which is good for families. For the pilot we install it by cable. A public version would go through the Play Store's review.
+
 **Could a scammer get a family member to switch it off?**
 They can try. Unblocking a site takes two taps, with a warning in between that says anyone asking for this is a scammer.
 

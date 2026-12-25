@@ -1,6 +1,8 @@
 package `in`.shieldedge.companion
 
 import android.content.pm.ApplicationInfo
+import android.content.res.Resources
+import android.media.AudioManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.concurrent.Executors
@@ -12,6 +14,15 @@ import java.util.concurrent.Executors
 class ScamListener : NotificationListenerService() {
 
     private val worker = Executors.newSingleThreadExecutor()
+    /**
+     * Android 15 and later show apps like this one a fixed sentence in place of any message with a one-time code.
+     * So a hidden message means a code arrived; its text, and any scam in it, cannot be checked.
+     */
+    private val hidden by lazy {
+        Resources.getSystem().run {
+            getIdentifier("redacted_notification_message", "string", "android").takeIf { it != 0 }?.let(::getString)
+        }
+    }
     private val seen = LinkedHashSet<Int>()
 
     /** Loading the model takes a few seconds; do it now so the first warning is not late. */
@@ -36,6 +47,8 @@ class ScamListener : NotificationListenerService() {
         val lang = prefs.lang
         val id = text.hashCode()
         val detector = Detector.get(this)
+        if ((text == hidden || detector?.hasCode(text) == true) && onCall()) Warnings.codeDuringCall(this)
+        if (text == hidden) return
         val lure = detector?.lure(text) ?: Detector.Lure.LINK
         val here = detector?.let { d ->
             d.check(text, sender).also { r ->
@@ -50,6 +63,11 @@ class ScamListener : NotificationListenerService() {
             "SUSPICIOUS" -> if (here != Detector.Level.QUIET) Warnings.show(this, id, false, lure, home.explanation, home.steps.firstOrNull())
             "SAFE" -> if (here != Detector.Level.QUIET) Warnings.withdraw(this, id)
         }
+    }
+
+    /** During a phone call, or an internet call (WhatsApp, video). Needs no permission and says nothing about who calls. */
+    private fun onCall() = getSystemService(AudioManager::class.java).mode.let {
+        it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION
     }
 
     private companion object {
