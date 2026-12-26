@@ -51,24 +51,33 @@ DEVANAGARI_PRESSURE = [
     "ब्लॉक", "बंद हो जाएगा", "बंद कर दिया जाएगा", "बंद होगा", "बंद हो जाएगी", "निलंबित", "तुरंत", "आज रात", "24 घंटे",
     "2 घंटे", "घंटे में", "अंतिम चेतावनी", "आख़िरी चेतावनी", "काट दिया जाएगा", "कट जाएगा", "गिरफ़्तार", "गिरफ्तार",
     "जुर्माना", "जुर्माने", "समाप्त हो जाएगा", "रुका हुआ", "वरना", "गलती से", "ग़लती से", "गैरकानूनी", "मनी लॉन्ड्रिंग",
+    # Marathi
+    "बंद होईल", "बंद केले जाईल", "बंद केला जाईल", "बंद केली जाईल", "कापली जाईल", "कापला जाईल", "कापले जाईल", "रद्द होईल",
+    "त्वरित", "ताबडतोब", "आज रात्री", "24 तास", "अडकले आहे", "अडकला आहे", "कारवाई केली जाईल", "अटक", "चुकून",
 ]
 DEVANAGARI_REWARD = [
     "इनाम", "लॉटरी", "लकी ड्रॉ", "बधाई हो", "जीते", "जीता", "जीत लिया", "कमाएँ", "कमाएं", "रोज़ कमाई", "कैशबैक",
     "मुफ़्त", "मुफ्त", "लोन मंज़ूर", "लोन मंजूर", "बोनस", "रिफ़ंड", "रिफंड", "सब्सिडी", "करोड़पति",
+    "बक्षीस", "अभिनंदन", "जिंकल", "घरबसल्या", "रुपये कमवा", "पैसे कमवा", "कर्ज मंजूर", "अनुदान",  # Marathi
 ]
 DEVANAGARI_AUTHORITY = [
     "बैंक", "आधार", "पैन", "केवाईसी", "बिजली", "दूरसंचार विभाग", "आयकर", "पुलिस", "सीबीआई", "कस्टम", "एसबीआई",
     "रिज़र्व बैंक", "बीमा", "फ़ास्टैग", "फास्टैग", "किसान", "सिम कार्ड",
+    "बँक", "पॅन", "वीज", "महावितरण", "पोलिस", "पोलीस",  # Marathi
 ]
 DEVANAGARI_REQUEST = [
     "कॉल करें", "संपर्क करें", "क्लिक करें", "भेजें", "भेज दें", "भेजिए", "अपडेट करें", "वेरिफाई करें", "दबाएँ", "दबाएं",
     "व्हाट्सऐप करें", "जुड़ें", "दावा करें", "डाउनलोड करें", "भरें", "बात करें", "रिचार्ज करें", "ऑर्डर करें", "शेयर करें",
+    "कॉल करा", "फोन करा", "संपर्क करा", "क्लिक करा", "अपडेट करा", "पाठवा", "भरा", "माहिती द्या", "सांगा", "डाउनलोड करा",  # Marathi
+    "इन्स्टॉल करा", "व्हॉट्सअॅप करा", "व्हॉट्सअ‍ॅप करा", "लिंक उघडा", "परत करा",
 ]
-DEVANAGARI_PAYMENT_ASK = re.compile(r"(रुपये|रुपए|₹|पैसे).{0,40}(भेज|ट्रांसफर|वापस)|(भेज|ट्रांसफर).{0,30}(रुपये|रुपए|₹|@)")
+DEVANAGARI_PAYMENT_ASK = re.compile(r"(रुपये|रुपए|₹|पैसे).{0,40}(भेज|ट्रांसफर|वापस)|(भेज|ट्रांसफर).{0,30}(रुपये|रुपए|₹|@)|"
+                                    r"(रुपये|रु\.|₹|पैसे).{0,40}(पाठवा|भरा|परत करा)|(पाठवा|भरा|परत करा).{0,30}(रुपये|₹|@)")  # Marathi
 DEVANAGARI_TRANSACTIONAL = [
     re.compile(r"(खाते|कार्ड)\s*x+\d{2,4}.{0,60}(डेबिट|जमा|भुगतान)", re.I),
     re.compile(r"ओटीपी है.{0,60}साझा न करें|साझा न करें.{0,60}ओटीपी"),
     re.compile(r"रिचार्ज सफल|बुक हो गया है|भेज दिया गया है|कन्फ़र्म है|कन्फर्म है|स्वीकार हो गया है"),
+    re.compile(r"खात्यातून.{0,60}(काढले|काढण्यात|वजा|डेबिट)|खात्यात.{0,60}जमा झाले|ओटीपी.{0,80}(सांगू|देऊ|शेअर करू) नका|बुक झाला आहे"),  # Marathi
 ]
 
 VIDEO_CALL = re.compile(r"\b(video call|videocall|skype|zoom call|whatsapp call|stay on (the )?call|digital arrest)\b", re.I)
@@ -145,8 +154,20 @@ def _has_word(keyword: str, lower: str) -> bool:
     return keyword in lower
 
 
+# The model was trained on Latin and Devanagari text. In any other script every letter is new to it and it calls
+# even "I'll be home at six" a scam, so its score is not used there (see predict).
+READ_SCRIPT = re.compile("[A-Za-z\u0900-\u097F]")
+UNREAD_SCRIPT = re.compile("[\u0600-\u06FF\u0980-\u0DFF\u1C50-\u1C7F\uABC0-\uABFF]")  # Urdu; Bengali to Malayalam; Santali; Manipuri
+
+
+def unread_script(text: str) -> bool:
+    """Mostly written in a script the model cannot read (links do not count)."""
+    rest = URL_PATTERN.sub(" ", text)
+    return len(UNREAD_SCRIPT.findall(rest)) > len(READ_SCRIPT.findall(rest))
+
+
 def has_devanagari(text: str) -> bool:
-    return any("ऀ" <= c <= "ॿ" for c in text)
+    return any("ऀ" <= c <= "ॿ" and c not in "।॥" for c in text)  # Bengali, Punjabi and Odia use these full stops too
 
 
 # Placeholders used by the text model. The smishing corpus ships with links and numbers already
@@ -369,9 +390,19 @@ class SMSDetector:
             p = float(self.pipeline.predict_proba([preprocess_text(unlookalike(clean_text(text)), self.mask_links)])[0][1])
         else:
             p = min(0.95, 0.05 + 0.2 * len(signals))
+        unread = unread_script(clean_text(text))
+        if unread:  # only signs that work in any language: a fake link, or a private number next to an organisation's name
+            p = min(p, self.t_susp - 0.01)
+            if a["risky_links"] or (a["phones"] and not a["links"] and a["authority"]):
+                p = self.t_susp
 
         pressure = bool(a["urgency"] or a["reward"] or a["hindi"])
         contact_channel = bool(a["risky_links"] or a["upi"] or (a["phones"] and not a["links"]))
+
+        # In Devanagari the model has seen few family chats and flags any that shares a phone number ("the plumber's
+        # number is ..."). There the rules know the scams' wording, so the model needs at least one of their signs.
+        if a["devanagari"] and not (pressure or a["authority"] or a["request"] or a["payment_ask"] or a["upi"] or a["links"]):
+            p = min(p, self.t_susp - 0.01)
 
         # Rule layer (each rule is explainable to the user)
         if a["apk"] or a["remote_app"]:
@@ -435,4 +466,5 @@ class SMSDetector:
             "score": round(p, 4),
             "confidence": round(p if verdict != "SAFE" else 1.0 - p, 3),
             "signals": signals,
+            "unread": unread,  # nothing found, but the words themselves were not checked
         }

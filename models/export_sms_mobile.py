@@ -80,7 +80,8 @@ def rules() -> dict:
     from shieldedge.advisory_playbook import APP_STEP, REMEDIATION, SUSPICIOUS_STEP
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
-             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE", "OTP_WORDS", "OTP_DIGITS"]
+             "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE", "OTP_WORDS", "OTP_DIGITS",
+             "READ_SCRIPT", "UNREAD_SCRIPT"]
 
     def pattern(rx):
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
@@ -156,7 +157,7 @@ def export_parity(path: str = PARITY_OUT) -> int:
     cases = []
     for t, sender, d, p in zip(texts, senders, docs, probs):
         res = phone.predict(t, sender=sender)
-        cases.append({"text": t, "sender": sender, "doc": d, "probability": float(p), "verdict": res["verdict"],
+        cases.append({"text": t, "sender": sender, "unread": res["unread"], "doc": d, "probability": float(p), "verdict": res["verdict"],
                       "score": res["score"], "signals": {lang: [i18n.translate_signal(x, lang) for x in res["signals"]]
                                                          for lang in i18n.LANGS}})
     os.makedirs(os.path.dirname(path), exist_ok=True)

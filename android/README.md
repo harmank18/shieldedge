@@ -3,7 +3,7 @@
 **Status (25 Dec 2026): builds, and tested on an Android 15 emulator.** Not yet tried on a real phone, or with the real Google Messages and WhatsApp apps.
 
 What was checked on the emulator, using notifications posted through `adb`:
-- **On-phone model:** gives the same score, verdict and reasons as the Python detector on 726 messages. About 2 ms per message; loading takes a few seconds, once.
+- **On-phone model:** gives the same score, verdict and reasons as the Python detector on 807 messages. About 2 ms per message; loading takes a few seconds, once.
 - **At home** (family server running on the laptop): scam texts got the full Hindi or English warning; a bank debit alert and family chat stayed quiet.
 - **Away from home** (server out of reach): a lottery scam and an `.apk` message got a Hindi warning; an OTP and family chat stayed quiet.
 - **A code during a call:** when an OTP arrives while the person is on a phone or internet call, the app shows "do not tell this code to the caller". Not on a call, it stays quiet. (Tried with a simulated phone call; internet calls use the same Android signal but were not tried.)
@@ -25,7 +25,7 @@ People tap the link in a scam SMS or WhatsApp message before checking anything. 
 - **Sender check:** a personal number that claims to be a bank is a warning sign for SMS only. In WhatsApp and Telegram everyone has a personal number, so the sender is ignored there.
 - Message text goes **only** to the ShieldEdge device on the home network, never to the internet. Nothing is stored on the phone except the settings.
 
-**Measured away from home** (team-written held-out sets, `tests/test_phone_detector.py`): warns on **75 of 80 scams** and **0 of 67 genuine messages**. Before the rules ran on the phone it was 50 of 80, and only 1 of 20 in Hindi script (now 18 of 20).
+**Measured away from home** (team-written held-out sets, `tests/test_phone_detector.py`): warns on **75 of 80 scams** and **0 of 67 genuine messages**. Before the rules ran on the phone it was 50 of 80, and only 1 of 20 in Hindi script (now 18 of 20). Marathi: 9 of 10 scams, 0 of 10 genuine (a machine-written set scored once after the rules were written). In nine scripts the model cannot read (Tamil, Bengali, Urdu...) only fake links, and private numbers next to an organisation's name, bring a warning.
 
 ## The detector on the phone
 `MobileModel.kt` is the trained model and `Detector.kt` the rule layer of `shieldedge/sms_detector.py`. The phone keeps no word lists or patterns of its own: `models/export_sms_mobile.py` writes them, with the Hindi and Hinglish wording, to `rules.json` next to the model files (about 6.5 MB, generated, not committed). **After changing a rule in Python, run the exporter and rebuild the app.** The tests compare text, score, verdict and every reason in three languages on 726 messages. The **Self-test** button in the app checks 10 golden messages.

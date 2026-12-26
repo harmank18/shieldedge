@@ -531,6 +531,9 @@ def create_family_app(url_det, sms_det, engine, runner, logger, pin: str, home: 
         return "\n".join(lines)
 
     def answer(det: dict, lang: str, kind: str, text_for_log: str) -> dict:
+        if det.get("unread") and det["verdict"] == "SAFE":  # an all-clear would be a guess
+            return {"verdict": "UNKNOWN", "kind": "LANGUAGE", "confidence": 0.0, "lang": lang, "info": [],
+                    "explanation": "", "steps": [], "caveat": ""}
         ev = engine.evaluate(det)
         out = {"verdict": ev["verdict"], "kind": kind, "confidence": ev["confidence"], "lang": lang, "info": []}
         if ev["requires_advisory"]:

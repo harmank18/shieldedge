@@ -24,6 +24,7 @@ const T = {
         ev_home: "A device on the Wi-Fi acted like it was hacked", ev_dns: "A device tried to open a scam website", ev_beacon: "A device kept contacting a suspicious server", device: "Device {ip}", this_phone: "This phone",
         sender_label: "Who sent it? (optional: the name or number at the top of the SMS, e.g. VM-SBIINB or +91 98…)",
         unknown: "A number or UPI ID alone cannot be judged",
+        unread: "ShieldEdge cannot read this language yet", unread_note: "It checked only the links, numbers and organisation names, and found nothing wrong with them. Do not act on it if it asks for money, an OTP or a PIN. Ask someone you trust to read it with you.",
         unknown_note: "ShieldEdge has no report of it in this house. It is a scam if it asks for an OTP, UPI PIN, card details, money to 'receive' money, or a screen-sharing app such as AnyDesk. Paste the whole message for a proper check.",
         trust: "In this house ShieldEdge was right {r} of {n} times you told it.",
         fb_q: "Was this answer right?", fb_yes: "Yes, right", fb_no: "No, wrong",
@@ -66,6 +67,7 @@ const T = {
         ev_home: "Wi-Fi पर एक डिवाइस हैक हुए जैसा बर्ताव कर रहा था", ev_dns: "एक डिवाइस ने धोखाधड़ी वाली वेबसाइट खोलने की कोशिश की", ev_beacon: "एक डिवाइस बार-बार किसी संदिग्ध सर्वर से जुड़ रहा था", device: "डिवाइस {ip}", this_phone: "यह फ़ोन",
         sender_label: "किसने भेजा? (वैकल्पिक: SMS के ऊपर लिखा नाम या नंबर, जैसे VM-SBIINB या +91 98…)",
         unknown: "सिर्फ़ नंबर या UPI ID से फ़ैसला नहीं हो सकता",
+        unread: "ShieldEdge अभी यह भाषा नहीं पढ़ सकता", unread_note: "इसने सिर्फ़ लिंक, नंबर और संस्थाओं के नाम जाँचे, और उनमें कोई गड़बड़ी नहीं मिली। अगर इसमें पैसे, OTP या PIN माँगा गया है, तो कुछ न करें। किसी भरोसेमंद व्यक्ति के साथ इसे पढ़ें।",
         unknown_note: "इस घर में इसकी कोई शिकायत दर्ज नहीं है। अगर यह OTP, UPI PIN, कार्ड की जानकारी, पैसे पाने के लिए पैसे, या AnyDesk जैसा स्क्रीन-शेयरिंग ऐप माँगे, तो यह धोखाधड़ी है। सही जाँच के लिए पूरा संदेश चिपकाएँ।",
         trust: "इस घर में आपके बताए {n} में से {r} बार ShieldEdge सही था।",
         fb_q: "क्या यह जवाब सही था?", fb_yes: "हाँ, सही", fb_no: "नहीं, गलत",
@@ -108,6 +110,7 @@ const T = {
         ev_home: "Wi-Fi par ek device hack hue jaisa behave kar raha tha", ev_dns: "Ek device ne scam website kholne ki koshish ki", ev_beacon: "Ek device baar-baar kisi suspicious server se jud raha tha", device: "Device {ip}", this_phone: "Yeh phone",
         sender_label: "Kisne bheja? (optional: SMS ke upar likha naam ya number, jaise VM-SBIINB ya +91 98…)",
         unknown: "Sirf number ya UPI ID se faisla nahi ho sakta",
+        unread: "ShieldEdge abhi yeh bhasha nahi padh sakta", unread_note: "Isne sirf link, number aur sansthaon ke naam jaanche, aur unmein koi gadbadi nahi mili. Agar ismein paise, OTP ya PIN maanga gaya hai, to kuch na karein. Kisi bharosemand vyakti ke saath ise padhein.",
         unknown_note: "Is ghar mein iski koi shikayat darj nahi hai. Agar yeh OTP, UPI PIN, card details, paise paane ke liye paise, ya AnyDesk jaisa screen-sharing app maange, toh yeh scam hai. Sahi check ke liye poora message paste karein.",
         trust: "Is ghar mein aapke bataye {n} mein se {r} baar ShieldEdge sahi tha.",
         fb_q: "Kya yeh jawab sahi tha?", fb_yes: "Haan, sahi", fb_no: "Nahi, galat",
@@ -213,9 +216,9 @@ function show(d) {
   const v = $("verdict");
   const level = d.verdict === "SAFE" ? "safe" : ["SUSPICIOUS", "ERROR", "UNKNOWN"].includes(d.verdict) ? "warn" : "bad";
   v.className = "verdict " + level;
-  v.textContent = d.verdict === "ERROR" ? t("error") : d.verdict === "UNKNOWN" ? t("unknown") : t(level);
+  v.textContent = d.verdict === "ERROR" ? t("error") : d.verdict === "UNKNOWN" ? t(d.kind === "LANGUAGE" ? "unread" : "unknown") : t(level);
   const info = (d.info || []).join(" ");
-  $("explain").textContent = d.verdict === "UNKNOWN" ? t("unknown_note") : d.kind === "UPI_QR"
+  $("explain").textContent = d.verdict === "UNKNOWN" ? t(d.kind === "LANGUAGE" ? "unread_note" : "unknown_note") : d.kind === "UPI_QR"
     ? [d.verdict === "SAFE" ? info : (d.explanation || info), t("qr_pay_note")].join(" ")
     : d.verdict === "SAFE" ? t("safe_note") : (d.explanation || "");
   const steps = $("steps");

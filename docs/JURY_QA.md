@@ -23,7 +23,7 @@ F1 0.913 with 9.9% false alarms, on AI-generated Indian messages from the same s
 We found and removed that ourselves. Websites are split so no site is in both training and test; with a random split, 52% of test links shared a site with training. Repeated SMS are removed before splitting. Network tests use a different day.
 
 **What does it miss?**
-Scams on trusted platforms such as Google Forms, new domains that look ordinary, and scams made only by voice call. On its own, away from home, the phone caught 75 of 80 test scams.
+Scams on trusted platforms such as Google Forms, new domains that look ordinary, and scams made only by voice call. On its own, away from home, the phone caught 75 of 80 test scams. In Tamil, Bengali, Urdu and six more scripts it checks only links, numbers and organisation names, and the family page says "ShieldEdge cannot read this language yet" instead of giving an all-clear.
 
 ## Llama and Arm
 **What does Llama do?**

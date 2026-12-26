@@ -421,3 +421,12 @@ def test_home_watch_starts_again_after_the_wifi_drops(tmp_path, monkeypatch):
     monkeypatch.setattr(fam.time, "sleep", sleep)
     start_home_guard("wlan0", HomeAlerts(), AlertLogger(str(tmp_path / "a.db")), baseline=False).join(30)
     assert len(opened) == 7 and sleeps == [20, 40, 80, 160, 300, 300, 300]
+
+
+def test_no_all_clear_for_a_language_it_cannot_read(app_db):
+    app, _ = app_db
+    c = app.test_client()
+    d = c.post("/api/check", json={"text": "அம்மா, நான் ஆறு மணிக்கு வீட்டுக்கு வருகிறேன்"}).get_json()
+    assert (d["verdict"], d["kind"]) == ("UNKNOWN", "LANGUAGE")
+    d = c.post("/api/check", json={"text": "உங்கள் SBI கணக்கு முடக்கப்படும்: http://sbi-kyc-update.top"}).get_json()
+    assert d["verdict"] == "SCAM" and d["steps"]

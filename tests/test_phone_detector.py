@@ -32,8 +32,8 @@ def phone():
 
 
 def warns(r) -> bool:
-    """Red for a scam, amber when only the model is sure (Detector.Result.level in the app)."""
-    return r["verdict"] == "SCAM" or UNEXPLAINED_SIGNAL in r["signals"]
+    """Red for a scam; amber when only the model is sure, or for a sign in a script it cannot read (Detector.Result.level)."""
+    return r["verdict"] == "SCAM" or UNEXPLAINED_SIGNAL in r["signals"] or r["unread"] and r["verdict"] == "SUSPICIOUS"
 
 
 def test_held_out_messages(phone):
@@ -41,8 +41,8 @@ def test_held_out_messages(phone):
     hit = [warns(phone.predict(t)) for t in d.message]
     scams = sum(h for h, lab in zip(hit, d.label) if lab != "ham")
     false = sum(h for h, lab in zip(hit, d.label) if lab == "ham")
-    assert (d.label != "ham").sum() == 80 and scams >= 75   # 50 of 80 before the rule layer ran on the phone
-    assert (d.label == "ham").sum() == 67 and false == 0
+    assert (d.label != "ham").sum() == 108 and scams >= 102   # without the rule layer the first 80 gave 50
+    assert (d.label == "ham").sum() == 104 and false == 0
 
 
 @pytest.mark.parametrize("text", [

@@ -290,7 +290,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 | Item | Laptop (i5-1235U) | Raspberry Pi 5 |
 |---|---|---|
 | Detector models | 10 MB total | same files |
-| Per-input detection (URL / SMS / one flow) | 5.5 / 3.4 / 11.6 ms | 8.4 / 5.6 / 10.9 ms |
+| Per-input detection (URL / SMS / one flow) | 5.0 / 3.6 / 11.5 ms | 8.4 / 5.6 / 10.9 ms |
 | Python process with all detectors loaded | about 320 MB RSS | 325 MB RSS |
 | Llama runner (separate process) | 1.08 GB peak | 1.08 GB peak |
 | Thermals after the full benchmark | – | 49.6 °C, never throttled (no fan) |
@@ -315,7 +315,11 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - Pin the Llama threads to separate cores and test speculative or shorter-prompt decoding on the Pi.
 - Live, permission-scoped capture with windowed flow features for DDoS/C2.
 - An Android front-end (share-intent for links, SMS reading with consent).
-- More Indian training data in Hindi, Marathi and Tamil.
+- More Indian training data in Hindi, Marathi and Tamil. Today the model reads only Latin and Devanagari letters. For Gujarati,
+  Tamil, Telugu, Kannada, Bengali, Punjabi, Malayalam, Odia and Urdu, ShieldEdge ignores its score and checks only links, numbers
+  and organisation names (18 of 18 scams and 0 of 27 genuine messages warned, on machine-written messages made together with
+  the rule, so this shows the rule works, not field accuracy). When it finds nothing it says it cannot read the language
+  instead of giving an all-clear.
 - An evaluation of Llama 3.2 3B and QAT/SpinQuant INT4 checkpoints for explanation quality.
 - Text-to-speech output.
 
@@ -378,7 +382,7 @@ advice when translating.
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
 | SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
 | Phone on its own, away from home: held-out scams warned / genuine warned | 50 of 80 (Hindi script 1 of 20) / 0 of 67 | 75 of 80 (Hindi script 18 of 20) / 0 of 67, with the full rule layer in Kotlin |
-| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 726 of 726 cases, on an Android 15 emulator |
+| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 807 of 807 cases, on an Android 15 emulator |
 | Time from a message arriving to the warning (emulator on the laptop) | about 5 s away from home | 0.5–1.5 s |
 | Genuine bank sites on RBI's new `.bank.in` ending | flagged as impersonation or phishing | trusted; look-alikes (`hdfc-bank.in`, `sbi.bank.in.evil.top`) still flagged |
 | Alerts for one tap on a scam link (IPv4, IPv6 and repeat lookups) | up to 4 | 1 |

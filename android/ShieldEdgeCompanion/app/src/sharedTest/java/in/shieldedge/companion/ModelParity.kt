@@ -23,6 +23,7 @@ object ModelParity {
             if (diff >= 1e-6) wrong += "score of <$text> is off by $diff"
             val r = detector.check(text, if (c.isNull("sender")) null else c.getString("sender"))
             same("verdict", c.getString("verdict"), r.verdict)
+            same("unread", c.getBoolean("unread"), r.unread)
             if (abs(c.getDouble("score") - r.score) > 1e-4) wrong += "final score of <$text>: ${c.getDouble("score")} ${r.score}"
             for (lang in listOf("en", "hi", "hinglish")) {
                 val signals = c.getJSONObject("signals").getJSONArray(lang)

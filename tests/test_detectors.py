@@ -315,3 +315,32 @@ def test_models_are_read_once_and_reread_when_changed(tmp_path):
 def test_messages_with_a_one_time_code(text, code):
     from shieldedge.sms_detector import OTP_DIGITS, OTP_WORDS
     assert bool(OTP_WORDS.search(text) and OTP_DIGITS.search(text)) is code
+
+
+@pytest.mark.parametrize("url_model", [True, False])  # the home device and the phone
+def test_scripts_the_model_cannot_read(url_model):
+    """Tamil, Urdu, Bengali...: the model's score means nothing there, so only links, numbers and names count."""
+    import pandas as pd
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib", url_model=url_model)
+    d = pd.read_csv("data/curated/india_sms_scripts_test.csv")
+    assert d.source.nunique() == 9
+    for r in d.itertuples():
+        res = det.predict(r.message)
+        assert res["unread"] and (res["verdict"] != "SAFE") == (r.label == "spam"), (r.message, res)
+        assert res["verdict"] == "SAFE" or res["signals"], r.message      # every warning has a reason
+        assert not any("Devanagari" in s for s in res["signals"]), r.message  # Bengali and Odia share its full stop
+    for readable in ("आपका SBI खाता ब्लॉक है", "Mummy, ghar aa raha hoon", "Hi, meet at 6? \u0b85\u0bae\u0bcd\u0bae\u0bbe", "123456", ""):
+        assert not det.predict(readable)["unread"], readable
+
+
+def test_marathi_and_shared_phone_numbers():
+    import pandas as pd
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib", url_model=False)
+    for name in ("marathi_dev", "marathi_test"):
+        d = pd.read_csv(f"data/curated/india_sms_{name}.csv")
+        wrong = [m for m, lab in zip(d.message, d.label) if (det.predict(m)["verdict"] != "SAFE") != (lab == "spam")]
+        assert not wrong, wrong
+    for text in ("प्लंबर का नंबर 9822098220 है", "भैया, दुकान का नया नंबर 9823012938 है, शाम को फ़ोन करना"):
+        assert det.predict(text)["verdict"] == "SAFE", text

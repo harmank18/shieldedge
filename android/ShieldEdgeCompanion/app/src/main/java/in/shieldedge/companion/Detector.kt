@@ -15,11 +15,11 @@ class Detector private constructor(private val model: MobileModel, private val r
     enum class Level { SCAM, CAREFUL, QUIET }
 
     /** [signals] are the reasons in English; say() puts them in the family's language. */
-    data class Result(val verdict: String, val score: Double, val signals: List<String>) {
-        /** Red needs a reason the person can see; a sure model without one asks for care; anything weaker stays quiet. */
+    data class Result(val verdict: String, val score: Double, val signals: List<String>, val unread: Boolean = false) {
+        /** Red needs a reason the person can see. Care: the model is sure without one, or there is one in a script it cannot read. */
         val level get() = when {
             verdict == "SCAM" -> Level.SCAM
-            verdict == "SUSPICIOUS" && UNEXPLAINED in signals -> Level.CAREFUL
+            verdict == "SUSPICIOUS" && (unread || UNEXPLAINED in signals) -> Level.CAREFUL
             else -> Level.QUIET
         }
     }
@@ -79,7 +79,8 @@ class Detector private constructor(private val model: MobileModel, private val r
         for (l in risky.take(2)) signals += "Contains a link to ${l.host}, which ${l.reason}"
         if (upi) signals += "Asks for money to a UPI ID" else if (paymentAsk) signals += "Asks you to send or pay money"
         if (phone != null) signals += "Asks you to contact a private mobile number (XXXXXX${phone.takeLast(4)})"
-        if (text.any { it in '\u0900'..'\u097F' }) signals += DEVANAGARI
+        val devanagari = text.any { it in '\u0900'..'\u097F' && it !in "।॥" }
+        if (devanagari) signals += DEVANAGARI
         if (arrest && !advice) signals.add(0, "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)")
         if (secrecy) signals += "Tells you to keep it secret from family, a classic pressure trick"
         if (apk) signals.add(0, "Asks you to install an app file (.apk) from outside the Play Store; it can read your OTPs and take over your phone")
@@ -89,7 +90,13 @@ class Detector private constructor(private val model: MobileModel, private val r
         val tScam = model.thresholdScam
         val tSusp = model.thresholdSuspicious
         var p = model.probability(raw)
+        val rest = rx("URL_PATTERN").replace(text, " ")
+        val unread = rx("UNREAD_SCRIPT").findAll(rest).count() > rx("READ_SCRIPT").findAll(rest).count()
+        if (unread) {  // the model cannot read it
+            p = if (risky.isNotEmpty() || phone != null && orgs.isNotEmpty()) tSusp else minOf(p, tSusp - 0.01)
+        }
         val pressure = urgencyHits.isNotEmpty() || rewardHits.isNotEmpty() || hindiHits.isNotEmpty()
+        if (devanagari && !(pressure || orgs.isNotEmpty() || request || paymentAsk || upi || links.isNotEmpty())) p = minOf(p, tSusp - 0.01)
         val app = apk || remoteApp != null
         if (app) p = maxOf(p, tScam)
         if (arrest && !advice) p = maxOf(p, tScam)
@@ -136,10 +143,9 @@ class Detector private constructor(private val model: MobileModel, private val r
         }
         val verdict = if (p >= tScam) "SCAM" else if (p >= tSusp) "SUSPICIOUS" else "SAFE"
         if (verdict == "SAFE") signals.retainAll { it.startsWith("Contains a link") }
-        return Result(verdict, p, signals)
+        return Result(verdict, p, signals, unread)
     }
 
-    /** One reason in the family's language ("hi", "hinglish" or "en"). */
     /** Whether the message carries a one-time code. */
     fun hasCode(raw: String): Boolean {
         val text = MobileModel.cleanText(raw)
@@ -160,6 +166,7 @@ class Detector private constructor(private val model: MobileModel, private val r
         }
     }
 
+    /** One reason in the family's language ("hi", "hinglish" or "en"). */
     fun say(signal: String, lang: String): String {
         if (lang == "en") return signal
         for ((pattern, hi, hinglish) in translations) {
