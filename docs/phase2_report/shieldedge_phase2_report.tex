@@ -240,7 +240,9 @@ The assistant turn is pre-filled with ``This message'' / ``This link'' / ``This 
 \end{figure}
 
 \subsection{Android app: a warning when the message arrives}
-The app listens for new notifications from SMS and chat apps and checks each message on the phone in about 2\,ms. The trained SMS model is exported without scikit-learn and runs in Kotlin with the same rule layer. On \textbf{813 of 813} test messages the phone gives the same score, verdict and reasons, in three languages, as the Python detector. The phone warns first; at home the Pi then adds the link model's answer and can withdraw a warning.
+The app listens for new notifications from SMS and chat apps and checks each message on the phone in about 2\,ms. The trained SMS model is exported without scikit-learn and runs in Kotlin with the same rule layer. On \textbf{824 of 824} test messages the phone gives the same score, verdict and reasons, in three languages, as the Python detector. The phone warns first; at home the Pi then adds the link model's answer and can withdraw a warning.
+
+\textbf{ShieldEdge Live.} The same detector also runs in a web browser, on a page showing a virtual home (\texttt{./scripts/live.sh}). A visitor sends the family a scam, with and without ShieldEdge, or writes one. It agrees with the Python detector on the same 824 messages and keeps working offline. The Wi-Fi scenes on that page are replays and are labelled as such.
 \begin{itemize}
   \item \textbf{Red or amber.} Red needs a visible reason. Amber means ``be careful''. Anything weaker stays quiet, because a warning system that is often wrong gets switched off.
   \item \textbf{One-time codes during a call.} Many people lose money by reading a code to a caller. When a code arrives during a call, the app says: do not tell it to anyone. Android~15 hides such messages from other apps, so there the app reacts to the hidden notice and never sees the code.
@@ -462,7 +464,7 @@ Nine scripts the model cannot read (18 / 27)$^{\ddagger}$ & family messages flag
 Disguised scams: invisible / look-alike characters & 67\% / 87\% & \textbf{100\% / 100\%} \\
 ``Hello'' and other messages of up to four plain words & flagged as suspicious & quiet; costs 2 of 1,045 smishing detections \\
 Phone on its own, away from home (80 / 67) & 50 of 80, 0 false alarms & \textbf{75 of 80}, 0 false alarms \\
-Phone compared with the Python detector & -- & identical on 813 of 813 messages \\
+Phone compared with the Python detector & -- & identical on 824 of 824 messages \\
 Message arrives to warning shown (emulator) & about 5\,s away from home & \textbf{0.5--1.5\,s} \\
 Scam link tapped at home & page opens & blocked before it loads \\
 Phishing domains looked up at home & -- & 16 of 16 caught; 1 of 62 everyday names flagged, then fixed \\
@@ -490,7 +492,7 @@ Zero-shot & 18/19 & 0 & 0 \\
 \end{tabular}
 \end{table}
 
-\textbf{Tests.} 232 automated Python tests (45 in Phase~1) and the app's own tests on the JVM and an Android~15 emulator all pass on the laptop. \pending{Python tests on the Pi} They cover detector verdicts, genuine bank messages staying SAFE, malformed input, output validation, the fallback when the runner is missing, and prompt-injection attempts.
+\textbf{Tests.} 250 automated Python tests (45 in Phase~1) and the app's own tests on the JVM and an Android~15 emulator all pass on the laptop. \pending{Python tests on the Pi} They cover detector verdicts, genuine bank messages staying SAFE, malformed input, output validation, the fallback when the runner is missing, and prompt-injection attempts.
 
 \textbf{Example (Raspberry Pi~5, offline).} Input SMS: \emph{``Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz''}. Verdict \textbf{SCAM} (89\%), with the signals: Hindi/Hinglish pressure phrases (``band ho jayega'', ``khata band'', ``turant''), a trusted name (KYC, SBI), and a link that pretends to be SBI but is not an official SBI website. Llama then explains the threat in plain English, and the playbook lists: don't click or reply; never share OTP, UPI PIN or CVV; report on Sanchar Saathi (Chakshu), and call 1930 if money was lost.
 

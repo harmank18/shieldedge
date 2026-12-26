@@ -60,3 +60,4 @@ android/ShieldEdgeCompanion/app/src/sharedTest/assets/parity.json
 android/ShieldEdgeCompanion/.gradle/
 android/ShieldEdgeCompanion/.kotlin/
 android/ShieldEdgeCompanion/local.properties
+live/model/

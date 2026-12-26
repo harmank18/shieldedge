@@ -185,6 +185,14 @@ replaced by the template explanation (`results/prompt_eval_*.json`).
 
 ---
 
+## Try it without any hardware: ShieldEdge Live
+
+`./scripts/live.sh`, then open <http://localhost:8095>. A virtual Indian home: send the family a scam, first without
+ShieldEdge and then with it, write your own scam, or take the ten-question Scam Drill, in English, Hindi or Hinglish.
+The **real SMS detector runs inside the browser** (`live/detector.js`, no libraries): same score, verdict and reasons as
+Python on 824 of 824 test messages. After the first visit it also opens and works with no internet, and the page is not
+allowed to contact any other site. The hacked-TV alert and the blocked page are replays, and the page says so.
+
 ## Phase 2 additions (in progress)
 
 Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network validation follow.
@@ -321,6 +329,7 @@ shieldedge/
   beacon.py                   experimental: new clockwork-regular connections from one device (--beacons)
   dns_watch.py                phishing domains looked up by devices at home (live mode)
   dns_shield.py               scam shield: the home's DNS server, blocks scam domains before they open
+live/                        ShieldEdge Live: the virtual home, the browser detector and the Scam Drill
 android/ShieldEdgeCompanion/  Android app: warns from SMS/WhatsApp notifications the moment a scam arrives (tested on an emulator)
   i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
   family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)

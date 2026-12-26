@@ -382,7 +382,7 @@ advice when translating.
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
 | SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
 | Phone on its own, away from home: held-out scams warned / genuine warned | 50 of 80 (Hindi script 1 of 20) / 0 of 67 | 75 of 80 (Hindi script 18 of 20) / 0 of 67, with the full rule layer in Kotlin |
-| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 813 of 813 cases, on an Android 15 emulator |
+| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 824 of 824 cases, on an Android 15 emulator; the browser version (`live/detector.js`) too |
 | Time from a message arriving to the warning (emulator on the laptop) | about 5 s away from home | 0.5–1.5 s |
 | Genuine bank sites on RBI's new `.bank.in` ending | flagged as impersonation or phishing | trusted; look-alikes (`hdfc-bank.in`, `sbi.bank.in.evil.top`) still flagged |
 | Alerts for one tap on a scam link (IPv4, IPv6 and repeat lookups) | up to 4 | 1 |

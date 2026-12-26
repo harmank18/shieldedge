@@ -68,4 +68,5 @@ Encrypted DNS (Android "Private DNS") goes around the scam shield, and the Pi se
 A real phone with the real WhatsApp and SMS apps (the app was tested on an Android 15 emulator with simulated notifications); the Phase 2 features on the Raspberry Pi; a real home network; and real families. Update this list as January's work is done.
 
 **Can I try it now?**
+Yes, without any hardware: `./scripts/live.sh` opens ShieldEdge Live, a virtual home where you send the family a scam. The real SMS detector runs in your own browser, so you can switch off the internet and write your own scam. The Wi-Fi scenes are replays and are labelled so.
 `./scripts/demo_phase2.sh` runs the family page, home alerts and scam shield on any Linux laptop, with throwaway data.

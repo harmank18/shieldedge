@@ -110,6 +110,18 @@ UNEXPLAINED_SIGNAL = "The wording resembles known scam messages, but no specific
 ARREST_SIGNAL = "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)"
 SECRECY_SIGNAL = "Tells you to keep it secret from family, a classic pressure trick"
 
+# "Scan this QR / enter your UPI PIN to receive your refund". A PIN or a QR scan only ever sends money.
+_PAY = r"(upi pin|mpin|scan\b.{0,20}\bqr|qr\b.{0,20}\bscan|qr.{0,12}स्कैन|यूपीआई पिन)"
+_GET = (r"((receive|get|claim|collect)\b.{0,25}(money|refund|cashback|amount|payment|prize|rs\.?\s*\d|₹)|"
+        r"(paise|paisa|refund|cashback)\b.{0,12}\b(paane|pane|lene) ke liye|(पैसे|पैसा|रिफंड|रिफ़ंड|कैशबैक).{0,12}(पाने|लेने) के लिए)")
+RECEIVE_TRICK = re.compile(_PAY + r".{0,50}" + _GET + "|" + _GET + r".{0,50}" + _PAY, re.I)
+_NOT = r"(\b(never|not|no need|don't|dont|nahi|nahin|without)\b|नहीं|कभी)"
+RECEIVE_DENIED = re.compile(_NOT + r".{0,60}" + _PAY + r".{0,60}" + _GET + "|" + _PAY + r".{0,30}" + _NOT + r".{0,50}" + _GET
+                            + "|" + _GET + r".{0,50}" + _PAY + r".{0,30}" + _NOT, re.I)
+RECEIVE_SIGNAL = "Says to scan a QR code or enter your UPI PIN to receive money; that only ever takes money out of your account"
+# Things a message is about, not organisations that send it
+NOT_SENDERS = ["electricity", "bijli", "police", "customs", "gst", "aadhaar", "aadhar", "fastag"]
+
 REMOTE_ACCESS_APPS = re.compile(r"\b(anydesk|any desk|teamviewer|team viewer|quicksupport|quick support|rustdesk|"
                                 r"airdroid|ammyy|supremo|alpemix)\b", re.I)
 INSTALL_WORDS = re.compile(r"\b(install|download|share (the )?(\d+ digit )?code|open (the )?app)\b|इंस्टॉल|डाउनलोड", re.I)
@@ -127,7 +139,7 @@ TRANSACTIONAL_PATTERNS = [
     re.compile(r"\bpnr\s*\d{10}\b", re.I),
     re.compile(r"\bbooking (no\.?|id)?\s*\d+.*confirmed\b", re.I),
 ]
-PAYMENT_ASK = re.compile(r"\b(send|return|transfer|pay|bhejo|bhej de)\b.*(@\w+|rs\.?\s*\d|₹)", re.I)
+PAYMENT_ASK = re.compile(r"\b(send|return|transfer|pay|bhejo|bhej (?:de|do|dena|dein|dijiye))\b.*(@\w+|rs\.?\s*\d|₹)", re.I)
 
 UPI_PATTERN = re.compile(r"[\w.\-]+@(ok[a-z]+|upi|ybl|axl|paytm|ibl|apl|icici|sbi|hdfcbank|pthdfc|ptaxis|ptsbi|ptyes)\b", re.I)
 URL_PATTERN = re.compile(r"(https?://\S+|www\.\S+|\b[a-z0-9\-]+(\.[a-z0-9\-]+)*\.(com|in|xyz|top|online|site|click|icu|vip|"
@@ -343,7 +355,8 @@ class SMSDetector:
             "devanagari": has_devanagari(text),
             "digital_arrest": bool(VIDEO_CALL.search(view) and LAW_THREAT.search(view)),
             "secrecy": bool(SECRECY.search(view)),
-            "advisory": bool(ADVISORY.search(view)) and bool(ADVISORY_SOURCE.search(lower)),
+            "advisory": bool(ADVISORY.search(view)) and bool(ADVISORY_SOURCE.search(lower)) or bool(RECEIVE_DENIED.search(view)),
+            "receive_trick": bool(RECEIVE_TRICK.search(view)) and not RECEIVE_DENIED.search(view),
             "apk": bool(APK_PATTERN.search(text)),
             "remote_app": (REMOTE_ACCESS_APPS.search(view).group(1) if REMOTE_ACCESS_APPS.search(view)
                            and INSTALL_WORDS.search(view) else ""),
@@ -381,6 +394,8 @@ class SMSDetector:
             s.append(SECRECY_SIGNAL)
         if a["apk"]:
             s.insert(0, APK_SIGNAL)
+        if a["receive_trick"]:
+            s.insert(0, RECEIVE_SIGNAL)
         if a["remote_app"]:
             s.insert(0, REMOTE_SIGNAL.format(app=a["remote_app"].title().replace(" ", "")))
         return s
@@ -411,40 +426,44 @@ class SMSDetector:
             p = min(p, self.t_susp - 0.01)
 
         # Rule layer (each rule is explainable to the user)
-        if a["apk"] or a["remote_app"]:
-            p = max(p, self.t_scam)  # app files and screen-sharing requests have no genuine use in an SMS
+        never_genuine = a["apk"] or a["remote_app"] or a["receive_trick"]
+        if never_genuine:
+            p = max(p, self.t_scam)  # app files, screen-sharing requests and "enter your PIN to receive money"
         if a["digital_arrest"] and not a["advisory"]:
             p = max(p, self.t_scam)  # no real officer arrests or questions anyone over a video call
         elif a["secrecy"] and (pressure or a["authority"]):
             p = max(p, self.t_susp)
-        if a["advisory"] and not (a["risky_links"] or a["payment_ask"] or a["upi"] or a["apk"] or a["remote_app"]
+        if a["advisory"] and not (a["risky_links"] or a["payment_ask"] or a["upi"] or never_genuine
                                   or (a["phones"] and not a["links"])):
             p = min(p, self.t_susp - 0.01)  # official safety advice ("police never arrest on video calls, call 1930")
             signals = []
         if a["risky_links"] and (pressure or a["authority"] or a["request"]):
             p = max(p, self.t_scam)
-        elif contact_channel and pressure and (a["authority"] or a["request"]):
+        elif contact_channel and pressure and (a["authority"] or a["request"] or a["payment_ask"]):
             p = max(p, self.t_scam)
         elif a["payment_ask"] and pressure:
             p = max(p, self.t_susp)
         if (a["transactional"] and not a["risky_links"] and not a["payment_ask"] and not (a["phones"] and pressure)
-                and not a["apk"] and not a["remote_app"]):
+                and not never_genuine):
             p = min(p, self.t_susp - 0.01)  # genuine-looking bank/OTP/delivery message
             signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
 
-        if a["official_links"] and not (a["upi"] or a["phones"] or a["apk"] or a["remote_app"] or a["digital_arrest"]
+        if a["official_links"] and not (a["upi"] or a["phones"] or never_genuine or a["digital_arrest"]
                                         or a["secrecy"] or SECRET_CODE.search(unlookalike(clean_text(text)))):
             p = min(p, self.t_susp - 0.01)  # the only way to act on it is the organisation's own website
 
         # Sender check (only when the sender is known, e.g. typed on the family page or --sender)
         kind, core = classify_sender(sender)
         orgs = [o for o in a["authority"] if o.isascii() and o.isalpha() and len(o) >= 3 and o not in ("kyc", "pan")]
+        wants = bool(pressure or a["request"] or a["payment_ask"] or contact_channel or never_genuine)
+        if kind == "header" or not wants:  # nobody signs as "electricity"; family also writes "paid the electricity bill"
+            orgs = [o for o in orgs if o not in NOT_SENDERS]
         if kind == "mobile" and orgs:
-            p = max(p, self.t_scam)
+            p = max(p, self.t_scam if wants else self.t_susp)
             signals.insert(0, MOBILE_SENDER_SIGNAL.format(orgs=", ".join(x.upper() for x in orgs[:2])))
         elif kind == "header" and orgs:
             if any(o[:4] in core.lower() for o in orgs):
-                if not (a["risky_links"] or a["payment_ask"] or a["apk"] or a["remote_app"] or a["digital_arrest"]):
+                if not (a["risky_links"] or a["payment_ask"] or never_genuine or a["digital_arrest"]):
                     p = min(p, self.t_susp - 0.01)  # registered header of the organisation it names
                     signals = [x for x in signals if not x.startswith("Uses the name of a trusted")]
             else:

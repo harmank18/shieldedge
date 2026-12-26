@@ -8,6 +8,8 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
 
 import pandas as pd
 import pytest
@@ -73,3 +75,13 @@ def test_parity_cases_reach_every_sms_signal(exporter, tmp_path):
                  "Contains a link that")
     missing = [r.pattern for r in rows[start:end] if not r.pattern.startswith(home_only) and not any(r.fullmatch(s) for s in seen)]
     assert not missing
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_browser_detector_equals_python(exporter, tmp_path):
+    """live/detector.js, the detector in the "ShieldEdge Live" page."""
+    exporter.export(str(tmp_path))
+    exporter.export_parity(str(tmp_path / "parity.json"))
+    r = subprocess.run(["node", os.path.join(BASE, "live", "parity.mjs"), str(tmp_path), str(tmp_path / "parity.json")],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr

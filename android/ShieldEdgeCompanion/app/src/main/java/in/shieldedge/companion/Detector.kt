@@ -64,7 +64,8 @@ class Detector private constructor(private val model: MobileModel, private val r
         val paymentAsk = rx("PAYMENT_ASK").containsMatchIn(view) || rx("DEVANAGARI_PAYMENT_ASK").containsMatchIn(view)
         val arrest = rx("VIDEO_CALL").containsMatchIn(view) && rx("LAW_THREAT").containsMatchIn(view)
         val secrecy = rx("SECRECY").containsMatchIn(view)
-        val advice = rx("ADVISORY").containsMatchIn(view) && rx("ADVISORY_SOURCE").containsMatchIn(lower)
+        val advice = rx("ADVISORY").containsMatchIn(view) && rx("ADVISORY_SOURCE").containsMatchIn(lower) || rx("RECEIVE_DENIED").containsMatchIn(view)
+        val receiveTrick = rx("RECEIVE_TRICK").containsMatchIn(view) && !rx("RECEIVE_DENIED").containsMatchIn(view)
         val apk = rx("APK_PATTERN").containsMatchIn(text)
         val remoteApp = rx("REMOTE_ACCESS_APPS").find(view)?.groupValues?.get(1)?.takeIf { rx("INSTALL_WORDS").containsMatchIn(view) }
         // An unknown but clean-looking domain is only risky next to a money lure
@@ -84,6 +85,7 @@ class Detector private constructor(private val model: MobileModel, private val r
         if (arrest && !advice) signals.add(0, "Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam)")
         if (secrecy) signals += "Tells you to keep it secret from family, a classic pressure trick"
         if (apk) signals.add(0, "Asks you to install an app file (.apk) from outside the Play Store; it can read your OTPs and take over your phone")
+        if (receiveTrick) signals.add(0, "Says to scan a QR code or enter your UPI PIN to receive money; that only ever takes money out of your account")
         if (remoteApp != null) signals.add(0, "Asks you to install a screen-sharing app (${titled(remoteApp)}); scammers use it to watch and control your phone")
 
         // Rule layer, in the order of SMSDetector.predict
@@ -99,40 +101,42 @@ class Detector private constructor(private val model: MobileModel, private val r
         val signs = pressure || orgs.isNotEmpty() || request || paymentAsk || upi || links.isNotEmpty()
         if (!signs && (devanagari || anyPhone == null && !rx("MASKED").containsMatchIn(raw) &&
                 text.split(SPACES).count { it.isNotEmpty() } <= rules.getInt("short_chat_words"))) p = minOf(p, tSusp - 0.01)
-        val app = apk || remoteApp != null
-        if (app) p = maxOf(p, tScam)
+        val neverGenuine = apk || remoteApp != null || receiveTrick
+        if (neverGenuine) p = maxOf(p, tScam)
         if (arrest && !advice) p = maxOf(p, tScam)
         else if (secrecy && (pressure || orgs.isNotEmpty())) p = maxOf(p, tSusp)
-        if (advice && !(risky.isNotEmpty() || paymentAsk || upi || app || phone != null)) {
+        if (advice && !(risky.isNotEmpty() || paymentAsk || upi || neverGenuine || phone != null)) {
             p = minOf(p, tSusp - 0.01)
             signals = mutableListOf()
         }
         if (risky.isNotEmpty() && (pressure || orgs.isNotEmpty() || request)) p = maxOf(p, tScam)
-        else if ((risky.isNotEmpty() || upi || phone != null) && pressure && (orgs.isNotEmpty() || request)) p = maxOf(p, tScam)
+        else if ((risky.isNotEmpty() || upi || phone != null) && pressure && (orgs.isNotEmpty() || request || paymentAsk)) p = maxOf(p, tScam)
         else if (paymentAsk && pressure) p = maxOf(p, tSusp)
-        if (transactional.any { it.containsMatchIn(view) } && risky.isEmpty() && !paymentAsk && !(anyPhone != null && pressure) && !app) {
+        if (transactional.any { it.containsMatchIn(view) } && risky.isEmpty() && !paymentAsk && !(anyPhone != null && pressure) && !neverGenuine) {
             p = minOf(p, tSusp - 0.01)
             signals.removeAll { it.startsWith(TRUSTED_NAME) }
         }
 
         val officialLinks = links.isNotEmpty() && links.all { it.official && officialBrand(it.host) !in openPlatforms } &&
             rx("URL_PATTERN").findAll(text).none { '@' in it.value }
-        if (officialLinks && !(upi || anyPhone != null || app || arrest || secrecy || rx("SECRET_CODE").containsMatchIn(view))) {
+        if (officialLinks && !(upi || anyPhone != null || neverGenuine || arrest || secrecy || rx("SECRET_CODE").containsMatchIn(view))) {
             p = minOf(p, tSusp - 0.01)  // the only way to act on it is the organisation's own website
         }
 
         val (kind, header) = classifySender(sender)
-        val named = orgs.filter { o -> o.all { it in 'a'..'z' } && o.length >= 3 && o != "kyc" && o != "pan" }
+        val wants = pressure || request || paymentAsk || risky.isNotEmpty() || upi || phone != null || neverGenuine
+        val notSenders = if (kind == "header" || !wants) words("not_senders") else emptyList()
+        val named = orgs.filter { o -> o !in notSenders && o.all { it in 'a'..'z' } && o.length >= 3 && o != "kyc" && o != "pan" }
         if (named.isNotEmpty()) {
             val names = named.take(2).joinToString(", ") { it.uppercase() }
             if (kind == "mobile") {
-                p = maxOf(p, tScam)
+                p = maxOf(p, if (wants) tScam else tSusp)
                 signals.add(0, "Sent from a personal number but names $names; banks and offices use registered sender IDs")
             } else if (kind == "header") {
                 if (named.none { it.take(4) in header.lowercase() }) {
                     p = maxOf(p, tSusp)
                     signals.add(0, "The sender ID $header does not match $names, the name used in the message")
-                } else if (!(risky.isNotEmpty() || paymentAsk || app || arrest)) {
+                } else if (!(risky.isNotEmpty() || paymentAsk || neverGenuine || arrest)) {
                     p = minOf(p, tSusp - 0.01)
                     signals.removeAll { it.startsWith(TRUSTED_NAME) }
                 }

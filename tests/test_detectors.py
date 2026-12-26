@@ -352,3 +352,38 @@ def test_a_few_ordinary_words_are_not_suspicious(text):
     det = SMSDetector("models/sms_pipeline.joblib", url_model=False)
     assert det.predict(text)["verdict"] == "SAFE"
     assert det.predict(text + " http://sbi-kyc.top")["verdict"] != "SAFE"  # a few words with a bad link still warn
+
+
+@pytest.mark.parametrize("text", [
+    "Your refund of Rs 4,999 is ready. Scan the QR and enter UPI PIN to receive the money: refund.desk@ybl",
+    "Enter your UPI PIN to receive Rs 2,000 cashback",
+    "To get your refund, scan this QR code",
+    "Paise paane ke liye QR scan karein aur UPI PIN daalein",
+    "पैसे पाने के लिए QR कोड स्कैन करें और UPI PIN डालें"])
+def test_paying_is_never_receiving(text):
+    from shieldedge import i18n
+    from shieldedge.sms_detector import SMSDetector
+    r = SMSDetector("models/sms_pipeline.joblib", url_model=False).predict(text)
+    assert r["verdict"] == "SCAM" and "to receive money" in r["signals"][0], r
+    assert "UPI PIN" in i18n.translate_signal(r["signals"][0], "hi") != r["signals"][0]
+
+
+@pytest.mark.parametrize("text,sender", [
+    ("You never need to enter your UPI PIN or scan a QR code to receive money. -NPCI", "VM-NPCIIN"),
+    ("UPI PIN is not required to receive money. Beware of fraud.", "VM-HDFCBK"),
+    ("पैसे पाने के लिए UPI PIN की ज़रूरत नहीं होती", "VM-SBIINB"),
+    ("Scan the QR code at the gate to get your entry pass", None),
+    ("Your electricity bill of Rs 1,840 is due on 5 Jan. Pay at https://www.tatapower.com or at any payment counter.", "VK-TATAPW"),
+    ("Your Aadhaar is now linked with your UAN", "VM-EPFOHO"),
+    ("Papa, bijli ka bill bhar diya", "+91 98230 12938"),
+    ("Police station ke paas hoon, 10 minute mein aata hoon", "9823012938")])
+def test_ordinary_messages_that_only_look_like_it(text, sender):
+    from shieldedge.sms_detector import SMSDetector
+    assert SMSDetector("models/sms_pipeline.joblib", url_model=False).predict(text, sender=sender)["verdict"] == "SAFE"
+
+
+def test_new_number_scam_in_hinglish():
+    from shieldedge.sms_detector import SMSDetector
+    d = SMSDetector("models/sms_pipeline.joblib", url_model=False)
+    assert d.predict("Hi Papa, mera phone toot gaya, yeh mera naya number hai. Please turant Rs 15,000 bhej do rohan.new@ybl par")["verdict"] == "SCAM"
+    assert d.predict("Papa doodh ke liye 100 bhej do", sender="Riya")["verdict"] == "SAFE"

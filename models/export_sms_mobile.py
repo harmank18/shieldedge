@@ -81,7 +81,7 @@ def rules() -> dict:
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
              "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE", "OTP_WORDS", "OTP_DIGITS",
-             "READ_SCRIPT", "UNREAD_SCRIPT", "MASKED"]
+             "READ_SCRIPT", "UNREAD_SCRIPT", "MASKED", "RECEIVE_TRICK", "RECEIVE_DENIED"]
 
     def pattern(rx):
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
@@ -97,6 +97,7 @@ def rules() -> dict:
         "open_platforms": list(sms.OPEN_PLATFORMS), "shared_hosting": list(url.SHARED_HOSTING),
         "shorteners": sorted(url.SHORTENER_DOMAINS), "suspicious_tlds": sorted(url.SUSPICIOUS_TLDS),
         "multi_part_tlds": sorted(url.MULTI_PART_TLDS), "glue_words": sorted(url._GLUE_WORDS), "short_chat_words": sms.SHORT_CHAT_WORDS,
+        "not_senders": sms.NOT_SENDERS,
         "translations": [list(row) for row in i18n._SIGNALS],
         "steps": {"en": [REMEDIATION["SMS"][0], SUSPICIOUS_STEP, APP_STEP],
                   **{lang: [t["SMS"][0], t["suspicious"], i18n.APP_STEP_I18N[lang]] for lang, t in i18n.REMEDIATION_I18N.items()}},
@@ -113,6 +114,12 @@ AWKWARD = ["", "x", "hello", "Hello,\u00a0how\u2003are you?", "one two three fou
 
 # (text, sender): messages for rules the sample files do not reach
 RULE_CASES = [
+    ("Mera phone toot gaya. Please turant Rs 15,000 bhej do rohan.new@ybl par", "9823012938"), ("Papa doodh ke liye 100 bhej do", "Riya"),
+    ("Scan the QR and enter UPI PIN to receive the money: refund.desk@ybl", None), ("To get your refund, scan this QR code", "VM-SBIINB"),
+    ("पैसे पाने के लिए QR कोड स्कैन करें और UPI PIN डालें", None), ("Paise paane ke liye QR scan karein aur UPI PIN daalein", "9823012938"),
+    ("UPI PIN is not required to receive money. Beware of fraud.", "VM-HDFCBK"), ("पैसे पाने के लिए UPI PIN की ज़रूरत नहीं होती", "VM-SBIINB"),
+    ("Your electricity bill of Rs 1,840 is due. Pay at https://www.tatapower.com", "VK-TATAPW"),
+    ("Papa, bijli ka bill bhar diya", "9823012938"), ("Jio ka network nahi hai yahan", "9823012938"),
     ("Your SBI KYC is pending, call now", "9823012938"), ("Your SBI KYC is pending, call now", "+91 98230 12938"),
     ("Your SBI account statement is ready", "VM-SBIINB"), ("Your SBI account statement is ready", "AD-HDFCBK-S"),
     ("Your SBI account is blocked, pay Rs 500 to a@okaxis", "VM-SBIINB"), ("Hi, reached the police station", "Beta"),
@@ -167,7 +174,8 @@ def export_parity(path: str = PARITY_OUT) -> int:
 
 
 if __name__ == "__main__":
-    m = export(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT)
+    out = os.path.join(BASE, "live", "model") if sys.argv[1:] == ["--live"] else sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
+    m = export(out)
     print(f"exported {m['n_word']} word + {m['n_char']} char features, {len(m['folds'])} folds")
     if len(sys.argv) < 2:
         print(f"exported {export_parity()} parity cases for the Android tests")

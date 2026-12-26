@@ -7,6 +7,7 @@ The organisers' detailed guidelines have not arrived (checked 26 Dec 2026). When
 | Source code | on `harman-devs`; a fresh clone installs in under a minute and passes all tests | merge into `main` (judges open `main`), tag `phase2-submission` |
 | Working application | family page, scam shield, network guardian, Android app: tested on a laptop and an emulator | run on the Pi 5 and real phones |
 | Report | `docs/phase2_report/`, draft PDF | replace every orange "Pending", then rebuild |
+| Demo without hardware | ShieldEdge Live (`live/`, `./scripts/live.sh`): the real SMS detector in the browser, works offline | decide whether to publish it on GitHub Pages; try it on real phones |
 | Demo video | rehearsal recorded (laptop and emulator, labelled as such) | record on the Pi with a real phone: `demo/phase2_demo_script.md` |
 
 ## When the Pi is here (from 6 January), in this order
