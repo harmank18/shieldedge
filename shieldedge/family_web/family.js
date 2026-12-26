@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const T = {
   en: { title: "Check a message",
-        app_title: "ShieldEdge", tab_home: "Home", tab_check: "Check a message",
+        big_text: "Larger text", app_title: "ShieldEdge", tab_home: "Home", tab_check: "Check a message",
         week_title: "This week ShieldEdge", n_blocked: "scam websites blocked", n_warned: "scam messages caught", n_home: "Wi-Fi problems found",
         sos_btn: "I clicked a link / I paid money", sos_sub: "Tap here: what to do in the first 10 minutes",
         stopped_title: "What ShieldEdge stopped", stopped_none: "Nothing yet. ShieldEdge is watching quietly.",
@@ -45,7 +45,7 @@ const T = {
         safe_note: "Still: never share an OTP, UPI PIN or password with anyone, even if they say they are from your bank.",
         empty: "Paste a message first.", error: "Could not check right now. Is the ShieldEdge device on?" },
   hi: { title: "संदेश जाँचें",
-        app_title: "ShieldEdge", tab_home: "घर", tab_check: "संदेश जाँचें",
+        big_text: "बड़े अक्षर", app_title: "ShieldEdge", tab_home: "घर", tab_check: "संदेश जाँचें",
         week_title: "इस हफ़्ते ShieldEdge ने", n_blocked: "धोखाधड़ी वाली वेबसाइटें रोकीं", n_warned: "धोखाधड़ी वाले संदेश पकड़े", n_home: "Wi-Fi पर समस्याएँ पकड़ीं",
         sos_btn: "मैंने लिंक खोला / पैसे भेज दिए", sos_sub: "यहाँ दबाएँ: पहले 10 मिनट में क्या करें",
         stopped_title: "ShieldEdge ने क्या रोका", stopped_none: "अभी तक कुछ नहीं। ShieldEdge चुपचाप नज़र रख रहा है।",
@@ -88,7 +88,7 @@ const T = {
         safe_note: "फिर भी: OTP, UPI PIN या पासवर्ड किसी को न बताएँ, चाहे वह ख़ुद को बैंक से बताए।",
         empty: "पहले कोई संदेश चिपकाएँ।", error: "अभी जाँच नहीं हो पाई। क्या ShieldEdge डिवाइस चालू है?" },
   hinglish: { title: "Message check karein",
-        app_title: "ShieldEdge", tab_home: "Ghar", tab_check: "Message check",
+        big_text: "Bade akshar", app_title: "ShieldEdge", tab_home: "Ghar", tab_check: "Message check",
         week_title: "Is hafte ShieldEdge ne", n_blocked: "scam websites rokin", n_warned: "scam messages pakde", n_home: "Wi-Fi problems pakdi",
         sos_btn: "Maine link khola / paise bhej diye", sos_sub: "Yahan dabayein: pehle 10 minute mein kya karein",
         stopped_title: "ShieldEdge ne kya roka", stopped_none: "Abhi tak kuch nahi. ShieldEdge chupchaap nazar rakh raha hai.",
@@ -135,10 +135,12 @@ let lang = localStorage.getItem("se-lang");
 if (!T[lang]) lang = "hi";  // most family members read Hindi; one tap switches
 const t = (k) => T[lang][k];
 
+const mark = (button, on) => { button.classList.toggle("on", on); button.setAttribute("aria-pressed", String(on)); };
 function applyLang() {
   document.documentElement.lang = lang === "hinglish" ? "en" : lang;
   document.querySelectorAll("[data-t]").forEach((n) => { n.textContent = t(n.dataset.t); });
-  document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+  document.querySelectorAll("[data-label]").forEach((n) => n.setAttribute("aria-label", t(n.dataset.label)));
+  document.querySelectorAll("[data-lang]").forEach((b) => mark(b, b.dataset.lang === lang));
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; localStorage.setItem("se-lang", lang); applyLang(); refresh(); showTrust();
@@ -399,14 +401,15 @@ let tab = "home";
 function setTab(name) {
   tab = name;
   $("safeBox").hidden = name !== "home"; $("checkBox").hidden = name !== "check"; $("sosBox").hidden = name !== "sos";
-  $("tabHome").classList.toggle("on", name === "home"); $("tabCheck").classList.toggle("on", name === "check");
+  mark($("tabHome"), name === "home"); mark($("tabCheck"), name === "check");
   if (name === "home") refresh();
   window.scrollTo(0, 0);
 }
 $("tabHome").addEventListener("click", () => setTab("home"));
 $("tabCheck").addEventListener("click", () => setTab("check"));
-$("sosBtn").addEventListener("click", () => setTab("sos"));
-$("sosBack").addEventListener("click", () => setTab("home"));
+// The pressed button disappears: move a screen reader to the first line of the steps, and back again
+$("sosBtn").addEventListener("click", () => { setTab("sos"); $("sosTitle").focus(); });
+$("sosBack").addEventListener("click", () => { setTab("home"); $("sosBtn").focus({ preventScroll: true }); });
 $("nameForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   await fetch("/api/devices", { method: "POST", headers: { "Content-Type": "application/json" },

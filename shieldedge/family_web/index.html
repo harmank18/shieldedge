@@ -13,7 +13,7 @@
   <header>
     <img src="/static/icon.svg" alt="" class="logo">
     <h1 data-t="app_title">ShieldEdge</h1>
-    <button id="bigText" class="tool" aria-pressed="false" title="Larger text">A+</button>
+    <button id="bigText" class="tool" aria-pressed="false" data-label="big_text" aria-label="Larger text">A+</button>
     <div class="langs" role="group" aria-label="Language">
       <button data-lang="en">English</button>
       <button data-lang="hi">हिंदी</button>
@@ -78,10 +78,10 @@
         <img id="appQr" class="qr" alt="QR">
       </details>
       <details class="name-box">
-        <summary data-t="name_title">Name this phone</summary>
+        <summary id="nameTitle" data-t="name_title">Name this phone</summary>
         <p class="hint" data-t="name_help">So the list says "Papa's phone" instead of a number.</p>
         <form id="nameForm" class="name-form">
-          <input id="deviceName" class="sender" maxlength="30" autocomplete="off">
+          <input id="deviceName" class="sender" aria-labelledby="nameTitle" maxlength="30" autocomplete="off">
           <button type="submit" class="tool" data-t="save">Save</button>
         </form>
       </details>
@@ -89,7 +89,7 @@
 
     <section id="sosBox" hidden>
       <button id="sosBack" class="tool" data-t="back">← Back</button>
-      <h2 class="sos-title" data-t="sos_title">Don't panic. Do these now, in this order:</h2>
+      <h2 id="sosTitle" class="sos-title" tabindex="-1" data-t="sos_title">Don't panic. Do these now, in this order:</h2>
       <ol class="sos-steps">
         <li><a class="call" href="tel:1930" data-t="sos_1930">Call 1930 (cyber fraud helpline) right now</a>
             <p class="hint" data-t="sos_1930_why">The sooner you call, the better the chance the bank can freeze the money. Tell them the time, amount and UPI ID or account it went to.</p></li>
@@ -113,7 +113,7 @@
       <input id="sender" class="sender" maxlength="40" autocomplete="off">
       <button id="go" class="big" data-t="check">Check it</button>
       <label for="qrIn" class="big secondary" id="qrBtn" data-t="qr">Check a QR code (photo or screenshot)</label>
-      <input type="file" id="qrIn" accept="image/*" hidden>
+      <input type="file" id="qrIn" class="unseen" accept="image/*">
       <p class="hint" data-t="private">Checked on this home device. Nothing is sent to the internet.</p>
       <p class="hint" id="trust" hidden></p>
 
@@ -127,9 +127,9 @@
         <ol id="steps"></ol>
         <a id="call1930" class="call" href="tel:1930" hidden data-t="call">Lost money? Call 1930 now</a>
         <div id="reportBox" hidden>
-          <h2 data-t="report_title">Report it</h2>
+          <h2 id="reportTitle" data-t="report_title">Report it</h2>
           <p class="hint" data-t="report_help">Copy these details into a complaint at cybercrime.gov.in, Sanchar Saathi (Chakshu), or read them out when you call 1930.</p>
-          <textarea id="reportText" rows="7" readonly></textarea>
+          <textarea id="reportText" rows="7" readonly aria-labelledby="reportTitle"></textarea>
           <button id="copyReport" class="big secondary" data-t="copy">Copy report details</button>
         </div>
         <p id="caveat" class="hint"></p>

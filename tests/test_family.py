@@ -430,3 +430,16 @@ def test_no_all_clear_for_a_language_it_cannot_read(app_db):
     assert (d["verdict"], d["kind"]) == ("UNKNOWN", "LANGUAGE")
     d = c.post("/api/check", json={"text": "உங்கள் SBI கணக்கு முடக்கப்படும்: http://sbi-kyc-update.top"}).get_json()
     assert d["verdict"] == "SCAM" and d["steps"]
+
+
+def test_page_works_with_a_screen_reader():
+    """TalkBack needs a name on every field and button, and cannot reach a field with the hidden attribute."""
+    import re
+    page = open("shieldedge/family_web/index.html", encoding="utf-8").read()
+    for tag in re.findall(r"<(?:input|textarea)[^>]*>", page):
+        field = re.search(r'id="(\w+)"', tag)[1]
+        assert "aria-label" in tag or f'for="{field}"' in page or field == "fbSave", tag   # fbSave sits inside its label
+        assert " hidden" not in tag, tag
+    js = open("shieldedge/family_web/family.js", encoding="utf-8").read()
+    for key in re.findall(r'data-(?:t|label)="(\w+)"', page):
+        assert len(re.findall(rf"\b{key}: ", js)) >= 3, key      # said in all three languages
