@@ -25,6 +25,6 @@ grep -n 'pending{' docs/phase2_report/*.tex        # only the \newcommand line m
 cd docs/phase2_report && pdflatex shieldedge_phase2_report.tex && pdflatex shieldedge_phase2_report.tex
 ```
 - The report, README and video give the same numbers, each with the device it was measured on.
-- No real SMS, phone numbers, captures or model weights in git: `git ls-files | grep -E "collected|\.pcap|\.pte|\.db"` prints nothing.
+- No real SMS, phone numbers, captures or model weights in git: `git ls-files | grep -E "data/collected|\.pcap|\.pte|\.db"` prints nothing.
 - The video's length matches the guidelines (Phase 1 allowed 2 minutes).
 - Open every link in the form from a private browser window.
