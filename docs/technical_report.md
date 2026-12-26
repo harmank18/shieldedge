@@ -29,7 +29,7 @@ traffic), the deployed system reaches:
 | Detector | F1 | FPR | Notes |
 |---|---|---|---|
 | URL | 0.944 | 4.0% | 0.8% FPR at the strict PHISHING level (precision 98.4%) |
-| SMS | 0.961 | 1.3% | real 2022–25 smishing reports (UCI 2011: 0.890) |
+| SMS | 0.960 | 1.3% | real 2022–25 smishing reports (UCI 2011: 0.889) |
 | Network | 0.980 | 2.5% | DDoS, botnet C2 and PortScan all ≥ 99.6% detected |
 
 INT4 quantisation shrank the Llama program from 2.4 GB to 765 MB. On the development laptop, decode went from
@@ -233,9 +233,9 @@ identical on both devices, because the models and rules are deterministic.
 | URL | Mitake, unseen domains (≤ 50/site) | 122,149 (43,265) | 92.9% | 95.9% | 0.944 | 4.0% | 0.992 |
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
-| SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
+| SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 92.9% | 0.960 | 1.3% | 0.994 |
 | SMS | Indian, AI-generated, 7 languages† | 632 (319) | 90.5% | 92.2% | 0.913 | 9.9% | 0.958 |
-| SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 86.4% | 92.4% | 0.893 | 2.1% | 0.986 |
+| SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 86.3% | 91.6% | 0.889 | 2.1% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
 
@@ -290,7 +290,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 | Item | Laptop (i5-1235U) | Raspberry Pi 5 |
 |---|---|---|
 | Detector models | 10 MB total | same files |
-| Per-input detection (URL / SMS / one flow) | 5.0 / 3.6 / 11.5 ms | 8.4 / 5.6 / 10.9 ms |
+| Per-input detection (URL / SMS / one flow) | 4.6 / 3.6 / 6.8 ms | 8.4 / 5.6 / 10.9 ms |
 | Python process with all detectors loaded | about 320 MB RSS | 325 MB RSS |
 | Llama runner (separate process) | 1.08 GB peak | 1.08 GB peak |
 | Thermals after the full benchmark | – | 49.6 °C, never throttled (no fan) |
@@ -382,13 +382,14 @@ advice when translating.
 | Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
 | SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
 | Phone on its own, away from home: held-out scams warned / genuine warned | 50 of 80 (Hindi script 1 of 20) / 0 of 67 | 75 of 80 (Hindi script 18 of 20) / 0 of 67, with the full rule layer in Kotlin |
-| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 807 of 807 cases, on an Android 15 emulator |
+| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 813 of 813 cases, on an Android 15 emulator |
 | Time from a message arriving to the warning (emulator on the laptop) | about 5 s away from home | 0.5–1.5 s |
 | Genuine bank sites on RBI's new `.bank.in` ending | flagged as impersonation or phishing | trusted; look-alikes (`hdfc-bank.in`, `sbi.bank.in.evil.top`) still flagged |
 | Alerts for one tap on a scam link (IPv4, IPv6 and repeat lookups) | up to 4 | 1 |
 
 \* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
-Official UCI and real-smishing results are unchanged by all Phase 2 changes.
+Phase 2 changes moved the official real-smishing F1 from 0.961 to 0.960: a message of up to four words with no link, number, name
+or request is no longer flagged, because the model had called "hello" suspicious. It costs 2 of 1,045 detections.
 
 *4. Limits that remain.* Everything above is measured on the laptop with team-written messages, synthetic or
 recorded traffic; real home networks, real users and the Pi are the January work. Indian SMS evidence is still

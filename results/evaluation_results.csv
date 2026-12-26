@@ -2,9 +2,9 @@ device,task,dataset,n,positives,accuracy,precision,recall,f1,fpr,roc_auc,tp,fp,f
 12th Gen Intel(R) Core(TM) i5-1235U,URL phishing,Mitake held-out (unseen domains),122149,43265,0.9595,0.9287,0.9593,0.9438,0.0404,0.9922,41505,3187,1760,75697,
 12th Gen Intel(R) Core(TM) i5-1235U,URL phishing,"Mitake held-out, baseline (char-only, half data)",122149,43265,0.9561,0.9287,0.9489,0.9387,0.0399,0.9906,41053,3150,2212,75734,ablation
 12th Gen Intel(R) Core(TM) i5-1235U,URL phishing,India challenge set (curated),65,30,0.9538,0.9091,1.0000,0.9524,0.0857,0.9981,30,3,0,32,phishing rows are team-authored; indicative only
-12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,UCI SMS Spam held-out (deduplicated),1034,131,0.9720,0.8643,0.9237,0.8930,0.0210,0.9863,121,19,10,884,
+12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,UCI SMS Spam held-out (deduplicated),1034,131,0.9710,0.8633,0.9160,0.8889,0.0210,0.9862,120,19,11,884,
 12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,"UCI SMS Spam held-out (deduplicated), previous model (baseline)",1034,131,0.9894,0.9615,0.9542,0.9579,0.0055,0.9982,125,5,6,898,ablation
-12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,Real smishing 2022-25 held-out (IMC reports + Mishra & Soni),1510,1045,0.9483,0.9939,0.9311,0.9615,0.0129,0.9940,973,6,72,459,links/numbers masked in the source data
+12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,Real smishing 2022-25 held-out (IMC reports + Mishra & Soni),1510,1045,0.9470,0.9939,0.9292,0.9604,0.0129,0.9940,971,6,74,459,links/numbers masked in the source data
 12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,"Real smishing 2022-25 held-out (IMC reports + Mishra & Soni), previous model (baseline)",1510,1045,0.6636,1.0000,0.5139,0.6789,0.0000,0.9867,537,0,508,465,ablation
 12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,"Indian SMS, AI-generated, 7 languages (held-out 40%)",632,319,0.9114,0.9046,0.9216,0.9130,0.0990,0.9585,294,31,25,282,synthetic; same generator as the 40% training part
 12th Gen Intel(R) Core(TM) i5-1235U,SMS scam,"Indian SMS, AI-generated, 7 languages (held-out 40%), previous model (baseline)",632,319,0.8117,0.8125,0.8150,0.8138,0.1917,0.8695,260,60,59,253,ablation

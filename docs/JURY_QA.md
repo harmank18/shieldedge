@@ -14,7 +14,7 @@ They would if it cried wolf, so we work hardest on false alarms: when only the m
 
 ## Accuracy
 **How good is it?**
-On unseen data: links F1 0.944 (4.0% false alarms), real 2022–25 scam SMS F1 0.961 (1.3%), network traffic F1 0.980 (2.5%).
+On unseen data: links F1 0.944 (4.0% false alarms), real 2022–25 scam SMS F1 0.960 (1.3%), network traffic F1 0.980 (2.5%).
 
 **And on Indian messages?**
 F1 0.913 with 9.9% false alarms, on AI-generated Indian messages from the same source as part of our training data, so real results may be worse. That is why we are collecting real SMS with consent ([data/collection](../data/collection/README.md)). This is our biggest open question.

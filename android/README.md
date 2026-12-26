@@ -3,7 +3,7 @@
 **Status (25 Dec 2026): builds, and tested on an Android 15 emulator.** Not yet tried on a real phone, or with the real Google Messages and WhatsApp apps.
 
 What was checked on the emulator, using notifications posted through `adb`:
-- **On-phone model:** gives the same score, verdict and reasons as the Python detector on 807 messages. About 2 ms per message; loading takes a few seconds, once.
+- **On-phone model:** gives the same score, verdict and reasons as the Python detector on 813 messages. About 2 ms per message; loading takes a few seconds, once.
 - **At home** (family server running on the laptop): scam texts got the full Hindi or English warning; a bank debit alert and family chat stayed quiet.
 - **Away from home** (server out of reach): a lottery scam and an `.apk` message got a Hindi warning; an OTP and family chat stayed quiet.
 - **A code during a call:** when an OTP arrives while the person is on a phone or internet call, the app shows "do not tell this code to the caller". Not on a call, it stays quiet. (Tried with a simulated phone call; internet calls use the same Android signal but were not tried.)

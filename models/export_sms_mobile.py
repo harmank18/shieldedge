@@ -81,7 +81,7 @@ def rules() -> dict:
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
              "URL_PATTERN", "PHONE_PATTERN", "APK_PATTERN", "ACCOUNT_NUMBER", "SECRET_CODE", "OTP_WORDS", "OTP_DIGITS",
-             "READ_SCRIPT", "UNREAD_SCRIPT"]
+             "READ_SCRIPT", "UNREAD_SCRIPT", "MASKED"]
 
     def pattern(rx):
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
@@ -96,7 +96,7 @@ def rules() -> dict:
         "all_official": sorted(url.ALL_OFFICIAL), "restricted_endings": list(url.RESTRICTED_ENDINGS),
         "open_platforms": list(sms.OPEN_PLATFORMS), "shared_hosting": list(url.SHARED_HOSTING),
         "shorteners": sorted(url.SHORTENER_DOMAINS), "suspicious_tlds": sorted(url.SUSPICIOUS_TLDS),
-        "multi_part_tlds": sorted(url.MULTI_PART_TLDS), "glue_words": sorted(url._GLUE_WORDS),
+        "multi_part_tlds": sorted(url.MULTI_PART_TLDS), "glue_words": sorted(url._GLUE_WORDS), "short_chat_words": sms.SHORT_CHAT_WORDS,
         "translations": [list(row) for row in i18n._SIGNALS],
         "steps": {"en": [REMEDIATION["SMS"][0], SUSPICIOUS_STEP, APP_STEP],
                   **{lang: [t["SMS"][0], t["suspicious"], i18n.APP_STEP_I18N[lang]] for lang, t in i18n.REMEDIATION_I18N.items()}},
@@ -104,7 +104,7 @@ def rules() -> dict:
 
 
 # Text where Python, Java and Android regexes or Unicode handling can disagree.
-AWKWARD = ["", "x", "आपका खाता", "क्या हिंदी की मात्राएँ ठीक हैं? ५००० रुपये भेजें १२३४५६",
+AWKWARD = ["", "x", "hello", "Hello,\u00a0how\u2003are you?", "one two three four", "one two three four five", "See <URL>", "Hi, call 9823012938", "आपका खाता", "क्या हिंदी की मात्राएँ ठीक हैं? ५००० रुपये भेजें १२३४५६",
            "Forwarded\r\nKYC band ho jayega\r\nCall 98765 43210", "Forwarded many times 🚨 *KYC* _blocked_ ~today~",
            "line one\u0085Forwarded\u0085line two", "non\u00a0breaking\u2003space\u3000text", "Bl\u200bocked acc\u00adount",
            "ＦＵＬＬ ｗｉｄｔｈ ＫＹＣ １２３４５６", "ﬁnal notice: v3rify y0ur @cc0unt", "XX4521 XX4521\nnext",

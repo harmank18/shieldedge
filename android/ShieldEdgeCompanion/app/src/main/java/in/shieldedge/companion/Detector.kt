@@ -96,7 +96,9 @@ class Detector private constructor(private val model: MobileModel, private val r
             p = if (risky.isNotEmpty() || phone != null && orgs.isNotEmpty()) tSusp else minOf(p, tSusp - 0.01)
         }
         val pressure = urgencyHits.isNotEmpty() || rewardHits.isNotEmpty() || hindiHits.isNotEmpty()
-        if (devanagari && !(pressure || orgs.isNotEmpty() || request || paymentAsk || upi || links.isNotEmpty())) p = minOf(p, tSusp - 0.01)
+        val signs = pressure || orgs.isNotEmpty() || request || paymentAsk || upi || links.isNotEmpty()
+        if (!signs && (devanagari || anyPhone == null && !rx("MASKED").containsMatchIn(raw) &&
+                text.split(SPACES).count { it.isNotEmpty() } <= rules.getInt("short_chat_words"))) p = minOf(p, tSusp - 0.01)
         val app = apk || remoteApp != null
         if (app) p = maxOf(p, tScam)
         if (arrest && !advice) p = maxOf(p, tScam)
@@ -250,6 +252,7 @@ class Detector private constructor(private val model: MobileModel, private val r
     private fun titled(s: String) = s.split(" ").joinToString("") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
 
     companion object {
+        private val SPACES = Regex("[\\s\\u0085\\u00a0\\u2000-\\u200a\\u2028\\u2029\\u3000]+")
         const val UNEXPLAINED = "The wording resembles known scam messages, but no specific warning sign was found"
         private const val DEVANAGARI = "Written in Devanagari script"
         private const val TRUSTED_NAME = "Uses the name of a trusted organisation: "

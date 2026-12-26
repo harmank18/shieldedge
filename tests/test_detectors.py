@@ -344,3 +344,11 @@ def test_marathi_and_shared_phone_numbers():
         assert not wrong, wrong
     for text in ("प्लंबर का नंबर 9822098220 है", "भैया, दुकान का नया नंबर 9823012938 है, शाम को फ़ोन करना"):
         assert det.predict(text)["verdict"] == "SAFE", text
+
+
+@pytest.mark.parametrize("text", ["hello", "Hi", "Hello, how are you?", "123456", "free now?", "hello papa", "👍", "नमस्ते", "ok"])
+def test_a_few_ordinary_words_are_not_suspicious(text):
+    from shieldedge.sms_detector import SMSDetector
+    det = SMSDetector("models/sms_pipeline.joblib", url_model=False)
+    assert det.predict(text)["verdict"] == "SAFE"
+    assert det.predict(text + " http://sbi-kyc.top")["verdict"] != "SAFE"  # a few words with a bad link still warn

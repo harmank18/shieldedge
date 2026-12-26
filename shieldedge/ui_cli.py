@@ -52,10 +52,15 @@ def verdict_label(verdict: str) -> str:
     return f"{GREEN}{BOLD}[OK] {verdict}{RESET}"
 
 
-def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=False, lang="en"):
+def timed(detect, *args, **kwargs):
     t0 = time.perf_counter()
+    result = detect(*args, **kwargs)
+    result["latency_ms"] = (time.perf_counter() - t0) * 1000
+    return result
+
+
+def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=False, lang="en"):
     ev = engine.evaluate(detection_result)
-    t_detect = (time.perf_counter() - t0) * 1000
 
     print("\n" + "=" * 64)
     print(f"VERDICT:     {verdict_label(ev['verdict'])}")
@@ -103,7 +108,8 @@ def run_pipeline(detection_result, engine, runner, logger, use_llm=True, quiet=F
     alert_id = logger.log_alert(ev["input_type"], str(detection_result.get("input", "")),
                                 ev["verdict"], ev["confidence"], advisory_text)
     rss = psutil.Process().memory_info().rss / 2**20
-    print(f"{DIM}Detection latency {t_detect:.2f} ms | Python RSS {rss:.0f} MB | alert #{alert_id} "
+    latency = f"Detection {detection_result['latency_ms']:.1f} ms | " if "latency_ms" in detection_result else ""
+    print(f"{DIM}{latency}Python RSS {rss:.0f} MB | alert #{alert_id} "
           f"(mark as safe: --mark-safe {alert_id}){RESET}")
     return ev
 
@@ -325,13 +331,13 @@ def main():
     if args.benchmark:
         run_benchmark(url_det, sms_det, net_det)
     elif args.url:
-        run_pipeline(url_det.predict(args.url), engine, runner, logger, use_llm, lang=args.lang)
+        run_pipeline(timed(url_det.predict, args.url), engine, runner, logger, use_llm, lang=args.lang)
     elif args.sms:
-        run_pipeline(sms_det.predict(args.sms, sender=args.sender), engine, runner, logger, use_llm, lang=args.lang)
+        run_pipeline(timed(sms_det.predict, args.sms, sender=args.sender), engine, runner, logger, use_llm, lang=args.lang)
     elif args.flow:
         print(f"{YELLOW}Note: only port, byte rate and packet rate are known; for full analysis use --flows <csv>.{RESET}")
         flow = {"dst_port": int(args.flow[0]), "byte_rate": float(args.flow[1]), "packet_rate": float(args.flow[2])}
-        run_pipeline(net_det.predict_flow(flow), engine, runner, logger, use_llm, lang=args.lang)
+        run_pipeline(timed(net_det.predict_flow, flow), engine, runner, logger, use_llm, lang=args.lang)
     elif args.learn_baseline:
         learn_network_baseline(args.learn_baseline, net_det)
     elif args.live:
@@ -380,7 +386,7 @@ def main():
         print_scan_result(scan)
         for r in scan.get("results", []):
             if r.get("is_url") and r.get("url_analysis", {}).get("verdict") in {"PHISHING", "SUSPICIOUS"}:
-                run_pipeline(url_det.predict(r["raw_data"]), engine, runner, logger, use_llm, lang=args.lang)
+                run_pipeline(timed(url_det.predict, r["raw_data"]), engine, runner, logger, use_llm, lang=args.lang)
     else:
         p.print_help()
 

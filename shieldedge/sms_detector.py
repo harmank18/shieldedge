@@ -154,6 +154,9 @@ def _has_word(keyword: str, lower: str) -> bool:
     return keyword in lower
 
 
+SHORT_CHAT_WORDS = 4
+MASKED = re.compile(r"<[A-Z_]+>")  # datasets and anonymised messages have <URL> or <PHONE_NUMBER> where the real one was
+
 # The model was trained on Latin and Devanagari text. In any other script every letter is new to it and it calls
 # even "I'll be home at six" a scam, so its score is not used there (see predict).
 READ_SCRIPT = re.compile("[A-Za-z\u0900-\u097F]")
@@ -399,9 +402,12 @@ class SMSDetector:
         pressure = bool(a["urgency"] or a["reward"] or a["hindi"])
         contact_channel = bool(a["risky_links"] or a["upi"] or (a["phones"] and not a["links"]))
 
-        # In Devanagari the model has seen few family chats and flags any that shares a phone number ("the plumber's
-        # number is ..."). There the rules know the scams' wording, so the model needs at least one of their signs.
-        if a["devanagari"] and not (pressure or a["authority"] or a["request"] or a["payment_ask"] or a["upi"] or a["links"]):
+        # The model alone is not enough for two kinds of message; they need at least one of the signs the rules know:
+        # Devanagari, where it has seen few family chats and flags "the plumber's number is ...", and a few words
+        # like "hello", which it knows mostly as the opening of wrong-number scams.
+        signs = pressure or a["authority"] or a["request"] or a["payment_ask"] or a["upi"] or a["links"]
+        if not signs and (a["devanagari"] or not a["phones"] and not MASKED.search(text)
+                          and len(clean_text(text).split()) <= SHORT_CHAT_WORDS):
             p = min(p, self.t_susp - 0.01)
 
         # Rule layer (each rule is explainable to the user)
