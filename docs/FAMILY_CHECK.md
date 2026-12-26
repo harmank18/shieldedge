@@ -13,7 +13,7 @@ The ShieldEdge device (Raspberry Pi 5, or a laptop) serves a page on the home Wi
 - **Emergency steps** in the order that matters: call 1930, block card/UPI from the bank app, remove screen-sharing apps, change PINs and passwords, complain at cybercrime.gov.in with screenshots, and warn the family about "recovery" calls (a second scam).
 - **Read aloud** reads the status and the week's numbers.
 
-![Hindi electricity cut-off scam checked on a phone](family_check_hindi.png)
+![A fake SBI message in Hindi checked on a phone](family_check_hindi.png)
 
 ## Start it
 ```bash

@@ -110,8 +110,8 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 
 64. [x] **Install it like a judge:** clone from GitHub into an empty folder, run `setup.sh`, the tests and the README commands.
 65. [x] **Phase 2 report:** LaTeX draft in `docs/phase2_report/`, with everything still to be measured marked "Pending".
-66. [ ] **Rehearsal video:** a captioned recording from the laptop and the emulator, as a guide for the real one and a fallback.
-67. [ ] **Submission checklist:** what to submit, how to check it, and what is left on the Pi.
+66. [x] **Rehearsal video:** a captioned recording from the laptop and the emulator, as a guide for the real one and a fallback.
+67. [x] **Submission checklist:** what to submit, how to check it, and what is left on the Pi.
 
 ## Needs Harman (cannot be done without you)
 - Real laptop captures (sudo): normal browsing and an nmap scan of 127.0.0.1. Commands are in the session notes and below.
@@ -204,3 +204,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 26 Dec: screen readers and large text (63), audited in Chrome at 320 px wide in Hindi and English. Fixed: "first 10 minutes" text on the red button had 2.97:1 contrast (now above 4.5:1), the QR button could not be reached by TalkBack or a keyboard, two text boxes had no name, buttons were 36 px high (now 44), small text stayed small in large mode, and focus was lost on opening the emergency steps. Not yet tried with TalkBack on a real phone.
 - 26 Dec: installed from GitHub into an empty folder like a judge (64): 25 s to set up, all tests pass. **Found and fixed:** a new scikit-learn printed "invalid results" warnings on the first command (now pinned to 1.9.1, which has a Pi build); "hello" and "hi" were called suspicious, also on the phone (messages of up to four words with no sign are now quiet; chosen on validation, costs 2 of 1,045 held-out detections, F1 0.961 to 0.960); the "detection latency" the command line printed left out the detector itself; the public smishing dataset released 2.0.0 on 1 Dec with other data and labels, so a retrain would not have rebuilt our model (all four Hugging Face datasets are now pinned; the pinned files equal our November copies and give the same 21,522 training messages). 232 Python tests, 813 parity cases, device tests pass.
 - 26 Dec: Phase 2 report drafted (65), 15 pages. Remove every orange "Pending" before submitting.
+- 26 Dec: rehearsal video recorded (66): 1:39, no sound, captions in English, kept outside git in `~/ShieldEdge_Demo_Video/`. Family chat and the bank alert stay quiet, both scams bring the Hindi warning, a real DNS lookup is blocked. Submission checklist written: `docs/SUBMISSION.md` (67). The organisers' guidelines were not found by mail or web search.

@@ -49,6 +49,8 @@ work before adding anything new.
 
 ## Progress (as of 23 Dec 2026, 11 pm, branch `harman-devs`)
 
+**Newer than this table:** the Android app is built and tested on an emulator, the report and a rehearsal video are drafted. See [SUBMISSION.md](SUBMISSION.md).
+
 | Scope item | Status |
 |---|---|
 | **Live network guardian** | **Built and tested on the laptop:** pcap flow meter, `--pcap`, `--live` (13.6k packets/s), per-device scan/sweep detector, "learn my network" baseline, DNS watch for phishing domains, experimental beacon alerts, dashboard live feed, start-at-boot service and access-point setup. **To do:** a real home network and the Pi (6 Jan). Windowed CIC-IDS features were dropped in favour of the home's own baseline (see harman-experiments). |
