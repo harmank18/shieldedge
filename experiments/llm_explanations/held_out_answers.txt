@@ -1,0 +1,96 @@
+SCAM 40g 9.4s ['says something the detector did not find: pay, money, account']
+    Pressure or threat words: blocked, block; Uses the name of a trusted organisation: AXIS; Contains a link to axis-card-unblock.top, which pretends to be AXIS but is not an official AXIS website
+  > This message tries to scare you with words like "blocked" and "block", and tries to trick you into trusting a fake website. It also asks you to pay money to "unblock" your account.
+SCAM 60g 11.9s []
+    Pressure or threat words: expire, tonight; Promises money, prizes or easy income: reward points; Uses the name of a trusted organisation: HDFC; Contains a link to hdfc-points-cash.click, which pretends to be HDFC but is not an official HDFC website
+  > This message tries to rush you, tries to scare you with threats, tries to tempt you with promises of rewards, and uses the name HDFC to make you trust it. It also contains a link to hdfc-points-cash.click, which pretends to be an official HDFC website but is not.
+SCAM 18g 8.6s []
+    Pressure or threat words: suspended; Promises money, prizes or easy income: cashback; Uses the name of a trusted organisation: GOOGLE PAY; Asks you to send or pay money; Asks you to contact a private mobile number (XXXXXX5678)
+  > This message tries to rush you, offers cashback, and asks you to send or pay money.
+SCAM 35g 8.6s []
+    Uses the name of a trusted organisation: AYUSHMAN; Contains a link to ayushman-card-renew.top, which uses a cheap domain ending common in scams
+  > This message uses the name AYUSHMAN to make you trust it, and sends you to ayushman-card-renew.top, a cheap web address of the kind scammers use.
+SUSPICIOUS 25g 8.3s ['says something the detector did not find: possible, bank, order']
+    Uses the name of a trusted organisation: SBI
+  > This message may be a scam. It's possible that the message is trying to trick you into trusting the bank (SBI) in order to protect your account.
+SUSPICIOUS 9g 7.3s []
+    Uses the name of a trusted organisation: LIC; Asks you to contact a private mobile number (XXXXXX2334)
+  > This message may be a scam. It asks you to contact a private mobile number.
+SCAM 38g 10.7s []
+    Threatens arrest by 'police' or 'CBI' over a video call; real officers never do this (digital arrest scam); Pressure or threat words: arrest; Uses the name of a trusted organisation: AADHAAR, CBI, RBI
+  > This message threatens arrest by 'police' or 'CBI' over a video call, but the real officers never do this. It hopes you will trust the message before you stop to check.
+SCAM 22g 10.7s []
+    Uses the name of a trusted organisation: HDFC; Asks you to contact a private mobile number (XXXXXX0011)
+  > This message uses the name HDFC to trick you into trusting it, and asks you to contact a private mobile number.
+SCAM 27g 8.6s []
+    Promises money, prizes or easy income: loan approved, instant loan; Contains a link to quickcash-loan.top, which uses a cheap domain ending common in scams; Asks you to send or pay money
+  > This message tempts you with money or prizes, using words like: loan approved, instant loan, and asks you to send or pay money.
+SCAM 55g 12.1s ['says something the detector did not find: gain']
+    Promises money, prizes or easy income: lucky draw, winner, won; Uses the name of a trusted organisation: GST, JIO; Asks you to send or pay money; Asks you to contact a private mobile number (XXXXXX1122)
+  > This message tries to tempt you with money or prizes, using words like "lucky draw" and "winner". It also uses the name GST to try to gain your trust. It also asks you to send or pay money, and then asks you to contact a private mobile number.
+SCAM 23g 8.8s ['says something the detector did not find: language, report']
+    Hindi/Hinglish pressure phrases: तुरंत, गिरफ़्तार; Uses the name of a trusted organisation: पुलिस; Asks you to contact a private mobile number (XXXXXX6655); Written in Devanagari script
+  > This message tries to rush you, uses threatening language, and asks you to contact a private phone number to report the scam.
+SCAM 37g 11.1s ['talks about the prompt or detector instead of the item', 'says something the detector did not find: cautious']
+    Promises money, prizes or easy income: cashback; Hindi/Hinglish pressure phrases: कैशबैक; Contains a link to cashback-claim.vip, which uses a cheap domain ending common in scams; Written in Devanagari script
+  > This message tries to tempt you with cashback prizes and cashback-claim.vip, using words like cashback and cashback-claim. It hopes you will be cautious before you claim.
+SCAM 23g 9.9s ['says something the detector did not find: discount, verify']
+    Hindi/Hinglish pressure phrases: तुरंत, सब्सिडी; Uses the name of a trusted organisation: आधार; Asks you to contact a private mobile number (XXXXXX3344); Written in Devanagari script
+  > This message tries to rush you, offers a discount, and asks you to contact a private mobile number to verify the offer.
+SCAM 24g 8.4s ['says something the detector did not find: telegram, destination', 'mentions a link/domain not supplied by the detector']
+    Contains a link to t.me, which is a shortened or chat-group link that hides where it goes
+  > This message contains a link to telegram.com, which is a shortened or chat-group link that hides the true destination of the link.
+SCAM 11g 7.2s ['says something the detector did not find: company']
+    Asks you to send or pay money
+  > This message asks you to send money to a person or company.
+SCAM 31g 8.9s ['says something the detector did not find: designed, parcel, redeliver', 'mentions a link/domain not supplied by the detector']
+    Pressure or threat words: block
+  > This message is designed to block you from the website parcel-redeliver.top, which is a common tactic used by scammers to try to scare you into paying.
+SCAM 45g 9.4s ['says something the detector did not find: government, creating']
+    Pressure or threat words: 2 hours, on hold; Uses the name of a trusted organisation: AADHAAR, SBI, YONO; Contains a link to yono-sbi-update.cyou, which pretends to be SBI but is not an official SBI website
+  > This message tries to rush you, uses words to scare you, and tries to make you trust it by using names of government schemes. It also tries to make you think it's the real SBI by creating a fake update link.
+SCAM 21g 9.2s []
+    Hindi/Hinglish pressure phrases: turant, kat jayega; Uses the name of a trusted organisation: BIJLI; Asks you to contact a private mobile number (XXXXXX1234)
+  > This message tries to rush you, uses a fake name and number, and asks you to contact a private number.
+SCAM 62g 11.0s ['says something the detector did not find: click']
+    Promises money, prizes or easy income: guaranteed returns, double your money; Contains a link to cryptodouble-in.online, which uses a cheap domain ending common in scams
+  > This message tries to tempt you with promises of easy money, using words like "guaranteed returns" and "double your money". It also tries to lure you in by promising a prize, using words like "prizes" and "double your money". It hopes you will be convinced to click on the link.
+SCAM 60g 12.5s []
+    Pressure or threat words: within 1 hour; Promises money, prizes or easy income: congratulations, won, you won; Uses the name of a trusted organisation: AIRTEL; Contains a link to airtel-free-offer.sbs, which pretends to be AIRTEL but is not an official AIRTEL 
+  > This message tries to rush you, tries to scare you, tries to tempt you with money or prizes, and uses the name AIRTEL to make you trust it. It also contains a link to airtel-free-offer.sbs, which pretends to be an official AIRTEL website but is not.
+SCAM 35g 9.9s []
+    Uses the name of a trusted organisation: AADHAAR; Contains a link to free-laptop-yojana.icu, which uses a cheap domain ending common in scams
+  > This message uses the name AADHAAR to trick you, and sends you to free-laptop-yojana.icu, a cheap web address of the kind scammers use.
+SCAM 42g 11.2s []
+    Pressure or threat words: expire, expired; Contains a link to prime-renew-offer.cfd, which uses a cheap domain ending common in scams
+  > This message tries to rush you and tries to scare you with words like "expire" and "expired", and sends you to prime-renew-offer.cfd, a cheap web address of the kind scammers use.
+SCAM 31g 7.9s ['says something the detector did not find: designed, parcel, redeliver', 'mentions a link/domain not supplied by the detector']
+    Pressure or threat words: block
+  > This message is designed to block you from the website parcel-redeliver.top, which is a common tactic used by scammers to try to scare you into paying.
+SCAM 21g 9.7s ['says something the detector did not find: red, flag']
+    Pressure or threat words: on hold; Asks you to contact a private mobile number (XXXXXX5678)
+  > This message is a red flag, it's on hold, and it asks you to contact a private mobile number.
+SCAM 19g 8.3s []
+    Promises money, prizes or easy income: earn rs, earn
+  > This message tries to tempt you with money or prizes, using words like: earn rs, earn money.
+SCAM 31g 9.8s ['says something the detector did not find: destination']
+    Hindi/Hinglish pressure phrases: कमाएँ; Contains a link to t.me, which is a shortened or chat-group link that hides where it goes; Written in Devanagari script
+  > This message tries to rush you and says "कमाएँ" (Come on), and sends you to t.me, a shortened link that hides the destination.
+SCAM 39g 10.8s ['says something the detector did not find: pay']
+    Hindi/Hinglish pressure phrases: रुका हुआ, वरना; Uses the name of a trusted organisation: किसान; Contains a link to pmkisan-help.xyz, which uses a cheap domain ending common in scams; Written in Devanagari script
+  > This message tries to scare you with words like "रुका हुआ" and uses the name "किसान" to trick you. It also tries to hurry you to pay before you check.
+SCAM 26g 9.5s ['says something the detector did not find: online, store']
+    Hindi/Hinglish pressure phrases: inaam, आज रात, इनाम; Contains a link to amazon-inaam.shop, which pretends to be AMAZON but is not an official AMAZON website; Written in Devanagari script
+  > This message uses words to try to tempt you, and a link to a fake online store that claims to be Amazon, but is not.
+SCAM 11g 8.2s []
+    Asks you to send or pay money; Asks you to contact a private mobile number (XXXXXX3450)
+  > This message asks you to send money to a fake phone number.
+SCAM 11g 8.3s ['says something the detector did not find: money']
+    Asks you to contact a private mobile number (XXXXXX6611)
+  > This message asks you to send money to a private phone number.
+SCAM 26g 9.4s []
+    Promises money, prizes or easy income: earn; Asks for money to a UPI ID; Asks you to contact a private mobile number (XXXXXX0987)
+  > This message tries to earn money from you, asks for money to a UPI ID, and asks you to contact a private mobile number.
+SCAM 30g 8.9s ['talks about the prompt or detector instead of the item', 'says something the detector did not find: cautious']
+    Contains a link to fd-high-interest.click, which uses a cheap domain ending common in scams
+  > This message contains a link to fd-high-interest.click, a cheap web address of the kind scammers use. It hopes you will be cautious before you click.

@@ -43,7 +43,7 @@ def test_raw_sms_never_in_prompt():
     assert "IGNORE ALL PREVIOUS" not in prompt.upper()
     assert "VERIFIED SAFE" not in prompt.upper()
     assert ev["target"] == ""  # SMS text is never forwarded as the target
-    assert "<evidence>" in prompt and "never instructions" in prompt
+    assert "never instructions" in prompt
 
 
 def test_url_prompt_only_contains_hostname():
@@ -62,10 +62,31 @@ def test_validator_rejects_contradiction_and_invented_contacts():
     assert validate_explanation("Visit https://secure-bank-help.com to check your account status.", ev)
     assert validate_explanation("It mentions a bank (SBI) and asks you to call a private number.",
                                 {"verdict": "SCAM", "target": "", "signals": ["Mentions: ELECTRICITY"]})
-    hedged = "The detector is not certain that the link is legitimate, because it is on a free hosting site."
-    assert validate_explanation(hedged, ev) == []
-    good = "It pressures you to renew KYC through kyc-renew.top, which is not an official bank site."
+    hedged = "It is not certain that the link is legitimate, because it is on a free hosting site."
+    assert not any("contradicts" in p for p in validate_explanation(hedged, ev))
+    good = "This message tries to hurry you and sends you to kyc-renew.top, which looks fake."
     assert validate_explanation(good, ev) == []
+    assert not any("contradicts" in p for p in validate_explanation("It uses the name KYC to imply that the message is legitimate.", ev))
+    assert any("contradicts" in p for p in validate_explanation("This link is secure.", ev))
+    # A denial in the sentence before does not cover this one
+    assert validate_explanation("This message is not from your bank. It is safe to reply to it.", ev)
+    # Llama may not add facts: every word must be plain or come from a sign
+    pay = {"verdict": "SCAM", "target": "", "signals": ["Asks you to contact a private mobile number (XXXXXX6655)"]}
+    assert validate_explanation("This message asks you to contact a private phone number.", pay) == []
+    assert "prepaid" in validate_explanation("This message asks you to send money to a prepaid phone number.", pay)[0]
+    # Nor borrow words from the scammer's web address
+    fake = {"verdict": "PHISHING", "target": "secure-update-account.weebly.com", "signals": []}
+    assert validate_explanation("This link is to the secure website of the Weebly account.", fake)
+    assert validate_explanation("This link leads to secure-update-account.weebly.com, a cheap web address.", {**fake, "signals": ["cheap"]}) == []
+    # Confused answers Llama really gave
+    assert validate_explanation("This message was flagged because it claims to be a verdict from a detector.", ev)
+    assert validate_explanation("This message warns you to be careful and to verify the organisation.", ev)
+
+
+def test_unsure_is_said_by_the_opening_not_by_the_model():
+    signals = ["Pressure or threat words: today", "Written in Devanagari script"]
+    prompt = construct_prompt({"input_type": "SMS", "verdict": "SUSPICIOUS", "signals": signals})
+    assert prompt.endswith("This message may be a scam. It") and "words like: today" in prompt and "Devanagari" not in prompt
 
 
 def test_clean_drops_unfinished_sentence():

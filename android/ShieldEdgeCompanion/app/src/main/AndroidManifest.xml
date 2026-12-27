@@ -25,6 +25,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ExplainActivity" android:exported="false" android:excludeFromRecents="true" />
+
         <!-- Reads incoming SMS / WhatsApp notifications (the user grants "Notification access") -->
         <service
             android:name=".ScamListener"

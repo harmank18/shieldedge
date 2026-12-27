@@ -21,6 +21,13 @@ android {
             // Keep that file: a phone only accepts updates signed with the same key.
             signingConfig = signingConfigs.getByName("debug")
         }
+        // The release app plus Llama, for 64-bit Arm phones with 4 GB or more. The normal app stays small and
+        // installs on every phone, 32-bit ones included.
+        create("llama") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -40,6 +47,12 @@ android {
 }
 
 dependencies {
+    // Runs Llama on the phone. 1.6.0, which exported our model file, has no Android package.
+    val executorch = "org.pytorch:executorch-android:1.7.0"
+    compileOnly(executorch)
+    debugImplementation(executorch)
+    "llamaImplementation"(executorch)
+    testImplementation(executorch)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")   // the laptop's android.jar only has stubs
     androidTestImplementation("junit:junit:4.13.2")

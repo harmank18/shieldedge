@@ -6,7 +6,7 @@ import java.io.File
 
 class MobileModelTest {
     @Test fun matchesPython() = ModelParity.check({ File("src/main/assets/sms_model", it).inputStream() },
-        File("src/sharedTest/assets/parity.json").inputStream())
+        File("src/sharedTest/assets/parity.json").inputStream(), File("src/sharedTest/assets/replies.json").inputStream())
 
     @Test fun oneTimeCodes() {
         val d = Detector.read { File("src/main/assets/sms_model", it).inputStream() }

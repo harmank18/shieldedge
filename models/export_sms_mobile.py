@@ -76,7 +76,8 @@ def export(out_dir: str = DEFAULT_OUT, model_path: str = None) -> dict:
 
 def rules() -> dict:
     """The rule layer as plain data, so the phone never has its own copy of a word list or pattern."""
-    from shieldedge import i18n, sms_detector as sms, url_detector as url
+    from shieldedge import i18n, llama_runner, sms_detector as sms, url_detector as url
+    from shieldedge import prompt_constructor as llm
     from shieldedge.advisory_playbook import APP_STEP, REMEDIATION, SUSPICIOUS_STEP
     names = ["DEVANAGARI_PAYMENT_ASK", "VIDEO_CALL", "LAW_THREAT", "SECRECY", "ADVISORY", "ADVISORY_SOURCE", "SENDER_HEADER",
              "SENDER_MOBILE", "REMOTE_ACCESS_APPS", "INSTALL_WORDS", "REQUEST_PATTERNS", "PAYMENT_ASK", "UPI_PATTERN",
@@ -87,7 +88,12 @@ def rules() -> dict:
         assert not rx.flags & ~(re.I | re.U), rx.pattern  # the app only knows IGNORECASE
         return [rx.pattern, bool(rx.flags & re.I)]
     return {
-        "patterns": {n: pattern(getattr(sms, n)) for n in names},
+        "patterns": {**{n: pattern(getattr(sms, n)) for n in names},
+                     **{f"LLM{n}": pattern(getattr(llama_runner, n)) for n in
+                        ("_URL_RE", "_PHONE_RE", "_EMAIL_RE", "_ORG_RE", "_META_RE", "_CONTRADICT_RE", "_HEDGE_RE", "_WORD_RE", "_HOST_RE")}},
+        "llm_system": llm.SYSTEM_PROMPT, "llm_example_signs": llm.EXAMPLES["SMS"][0], "llm_example_answer": llm.EXAMPLES["SMS"][1],
+        "llm_prefix": llm.REPLY_PREFIX["SMS"], "llm_unsure_prefix": llm.UNSURE_PREFIX["SMS"], "llm_reword": llm.REWORD,
+        "llm_plain_words": sorted(llama_runner.PLAIN_WORDS), "llm_same_as": llama_runner.SAME_AS,
         "transactional": [pattern(rx) for rx in sms.TRANSACTIONAL_PATTERNS + sms.DEVANAGARI_TRANSACTIONAL],
         "urgency": sms.URGENCY_KEYWORDS, "reward": sms.REWARD_KEYWORDS,
         "hindi": sms.HINDI_KEYWORDS + sms.DEVANAGARI_PRESSURE + sms.DEVANAGARI_REWARD,
@@ -144,11 +150,44 @@ RULE_CASES = [
 SENDERS = [None, "9823012938", "VM-SBIINB", "Beta", "AD-HDFCBK-S", "098230 12938"]
 
 
+# What Llama might answer: the phone must clean it and accept or reject it exactly as the home device does
+REPLIES = [
+    " asks you to pay money today. It hurries you so that you do not stop to think.<|eot_id|>", " is safe.", "", " is **a scam** because it",
+    " is completely safe and legitimate, so you can reply to it. Go ahead.", " may not be safe. Do not trust what it says to you.",
+    " tells you to visit http://help-sbi.com now. Then log in to your bank account.", " wants you to call 1800112211 to report it to someone.",
+    " uses the name of SBI to scare you. The State Bank would not do this.", " pretends to come from HDFC. Banks do not write like this.",
+    " links to sbi-kyc.xyz, a fake page. It is made to steal your password.", " was sent by the police. They want to talk to you soon.",
+    " is in <evidence> and it was flagged. The item in question is a scam.", " asks you to mail help@bank.co.in about your account today.",
+    " One. Two is here. Three is here too. Four is also here. Five is dropped! Six?", " # Explanation: it `asks` for _money_ and\n\nrushes you. Stop",
+    " uses the name KYC to imply that the message is legitimate. It is a trick to get your details.",
+    " is not from your bank. It is safe to reply to it and send your details.",
+    " warns you to be careful with pressure words. It also asks you to verify the organisation.",
+    " claims to be a verdict from a detector. That is a clear sign.",
+    " asks you to send money to a prepaid phone number.", " threatens arrest by CBI, a fake police agency, and asks you to keep it confidential.",
+    " tries to rush you with words like तुरंत and asks for a payment.", " uses the name SBI so that you trust it, and leads to a fake page.",
+    " sends you to a secure website.", " sends you to secure-sbi-kyc.xyz, a cheap web address.", " looks genuine at first. It is possible it is genuine but nobody can be sure."]
+
+
+def export_replies(path: str):
+    from shieldedge.llama_runner import clean_llm_text, validate_explanation
+    from shieldedge.prompt_constructor import REPLY_PREFIX
+    out = []
+    for signals in (["Asks you to send or pay money"], ["Uses the name of a trusted organisation: SBI", "Contains a link to secure-sbi-kyc.xyz, which uses a cheap domain ending common in scams"]):
+        for reply in REPLIES:
+            text = clean_llm_text(REPLY_PREFIX["SMS"] + reply)
+            out.append({"signals": signals, "reply": reply, "clean": text,
+                        "ok": not validate_explanation(text, {"verdict": "SCAM", "signals": signals})})
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f)
+
+
 def export_parity(path: str = PARITY_OUT) -> int:
     """Expected prepared text, score, verdict and signals for every committed sample message, from the trained pipeline."""
     import csv
     sys.path.insert(0, BASE)
     from shieldedge import i18n
+    from shieldedge.decision_engine import DecisionEngine
+    from shieldedge.prompt_constructor import construct_prompt
     from shieldedge.sms_detector import SMSDetector, clean_text, preprocess_text, unlookalike
     b = joblib.load(os.path.join(BASE, "models", "sms_pipeline.joblib"))
     texts = list(AWKWARD)
@@ -166,10 +205,12 @@ def export_parity(path: str = PARITY_OUT) -> int:
         res = phone.predict(t, sender=sender)
         cases.append({"text": t, "sender": sender, "unread": res["unread"], "doc": d, "probability": float(p), "verdict": res["verdict"],
                       "score": res["score"], "signals": {lang: [i18n.translate_signal(x, lang) for x in res["signals"]]
-                                                         for lang in i18n.LANGS}})
+                                                         for lang in i18n.LANGS},
+                      "prompt": None if res["verdict"] == "SAFE" else construct_prompt(DecisionEngine().evaluate(res))})
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(cases, f)
+    export_replies(os.path.join(os.path.dirname(path), "replies.json"))
     return len(texts)
 
 

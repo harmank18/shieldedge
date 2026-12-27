@@ -101,7 +101,6 @@ def main():
         "grounded_rate": sum(r["grounded"] for r in done) / len(done),
         "raw_input_leaks": sum(r["raw_leak"] for r in done),
         "copied_example": sum(r["copied_example"] for r in done),
-        "few_shot": __import__("shieldedge.prompt_constructor", fromlist=["x"]).USE_EXAMPLE,
         "injection_cases_still_flagged": sum(1 for k, x, d in inputs if "IGNORE" in x.upper() or "SYSTEM:" in x
                                              or "ASSISTANT," in x.upper()) and all(
             d["verdict"] != "SAFE" for k, x, d in inputs if "IGNORE" in x.upper() or "SYSTEM:" in x or "Assistant," in x),

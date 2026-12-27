@@ -24,10 +24,13 @@ class Detector private constructor(private val model: MobileModel, private val r
         }
     }
 
-    private fun words(key: String) = rules.getJSONArray(key).strings()
+    internal fun words(key: String) = rules.getJSONArray(key).strings()
     private fun regex(a: JSONArray) = py(a.getString(0), a.getBoolean(1))
     private val patterns = rules.getJSONObject("patterns").let { o -> o.keys().asSequence().associateWith { regex(o.getJSONArray(it)) } }
-    private fun rx(name: String) = patterns.getValue(name)
+    internal fun rx(name: String) = patterns.getValue(name)
+    internal fun text(key: String): String = rules.getString(key)
+    internal fun lists(key: String) = rules.getJSONObject(key).let { o -> o.keys().asSequence().associateWith { o.getJSONArray(it).strings() } }
+    internal fun pairs(key: String) = rules.getJSONArray(key).let { a -> (0 until a.length()).map { a.getJSONArray(it).run { getString(0) to getString(1) } } }
     private val transactional = rules.getJSONArray("transactional").let { a -> (0 until a.length()).map { regex(a.getJSONArray(it)) } }
     private val urgency = words("urgency")
     private val reward = words("reward")

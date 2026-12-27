@@ -56,3 +56,12 @@ To try a message without a second phone, on a debug build with notification acce
 - Notification text can be shortened by the messaging app (long messages, grouped chats). The check uses what the notification shows.
 - Not on the Play Store: notification access is a sensitive permission, so sideloading suits a family pilot.
 - Next: run Llama through the ExecuTorch Android runtime for English explanations.
+
+## With Llama on the phone (experiment)
+For 64-bit Arm phones with 4 GB of memory or more. A warning gets an "Explain" button; Llama 3.2 1B answers on the phone, offline.
+```
+cd android/ShieldEdgeCompanion && gradle assembleLlama && cd ../..
+APK=android/ShieldEdgeCompanion/app/build/outputs/apk/llama/app-llama.apk ./scripts/install_app_usb.sh
+./scripts/install_llama_usb.sh      # copies the 765 MB model file over the cable
+```
+The speed is shown under each answer. Results so far: `experiments/llm_explanations/README.md`.

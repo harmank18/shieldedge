@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        Explainer.folder(this)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
         fun label(t: String) = TextView(this).apply { text = t; textSize = 18f }.also(form::addView)

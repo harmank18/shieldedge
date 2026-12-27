@@ -114,7 +114,7 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 67. [x] **Submission checklist:** what to submit, how to check it, and what is left on the Pi.
 68. [x] **ShieldEdge Live:** a virtual home in the browser that runs the real SMS detector, offline too, for judging without hardware.
 69. [x] **Scam Drill:** ten messages, a score, and a WhatsApp share button.
-70. [ ] **Llama on an Android phone:** try the ExecuTorch Android runtime with the existing model file; needs a real phone for speed.
+70. [x] **Llama on an Android phone** (on `harman-experiments`): runs in the app through ExecuTorch on the emulator; speed on a real phone still to be measured.
 71. [ ] **One-page pitch and a new video** built around ShieldEdge Live.
 
 ## Needs Harman (cannot be done without you)
@@ -210,3 +210,4 @@ Work goes through this queue one task at a time and keeps the log at the bottom 
 - 26 Dec: Phase 2 report drafted (65), 15 pages. Remove every orange "Pending" before submitting.
 - 26 Dec: rehearsal video recorded (66): 1:39, no sound, captions in English, kept outside git in `~/ShieldEdge_Demo_Video/`. Family chat and the bank alert stay quiet, both scams bring the Hindi warning, a real DNS lookup is blocked. Submission checklist written: `docs/SUBMISSION.md` (67). The organisers' guidelines were not found by mail or web search.
 - 27 Dec: ShieldEdge Live built (68, 69): `live/`, opened with `./scripts/live.sh`; not published. The browser detector agrees with Python on 824 of 824 cases, and a test checks every message shown on the page. **Building it exposed real gaps, now fixed in Python, the phone and the browser:** "scan this QR / enter your UPI PIN to receive money" was only suspicious (now SCAM, with its own reason), the Hinglish "naya number ... bhej do" scam was missed, and genuine electricity bills, Aadhaar notices and family chat about bijli or police were flagged because of the sender check. Held-out scores did not change.
+- 27 Dec (harman-experiments): Llama 3.2 1B explains warnings inside the Android app (70). **Found while reading its answers: the old checks accepted wrong explanations**, on the Pi too. New prompt, and Llama may now only use words the detector supplied; details and honest scores in `experiments/llm_explanations/README.md`. Merge into harman-devs after a real-phone run, and re-measure the Pi timings.

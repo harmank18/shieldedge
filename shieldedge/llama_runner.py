@@ -18,7 +18,7 @@ import sys
 import tempfile
 import time
 
-from shieldedge.prompt_constructor import reply_prefix
+from shieldedge.prompt_constructor import reply_prefix, reword
 from shieldedge.advisory_playbook import format_advisory, remediation_steps, template_explanation
 from shieldedge.url_detector import OFFICIAL_DOMAINS
 from shieldedge import i18n
@@ -57,16 +57,24 @@ def llm_threads():
     return "2" if platform.machine() in ("aarch64", "arm64") else None
 
 _URL_RE = re.compile(r"https?://|www\.|\b[a-z0-9-]+\.(com|in|xyz|top|net|org|info)\b", re.I)
+_WORD_RE = re.compile(r"[a-z]{2,}|[\u0900-\u097F]+", re.I)
+_HOST_RE = re.compile(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.I)
 _PHONE_RE = re.compile(r"\b\d{6,}\b")
 _EMAIL_RE = re.compile(r"\S+@\S+\.\S+")
 # Organisations the model must not bring up unless the evidence mentions them.
 _ORG_RE = re.compile(r"\b(" + "|".join(sorted({b for b in OFFICIAL_DOMAINS if len(b) >= 3}, key=len, reverse=True))
                      + r"|state bank|rbi|cbi|police)\b", re.I)
 _META_RE = re.compile(r"<evidence>|the item in|is incorrect because|this message this link|change the verdict"
-                      r"|question or change", re.I)
+                      r"|question or change"
+                      # confused answers seen on the phone: about the detector, or reading a warning sign as the message's own advice
+                      r"|\bverdict\b|\bdetector\b|\bconfidence\b|warning signs?\b|\bwarn(s|ing) you\b|\b(be|is) (cautious|wary)\b", re.I)
 _CONTRADICT_RE = re.compile(
-    r"\b(is|looks|appears|seems)\s+(completely\s+|totally\s+|perfectly\s+)?(safe|legitimate|genuine|harmless)\b", re.I
+    r"\b(is|looks|appears|seems)\s+(completely\s+|totally\s+|perfectly\s+)?(safe|secure|legitimate|genuine|harmless)\b", re.I
 )
+
+# Negated, hedged or reported statements are fine: "not certain it is safe", "to imply that the message is legitimate"
+_HEDGE_RE = re.compile(r"\b(not|never|no|whether|if|possible|possibly|may|might|could|"
+                       r"imply|implies|implying|pretend\w*|believ\w*|think\w*|convinc\w*)\b|n't")
 
 
 def _first_existing(paths):
@@ -89,6 +97,42 @@ def clean_llm_text(text: str, max_sentences: int = 4) -> str:
     return " ".join(sentences[:max_sentences]).strip()
 
 
+# Words Llama may use on its own. Everything else must come from the warning signs: a 1B model that reaches for another
+# word is nearly always inventing a fact ("a fake police agency", "a prepaid number"). Words about money, codes, apps,
+# links and calls are left out on purpose, so they need a sign that supports them.
+PLAIN_WORDS = set("""a an the this that these those it its you your they them their who which what when where how and or but so
+if because as than then to of in on at by for from with without into over before after about is are was be been being has have had
+do does did not no never will would can could may might should also only even just more most very all any one two like such
+message link website address web connection network device qr
+try tries trying hurry rush quick quickly fast scare scary panic threaten threat threatening pressure urgency urgent sense tempt
+tempting promise promising offer offering trick tricking fool pretend pretending claim claiming look looks appear seem seems
+sound sounds make makes making want wants hope hopes use uses using ask asks asking tell tells telling say says saying send sends
+sending sent contain contains include includes lead leads come comes go goes take takes give gives get gets put stop check think
+believe believing trust trusting act acting real fake genuine actually really common commonly often known way kind type tactic
+scam scams scammer scammers someone somebody people person anyone anybody family word words name names thing something suspicious
+risky unsafe harmful dangerous unusual attempt sign india lure intimidate convince deceive written purpose true scheme red flag click open see legitimate unofficial""".split())
+# Another way to say something that a sign does say
+SAME_AS = {"mobile": ["phone"], "install": ["download", "control", "help"], "otp": ["one", "time", "password", "code"], "upi": ["pay", "payment"],
+           "pay": ["payment", "money"], "prize": ["reward"], "threaten": ["afraid"], "sbi": ["bank"], "hdfc": ["bank"], "icici": ["bank"],
+           "encrypted": ["secure", "insecure", "unsecured", "encryption", "https"]}
+
+
+def _stem(word: str) -> str:
+    return re.sub(r"(ing|ed|es|s|e)$", "", word) if len(word) > 3 else word
+
+
+def unsupported_words(text: str, evidence: dict) -> list:
+    """Words in an explanation that are neither plain words nor in the detector's signs."""
+    signals = list(evidence.get("signals", []))
+    supplied = " ".join([evidence.get("target") or ""] + signals + [reword(s) for s in signals]).lower()
+    # A web address may be quoted, but its parts are the scammer's words: "secure-login.weebly.com" must not let Llama say "secure"
+    hosts = set(_HOST_RE.findall(supplied))
+    supplied, text = _HOST_RE.sub(" ", supplied), _HOST_RE.sub(lambda m: " " if m.group(0) in hosts else m.group(0), text.lower())
+    found = {_stem(w) for w in _WORD_RE.findall(supplied)}
+    allowed = found | {_stem(w) for w in PLAIN_WORDS} | {_stem(w) for k, words in SAME_AS.items() if _stem(k) in found for w in words}
+    return [w for w in _WORD_RE.findall(text.lower()) if _stem(w) not in allowed]
+
+
 def validate_explanation(text: str, evidence: dict) -> list:
     """Return a list of problems; an empty list means the explanation is usable."""
     problems = []
@@ -101,6 +145,8 @@ def validate_explanation(text: str, evidence: dict) -> list:
         problems.append("contains an e-mail address")
     if _META_RE.search(text):
         problems.append("talks about the prompt or detector instead of the item")
+    if unsupported_words(text, evidence):
+        problems.append("says something the detector did not find: " + ", ".join(unsupported_words(text, evidence)[:3]))
     if any(num not in supplied for num in _PHONE_RE.findall(text)):
         problems.append("contains a phone/number sequence not supplied by the detector")
     for m in _URL_RE.finditer(text):
@@ -114,9 +160,8 @@ def validate_explanation(text: str, evidence: dict) -> list:
             break
     if evidence.get("verdict") != "SAFE":
         for m in _CONTRADICT_RE.finditer(lowered):
-            before = lowered[max(0, m.start() - 40):m.start()]
-            # negated or hedged statements ("not certain it is safe", "it is possible it is legitimate") are fine
-            if not re.search(r"\b(not|never|no|whether|if|possible|possibly|may|might|could)\b|n't", before):
+            before = re.split(r"[.!?]\s", lowered[max(0, m.start() - 40):m.start()])[-1]  # only this sentence counts
+            if not _HEDGE_RE.search(before):
                 problems.append("contradicts the detector verdict")
                 break
     return problems
