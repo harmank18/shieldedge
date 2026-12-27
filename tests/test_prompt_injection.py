@@ -84,3 +84,9 @@ def test_template_fallback_without_runner(tmp_path):
 if __name__ == "__main__":
     import pytest
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+def test_signal_sanitiser_keeps_devanagari():
+    from shieldedge.sanitize import safe_signal
+    assert safe_signal("Hindi/Hinglish pressure phrases: ब्लॉक, तुरंत") == "Hindi/Hinglish pressure phrases: ब्लॉक, तुरंत"
+    assert "<" not in safe_signal("ब्लॉक <script>alert(1)</script>")

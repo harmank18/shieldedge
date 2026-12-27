@@ -24,12 +24,14 @@ import os
 import re
 from urllib.parse import urlsplit
 
-import joblib
 import numpy as np
+
+from shieldedge.model_store import load_model
 
 # ----------------------------------------------------------------------------- reference lists
 MULTI_PART_TLDS = {
     "co.in", "gov.in", "net.in", "org.in", "ac.in", "edu.in", "mil.in", "nic.in", "res.in", "firm.in", "gen.in", "ind.in",
+    "bank.in", "fin.in",
     "co.uk", "org.uk", "gov.uk", "ac.uk", "com.au", "net.au", "org.au", "co.jp", "co.nz", "com.br", "com.sg", "com.cn",
 }
 
@@ -43,7 +45,7 @@ SUSPICIOUS_TLDS = {
 # appearing in any *other* registered domain is treated as impersonation.
 OFFICIAL_DOMAINS = {
     "sbi": {"onlinesbi.sbi", "sbi.co.in", "sbi.bank.in", "sbicard.com", "sbilife.co.in", "yonosbi.com"},
-    "hdfc": {"hdfcbank.com", "hdfc.com", "hdfclife.com", "hdfcergo.com", "hdfcbank.bank.in"},
+    "hdfc": {"hdfcbank.com", "hdfc.com", "hdfclife.com", "hdfcergo.com"},
     "icici": {"icicibank.com", "icicidirect.com", "iciciprulife.com", "icicilombard.com"},
     "axis": {"axisbank.com", "axisbank.co.in", "axisdirect.in"},
     "kotak": {"kotak.com", "kotaksecurities.com"},
@@ -52,8 +54,21 @@ OFFICIAL_DOMAINS = {
     "bankofbaroda": {"bankofbaroda.in", "bankofbaroda.com", "bobibanking.com"},
     "yesbank": {"yesbank.in"},
     "indusind": {"indusind.com"},
+    "federalbank": {"federalbank.co.in"},
+    "idfcfirst": {"idfcfirstbank.com"},
+    "rblbank": {"rblbank.com"},
+    "bandhanbank": {"bandhanbank.com"},
+    "indianbank": {"indianbank.in"},
+    "ucobank": {"ucobank.com"},
+    "tatapower": {"tatapower.com"},
+    "adanielectricity": {"adanielectricity.com"},
+    "bses": {"bsesdelhi.com"},
+    "mahadiscom": {"mahadiscom.in"},
+    "wbsedcl": {"wbsedcl.in"},
+    "tangedco": {"tangedco.org"},
     "idbi": {"idbibank.in"},
     "rbi": {"rbi.org.in"},
+    "cred": {"cred.club"},
     "npci": {"npci.org.in"},
     "uidai": {"uidai.gov.in"},
     "aadhaar": {"uidai.gov.in"},
@@ -89,6 +104,10 @@ OFFICIAL_DOMAINS = {
     "paypal": {"paypal.com"},
 }
 ALL_OFFICIAL = set().union(*OFFICIAL_DOMAINS.values()) | {"gov.in", "nic.in", "india.gov.in", "cybercrime.gov.in", "sancharsaathi.gov.in"}
+
+# Endings only the real organisation can register: government sites, and banks since the RBI circular of
+# 22 April 2025 (IDRBT is the only .bank.in registrar and gives it to licensed banks).
+RESTRICTED_ENDINGS = {".gov.in": "government of India", ".nic.in": "government of India", ".bank.in": "an RBI-licensed bank"}
 
 # Platforms where anyone can publish content: never trusted by the allowlist.
 SHARED_HOSTING = (
@@ -170,9 +189,7 @@ def official_brand(host: str):
     for brand, domains in OFFICIAL_DOMAINS.items():
         if any(host == d or host.endswith("." + d) for d in domains):
             return brand
-    if host.endswith(".gov.in") or host.endswith(".nic.in"):
-        return "government of India"
-    return None
+    return next((owner for ending, owner in RESTRICTED_ENDINGS.items() if host.endswith(ending)), None)
 
 
 def impersonated_brand(host: str):
@@ -240,6 +257,16 @@ def feature_vector(features: dict) -> list:
     return [features[k] for k in FEATURE_NAMES]
 
 
+def urlsplit_path(url: str) -> str:
+    """Path part of a URL (with or without a scheme), for file-type checks."""
+    from urllib.parse import urlsplit
+    u = url if "://" in url else "http://" + url
+    try:
+        return urlsplit(u).path
+    except ValueError:
+        return ""
+
+
 def explain_signals(url: str, f: dict) -> list:
     p = normalise_url(url)
     host = p["host"]
@@ -275,6 +302,26 @@ def explain_signals(url: str, f: dict) -> list:
     return s
 
 
+# App files sent as links or attachments: installed outside the Play Store they can read OTPs and
+# take over the phone ("SBI rewards", "e-challan", "wedding card" .apk scams). Shared with sms_detector.
+APK_PATTERN = re.compile(r"[\w\-%]+\.apk\b", re.I)
+APK_SIGNAL = ("Asks you to install an app file (.apk) from outside the Play Store; it can read your OTPs and take "
+              "over your phone")  # keep under the 120-character signal cap (sanitize.safe_signal)
+
+
+def dns_alert_worthy(result: dict) -> bool:
+    """Whether a URL verdict for a bare domain name (seen in DNS) is strong enough to alert a family.
+
+    Domain names alone carry little context: CDN and API hosts (googleapis.com, fbcdn.net, ...) can look
+    odd to the lexical model. Only PHISHING verdicts with a domain-level sign count: a cheap TLD common in
+    scams, free hosting, or a brand name combined with extra hyphenated words."""
+    if result.get("verdict") != "PHISHING":
+        return False
+    f = result.get("features", {})
+    return bool(f.get("suspicious_tld") or f.get("free_hosting")
+                or (f.get("brand_impersonation") and f.get("hyphen_count", 0) >= 1))
+
+
 # ----------------------------------------------------------------------------- detector
 class URLDetector:
     """Loads the stacked model bundle written by models/train_url_classifier.py."""
@@ -282,7 +329,7 @@ class URLDetector:
     def __init__(self, model_path: str = None):
         self.bundle = None
         if model_path and os.path.exists(model_path):
-            obj = joblib.load(model_path)
+            obj = load_model(model_path)
             if isinstance(obj, dict) and "stacker" in obj:
                 self.bundle = obj
         self.t_phish = self.bundle["threshold_phishing"] if self.bundle else 0.7
@@ -320,6 +367,9 @@ class URLDetector:
             p = min(max(p, self.t_susp), self.t_phish - 1e-3)
 
         official = official_brand(host)
+        if not official and APK_PATTERN.search(urlsplit_path(url)):
+            p = max(p, self.t_phish)
+            signals = [APK_SIGNAL] + signals
         if official:
             # Allowlisted official domain: never call it phishing, but keep HTTP warning if any.
             p = min(p, 0.05)

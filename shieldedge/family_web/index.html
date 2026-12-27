@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1016">
+  <title>ShieldEdge - home safety</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/family.css">
+</head>
+<body>
+  <header>
+    <img src="/static/icon.svg" alt="" class="logo">
+    <h1 data-t="app_title">ShieldEdge</h1>
+    <button id="bigText" class="tool" aria-pressed="false" data-label="big_text" aria-label="Larger text">A+</button>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="en">English</button>
+      <button data-lang="hi">हिंदी</button>
+      <button data-lang="hinglish">Hinglish</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="pinBox" hidden>
+      <p data-t="pin_help">Enter the household PIN shown on the ShieldEdge device.</p>
+      <form id="pinForm">
+        <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+        <button type="submit" class="big" data-t="pin_go">Continue</button>
+      </form>
+      <p id="pinErr" class="err" role="alert"></p>
+    </section>
+
+    <nav id="tabs" class="tabs" hidden>
+      <button id="tabHome" class="on" data-t="tab_home">Home</button>
+      <button id="tabCheck" data-t="tab_check">Check a message</button>
+    </nav>
+
+    <section id="safeBox" hidden>
+      <div id="status" class="status ok" role="status">
+        <div id="statusIcon" class="status-icon" aria-hidden="true">✓</div>
+        <div>
+          <div id="statusTitle" class="status-title"></div>
+          <div id="statusSub" class="status-sub"></div>
+        </div>
+      </div>
+      <button id="sosBtn" class="sos">
+        <span data-t="sos_btn">I clicked a link / I paid money</span>
+        <small data-t="sos_sub">Tap here: what to do in the first 10 minutes</small>
+      </button>
+      <button id="speakHome" class="big secondary" data-t="speak">Read it aloud</button>
+      <h2 data-t="week_title">This week ShieldEdge</h2>
+      <div class="tiles">
+        <div class="tile"><span id="nBlocked" class="num">0</span><span data-t="n_blocked">scam websites blocked</span></div>
+        <div class="tile"><span id="nWarned" class="num">0</span><span data-t="n_warned">scam messages caught</span></div>
+        <div class="tile"><span id="nHome" class="num">0</span><span data-t="n_home">Wi-Fi problems found</span></div>
+      </div>
+      <div id="homeBox" hidden>
+        <h2 data-t="home_title">Home Wi-Fi</h2>
+        <p id="homeStatus" class="hint"></p>
+        <div id="homeAlerts"></div>
+      </div>
+      <h2 data-t="stopped_title">What ShieldEdge stopped</h2>
+      <ol id="timeline" class="timeline"></ol>
+      <p id="timelineEmpty" class="hint" data-t="stopped_none">Nothing yet. ShieldEdge is watching quietly.</p>
+      <details id="appBox" class="name-box" hidden>
+        <summary data-t="app_get">Get instant warnings on this phone (Android)</summary>
+        <p data-t="app_why">The ShieldEdge app warns you the moment a scam SMS or WhatsApp message arrives, before you open it.</p>
+        <ol>
+          <li><a id="appGet" class="big secondary" href="/app/ShieldEdge.apk" download data-t="app_download">Download the app</a>
+              <p class="hint" data-t="app_allow">Open the downloaded file. If the phone asks, allow your browser to install apps, and switch that off again afterwards.</p>
+              <p class="hint" data-t="app_blocked">If the phone refuses to install it, leave its protection on. The person who set up ShieldEdge can install the app with a cable.</p></li>
+          <li><a id="appOpen" class="big secondary" href="#" data-t="app_open">Connect the app to this home</a>
+              <p class="hint" data-t="app_pin">In the app, enter the household PIN, press Save, then allow it to see new messages.</p></li>
+        </ol>
+        <p class="warn-note" data-t="app_only">Install it only from this page at home. Never install an app from a link or file in a message: that is a scam.</p>
+        <p class="hint" data-t="app_other">For another phone in the house, scan this with its camera:</p>
+        <img id="appQr" class="qr" alt="QR">
+      </details>
+      <details class="name-box">
+        <summary id="nameTitle" data-t="name_title">Name this phone</summary>
+        <p class="hint" data-t="name_help">So the list says "Papa's phone" instead of a number.</p>
+        <form id="nameForm" class="name-form">
+          <input id="deviceName" class="sender" aria-labelledby="nameTitle" maxlength="30" autocomplete="off">
+          <button type="submit" class="tool" data-t="save">Save</button>
+        </form>
+      </details>
+    </section>
+
+    <section id="sosBox" hidden>
+      <button id="sosBack" class="tool" data-t="back">← Back</button>
+      <h2 id="sosTitle" class="sos-title" tabindex="-1" data-t="sos_title">Don't panic. Do these now, in this order:</h2>
+      <ol class="sos-steps">
+        <li><a class="call" href="tel:1930" data-t="sos_1930">Call 1930 (cyber fraud helpline) right now</a>
+            <p class="hint" data-t="sos_1930_why">The sooner you call, the better the chance the bank can freeze the money. Tell them the time, amount and UPI ID or account it went to.</p></li>
+        <li><strong data-t="sos_block">Block your card and UPI</strong>
+            <p class="hint" data-t="sos_block_how">Open your bank app and block the card / turn off UPI, or call the number on the back of your card. Do not use any number from the scam message.</p></li>
+        <li><strong data-t="sos_apps">Remove any app they told you to install</strong>
+            <p class="hint" data-t="sos_apps_how">AnyDesk, TeamViewer, QuickSupport or an .apk file: uninstall it. If you shared your screen, switch the phone to flight mode first.</p></li>
+        <li><strong data-t="sos_pw">Change passwords and PINs</strong>
+            <p class="hint" data-t="sos_pw_how">Change your UPI PIN, net-banking password and email password from a different, safe phone if you can.</p></li>
+        <li><a class="big secondary link" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-t="sos_report">File a complaint at cybercrime.gov.in</a>
+            <p class="hint" data-t="sos_report_how">Keep screenshots of the message, the payment and the caller's number. They are needed for the complaint.</p></li>
+        <li><strong data-t="sos_tell">Tell the family</strong>
+            <p class="hint" data-t="sos_tell_how">Scammers often call back pretending to be police or the bank "to help recover the money". That is a second scam. Real police never ask for money.</p></li>
+      </ol>
+    </section>
+
+    <section id="checkBox" hidden>
+      <label for="msg" data-t="prompt">Paste the SMS, WhatsApp message or link you are unsure about:</label>
+      <textarea id="msg" rows="6" maxlength="2000"></textarea>
+      <label for="sender" class="hint" data-t="sender_label">Who sent it? (optional: the name or number at the top of the SMS, e.g. VM-SBIINB or +91 98…)</label>
+      <input id="sender" class="sender" maxlength="40" autocomplete="off">
+      <button id="go" class="big" data-t="check">Check it</button>
+      <label for="qrIn" class="big secondary" id="qrBtn" data-t="qr">Check a QR code (photo or screenshot)</label>
+      <input type="file" id="qrIn" class="unseen" accept="image/*">
+      <p class="hint" data-t="private">Checked on this home device. Nothing is sent to the internet.</p>
+      <p class="hint" id="trust" hidden></p>
+
+      <div id="result" hidden aria-live="polite">
+        <div id="verdict" class="verdict"></div>
+        <button id="speak" class="big secondary" data-t="speak" hidden>Read it aloud</button>
+        <p id="explain"></p>
+        <button id="more" class="big secondary" hidden>Explain in more detail (Llama on this device)</button>
+        <p id="moreText" class="llm" hidden></p>
+        <h2 id="stepsTitle" data-t="what_to_do">What to do</h2>
+        <ol id="steps"></ol>
+        <a id="call1930" class="call" href="tel:1930" hidden data-t="call">Lost money? Call 1930 now</a>
+        <div id="reportBox" hidden>
+          <h2 id="reportTitle" data-t="report_title">Report it</h2>
+          <p class="hint" data-t="report_help">Copy these details into a complaint at cybercrime.gov.in, Sanchar Saathi (Chakshu), or read them out when you call 1930.</p>
+          <textarea id="reportText" rows="7" readonly aria-labelledby="reportTitle"></textarea>
+          <button id="copyReport" class="big secondary" data-t="copy">Copy report details</button>
+        </div>
+        <p id="caveat" class="hint"></p>
+        <div id="fbBox" class="fb">
+          <p data-t="fb_q">Was this answer right?</p>
+          <div class="fb-buttons">
+            <button id="fbYes" class="tool" data-t="fb_yes">Yes, right</button>
+            <button id="fbNo" class="tool" data-t="fb_no">No, wrong</button>
+          </div>
+          <label class="hint fb-save"><input type="checkbox" id="fbSave"> <span data-t="fb_save">Also save an anonymised copy on this home device to help improve ShieldEdge (names, numbers and private link parts are removed; nothing leaves the house).</span></label>
+          <p id="fbThanks" class="hint" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/static/family.js"></script>
+</body>
+</html>

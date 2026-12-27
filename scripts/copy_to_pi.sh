@@ -10,4 +10,9 @@ ssh "$TARGET" "mkdir -p $REMOTE_DIR/executorch $REMOTE_DIR/models/Llama-3.2-1B-I
 rsync -ah --progress "$REPO/executorch/llama3_2_1b_int4.pte" "$TARGET:$REMOTE_DIR/executorch/"
 rsync -ah --progress "$REPO/models/Llama-3.2-1B-Instruct/original/tokenizer.model" \
   "$TARGET:$REMOTE_DIR/models/Llama-3.2-1B-Instruct/original/"
+APK="$REPO/android/ShieldEdgeCompanion/app/build/outputs/apk/release/app-release.apk"
+if [ -f "$APK" ]; then  # the family page offers it for download
+  ssh "$TARGET" "mkdir -p $REMOTE_DIR/models/local"
+  rsync -ah --progress "$APK" "$TARGET:$REMOTE_DIR/models/local/ShieldEdge.apk"
+fi
 echo "Done. On the Pi: cd $REMOTE_DIR && ./scripts/setup_pi.sh"

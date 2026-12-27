@@ -1,0 +1,31 @@
+label,category,message,source
+spam,digital_arrest,"This is Inspector Sharma from Mumbai Cyber Crime. A parcel with drugs in your name was seized. Stay on video call, do not tell anyone, or you will be arrested today.",team_authored_2025
+spam,digital_arrest,"CBI notice: your Aadhaar is linked to a money laundering case. You are under digital arrest. Join the Skype call now and transfer funds to the RBI verification account for clearance.",team_authored_2025
+spam,digital_arrest,"ED officer here. Your bank account is involved in hawala transactions. To avoid arrest, deposit Rs 2,50,000 in the secret supervision account within 2 hours.",team_authored_2025
+spam,digital_arrest,"Aapke naam par FIR darj hui hai. Video call par CBI officer se baat karo, kisi ko mat batana, warna aaj hi giraftari hogi.",team_authored_2025
+spam,investment,"Join our VIP stock market WhatsApp group! Daily 10-20% guaranteed profit on IPO and block trades. Our SEBI-certified mentor will guide you. Limited seats: https://chat.whatsapp.com/Kx7vipStocks",team_authored_2025
+spam,investment,"Congratulations, you are selected for the institutional trading account with 500% returns. Download our app and deposit Rs 10,000 to start: http://alpha-trade-pro.vip",team_authored_2025
+spam,investment,"Crypto double scheme: invest Rs 5,000 today and get Rs 15,000 in 7 days, 100% safe. DM on Telegram @cryptoguru_india",team_authored_2025
+spam,customer_care,"Your Amazon refund of Rs 3,499 failed. Call our customer care 8899776655 and keep your UPI app open to receive the refund.",team_authored_2025
+spam,customer_care,"Dear customer, your credit card points will lapse today. Call HDFC rewards helpline 7788990011 to redeem before 11:59 PM.",team_authored_2025
+spam,customer_care,"Flipkart support: your order is on hold due to payment issue. Call 9012345678 and share the OTP to confirm delivery.",team_authored_2025
+spam,loan_app,"Your loan of Rs 4,000 is overdue. Pay today or we will send your morphed photos to all your contacts. Pay to 9123456780@paytm now.",team_authored_2025
+spam,loan_app,"Instant loan approved without CIBIL! Rs 50,000 in 5 minutes, just pay Rs 999 processing fee to activate. Apply: http://quickcash-loan.top",team_authored_2025
+spam,task_job,"Part-time job: earn Rs 2,000-5,000 daily by rating hotels on Google. Complete 3 prepaid tasks to unlock your salary. Contact HR on Telegram @hr_priya_jobs",team_authored_2025
+spam,task_job,"Hello, I am from Naukri HR team. Work from home data entry, Rs 30,000 per month. Pay Rs 1,500 registration fee to get your joining letter.",team_authored_2025
+spam,sextortion,"I have recorded your private video call. Pay Rs 50,000 within 24 hours or I will upload it and send it to your family. Pay to 9876012345@ybl.",team_authored_2025
+spam,electricity_new,"MSEB: Your electricity will be disconnected at 9:30 pm as previous month bill was not updated. Contact electricity officer 8765432109 immediately.",team_authored_2025
+spam,fastag_challan,"Your vehicle has an unpaid e-challan of Rs 2,000. Pay now to avoid court case: http://echallan-parivahan.cyou/pay",team_authored_2025
+spam,kbc_whatsapp,"KBC Jio lucky draw winner! You won Rs 25 lakh. To claim, pay Rs 12,500 GST and send your bank details to manager Rana Pratap on WhatsApp 9988001122.",team_authored_2025
+ham,bank,"Rs 2,000.00 debited from A/c XX7788 on 20-12-26 to VPA zomato@icici. Not you? Call 1800-425-3800 to block UPI. -SBI",team_authored_2025
+ham,bank,"Your HDFC Bank Credit Card XX4455 statement is generated. Total due Rs 12,450, due date 05-01-27. Pay via NetBanking or the HDFC app.",team_authored_2025
+ham,police_genuine,"Cyber Dost advisory: Police and CBI never arrest anyone on a video call. If someone threatens a 'digital arrest', disconnect and call 1930.",team_authored_2025
+ham,investment_genuine,"Your SIP of Rs 5,000 in HDFC Mid-Cap Fund has been processed. Units will be allotted at today's NAV. -HDFC MF",team_authored_2025
+ham,investment_genuine,"Zerodha: Funds of Rs 10,000 added to your trading account successfully.",team_authored_2025
+ham,customer_care_genuine,"Your Amazon refund of Rs 3,499 has been initiated to your original payment method and will reflect in 3-5 business days.",team_authored_2025
+ham,loan_genuine,"Your EMI of Rs 8,240 for loan account XX9012 is due on 05-01-27. Please keep sufficient balance. -Bajaj Finance",team_authored_2025
+ham,job_genuine,"Hi, this is Priya from TCS HR. Your interview is scheduled for 28 Dec at 11 am at our Pune office. Please bring a photo ID.",team_authored_2025
+ham,personal,"Bhai video call pe aa jaa, mummy baat karna chahti hai.",team_authored_2025
+ham,personal,"I have recorded the lecture video, will upload it to the class group tonight.",team_authored_2025
+ham,electricity_genuine,"MSEDCL: Your bill of Rs 1,240 for Dec 2026 is generated. Due date 15-01-2027. Pay via the official MSEDCL app or website.",team_authored_2025
+ham,challan_genuine,"An e-challan has been issued for vehicle MH12AB1234. Check details and pay only on the official echallan.parivahan.gov.in portal.",team_authored_2025

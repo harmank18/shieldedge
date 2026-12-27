@@ -43,7 +43,7 @@ class DecisionEngine:
 
         # Short, display-only summary for the terminal (never sent to Llama).
         if input_type == "SMS":
-            summary = f"SMS ({len(raw_input)} chars)"
+            summary = f"({len(raw_input)} characters)"
         elif input_type == "URL":
             summary = target or "(unparseable URL)"
         else:

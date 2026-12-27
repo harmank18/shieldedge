@@ -1,0 +1,39 @@
+{
+ "device": {
+  "device": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "arch": "x86_64",
+  "cpus": 12,
+  "ram_gb": 15.3,
+  "os": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3"
+ },
+ "sessions": 2000,
+ "packets": 33252,
+ "flows": 3000,
+ "capture_mb": 16.96,
+ "scan_alerts": 1,
+ "repeats": 3,
+ "flow_meter_pkts_per_s": 77414,
+ "knn_flows_per_s": 18221,
+ "scan_detector_flows_per_s": 33407,
+ "live_end_to_end_pkts_per_s": 13619,
+ "live_end_to_end_flows_per_s": 1229,
+ "seconds_best": {
+  "flow_meter": 0.43,
+  "knn": 0.165,
+  "scan": 0.09,
+  "live": 2.442
+ },
+ "seconds_median": {
+  "flow_meter": 0.432,
+  "knn": 0.17,
+  "scan": 0.092,
+  "live": 2.727
+ },
+ "live_stats": {
+  "packets": 33252,
+  "flows": 3000,
+  "flagged": 179,
+  "scan_alerts": 1
+ }
+}

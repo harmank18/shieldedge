@@ -28,7 +28,8 @@ SYSTEM_PROMPT = (
 # The assistant turn is pre-filled with the opening words so the 1B model talks
 # about the item directly instead of narrating the detector (measured improvement,
 # no example text that could be copied).
-REPLY_PREFIX = {"URL": "This link", "SMS": "This message", "NETWORK_FLOW": "This network connection"}
+REPLY_PREFIX = {"URL": "This link", "SMS": "This message", "NETWORK_FLOW": "This network connection",
+                "UPI_QR": "This QR code"}
 
 # One short worked example (fixed, not user data) to anchor tone and length.
 EXAMPLE_USER = (
@@ -46,7 +47,7 @@ EXAMPLE_ASSISTANT = (
 # Few-shot example on/off (measured with scripts/prompt_eval.py; see docs/technical_report.md Sec. 5).
 USE_EXAMPLE = os.environ.get("SHIELDEDGE_FEWSHOT", "0") == "1"
 
-TYPE_NAMES = {"URL": "web link", "SMS": "SMS message", "NETWORK_FLOW": "network connection"}
+TYPE_NAMES = {"URL": "web link", "SMS": "SMS message", "NETWORK_FLOW": "network connection", "UPI_QR": "UPI payment QR code"}
 
 
 def construct_prompt(evidence: dict) -> str:

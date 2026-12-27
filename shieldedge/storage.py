@@ -7,7 +7,8 @@ import os
 import sqlite3
 import hashlib
 
-DB_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shieldedge_alerts.db")
+DB_FILE = os.environ.get("SHIELDEDGE_DB") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                         "shieldedge_alerts.db")
 
 
 def hash_input(raw_input: str) -> str:
@@ -16,7 +17,8 @@ def hash_input(raw_input: str) -> str:
 
 
 class AlertLogger:
-    def __init__(self, db_path: str = DB_FILE):
+    def __init__(self, db_path: str = None):
+        db_path = db_path or DB_FILE
         self.db_path = db_path
         self._init_db()
 

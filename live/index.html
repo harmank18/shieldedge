@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The browser itself stops this page from contacting any other site: what you type cannot leave it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>ShieldEdge Live: send this family a scam</title>
+  <meta name="description" content="Attack a virtual Indian home and watch ShieldEdge defend it. The real detector runs in your browser, even offline.">
+  <meta name="theme-color" content="#1d4aa8">
+  <link rel="icon" href="icon.svg">
+  <link rel="preload" href="fonts/baloo-2-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="34" height="34">ShieldEdge</a>
+    <div class="langs" role="group" aria-label="Language / भाषा">
+      <button data-lang="en">English</button><button data-lang="hi" lang="hi">हिंदी</button><button data-lang="hinglish">Hinglish</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="intro">
+      <h1 data-t="title"></h1>
+      <p data-t="lead"></p>
+      <p id="net" class="net" role="status"></p>
+    </div>
+
+    <section class="stage" aria-label="The home">
+      <div class="house">
+        <div id="houseArt"></div>
+        <div class="savings"><span data-t="savings"></span> <strong id="money"></strong></div>
+      </div>
+
+      <div class="controls">
+        <div class="switch" role="group" aria-label="ShieldEdge">
+          <button id="off" data-t="off"></button><button id="on" data-t="on"></button>
+        </div>
+        <h2 data-t="pick"></h2>
+        <div id="picks" class="picks"></div>
+      </div>
+
+      <div class="phone" id="phone">
+        <div class="who" id="who"></div>
+        <div id="screen" class="screen" aria-live="polite"></div>
+      </div>
+    </section>
+    <p class="fine" data-t="story_note"></p>
+
+    <section class="own" id="own">
+      <div>
+        <h2 data-t="own_title"></h2>
+        <p data-t="own_lead"></p>
+        <label for="msg" data-t="own_msg"></label>
+        <textarea id="msg" rows="5" maxlength="1600"></textarea>
+        <label for="from" data-t="own_from"></label>
+        <input id="from" maxlength="40" autocomplete="off" placeholder="VM-HDFCBK, +91 98…">
+        <button id="try" class="go" data-t="own_go"></button>
+      </div>
+      <div id="answer" class="answer" aria-live="polite"></div>
+    </section>
+
+    <section class="drill" id="drill">
+      <h2 data-t="drill_title"></h2>
+      <p data-t="drill_lead"></p>
+      <div id="card" class="card" aria-live="polite"></div>
+    </section>
+
+    <section class="how">
+      <h2 data-t="how_title"></h2>
+      <p class="wide" data-t="how_lead"></p>
+      <dl>
+        <div><dt data-t="how_phone"></dt><dd data-t="how_phone_d"></dd></div>
+        <div><dt data-t="how_home"></dt><dd data-t="how_home_d"></dd></div>
+        <div><dt data-t="how_llama"></dt><dd data-t="how_llama_d"></dd></div>
+      </dl>
+      <h3 data-t="num_title"></h3>
+      <table><tbody id="numbers"></tbody></table>
+      <p class="fine" data-t="limits"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p data-t="footer"></p>
+    <p><a href="https://github.com/harmank18/shieldedge">github.com/harmank18/shieldedge</a></p>
+  </footer>
+  <noscript>ShieldEdge Live needs JavaScript: the detector runs in this page.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

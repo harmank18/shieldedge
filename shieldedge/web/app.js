@@ -8,6 +8,14 @@ let filter = "smart";
 let selected = null;
 let explainES = null;
 let llmBench = null;
+const LANGS = ["en", "hi", "hinglish"];
+let lang = LANGS.includes(localStorage.getItem("shieldedge-lang")) ? localStorage.getItem("shieldedge-lang") : "en";
+const EXPLAIN_LABEL = { en: "Explain with Llama", hi: "हिंदी में समझाएँ", hinglish: "Hinglish mein samjhao" };
+const EXPLAIN_HINT = {
+  en: "Llama 3.2 1B can explain this verdict in plain language, on this device.",
+  hi: "ShieldEdge इस नतीजे को सरल हिंदी में समझा सकता है (जाँचा हुआ टेक्स्ट, इसी डिवाइस पर)।",
+  hinglish: "ShieldEdge is verdict ko simple Hinglish mein samjha sakta hai (vetted text, isi device par).",
+};
 
 // ------------------------------------------------------------------ helpers
 const KIND_LABEL = { URL: "LINK", SMS: "SMS", NETWORK: "NET" };
@@ -38,7 +46,8 @@ function row(ev) {
   if (selected === ev.id) r.classList.add("sel");
   r.append(el("span", "t", ev.time), el("span", "k", KIND_LABEL[ev.kind] || ev.kind));
   const x = el("span", "x");
-  const src = el("span", "src" + (ev.source === "you" ? " you" : ""), ev.source === "you" ? "you" : "replay");
+  const src = el("span", "src" + (ev.source === "you" ? " you" : ev.source === "live" ? " live" : ""),
+    ev.source === "you" ? "you" : ev.source === "live" ? "live" : "replay");
   x.append(src, document.createTextNode(ev.display));
   x.title = ev.display;
   r.append(x);
@@ -95,7 +104,7 @@ function select(id, autoExplain = false) {
 
   $("detailEmpty").hidden = true;
   $("detailBody").hidden = false;
-  $("detailMeta").textContent = `#${ev.id} · ${ev.time} · ${ev.source === "you" ? "analysed by you" : "replay"}`;
+  $("detailMeta").textContent = `#${ev.id} · ${ev.time} · ${ev.source === "you" ? "analysed by you" : ev.source === "live" ? "live capture on this network" : "replay"}`;
   const v = $("dVerdict");
   v.className = "badge v-" + ev.verdict;
   v.textContent = ev.verdict;
@@ -127,9 +136,10 @@ function select(id, autoExplain = false) {
   if (ev.advisory) {
     btn.disabled = false;
     btn.hidden = false;
-    txt.textContent = "Llama 3.2 1B can explain this verdict in plain language, on this device.";
+    btn.textContent = EXPLAIN_LABEL[lang];
+    txt.textContent = EXPLAIN_HINT[lang];
     txt.classList.add("muted");
-    if (autoExplain) explain(id);
+    if (autoExplain || lang !== "en") explain(id);  // Hindi/Hinglish are instant (vetted text, no Llama)
   } else {
     btn.hidden = true;
     txt.textContent = "No explanation needed: nothing suspicious was found.";
@@ -144,16 +154,16 @@ function explain(id) {
   btn.disabled = true;
   txt.classList.remove("muted");
   txt.textContent = "";
-  meta.textContent = "starting llama_main…";
+  meta.textContent = lang === "en" ? "starting llama_main…" : "";
   const t0 = performance.now();
   let first = null;
-  explainES = new EventSource(`/api/explain/${id}`);
+  explainES = new EventSource(`/api/explain/${id}?lang=${lang}`);
   explainES.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (selected !== id) return;
     if (d.type === "start") {
       txt.classList.add("streaming");
-      meta.textContent = d.llm ? `${d.model} · running on this device…` : "Llama runner not installed: template explanation";
+      meta.textContent = d.lang && d.lang !== "en" ? "" : d.llm ? `${d.model} · running on this device…` : "Llama runner not installed: template explanation";
     } else if (d.type === "token") {
       if (first === null) first = performance.now() - t0;
       txt.textContent += d.text;
@@ -170,6 +180,7 @@ function explain(id) {
         steps.replaceChildren();
         d.remediation.forEach((s) => steps.append(el("li", "", s)));
       }
+      if (d.caveat) $("dCaveat").textContent = d.caveat;
       btn.disabled = false;
       explainES.close();
       explainES = null;
@@ -195,6 +206,13 @@ function explain(id) {
   };
 }
 $("explainBtn").addEventListener("click", () => selected && explain(selected));
+$("langSel").value = lang;
+$("langSel").addEventListener("change", (e) => {
+  lang = e.target.value;
+  localStorage.setItem("shieldedge-lang", lang);
+  if (explainES) { explainES.close(); explainES = null; }
+  if (selected !== null) select(selected);
+});
 
 // ------------------------------------------------------------------ try it
 document.querySelectorAll(".chip.ex").forEach((c) =>
@@ -383,3 +401,36 @@ setInterval(loadStats, 1000);
 setInterval(loadDevice, 2000);
 setInterval(loadAlerts, 8000);
 window.addEventListener("resize", loadStats);
+
+// ------------------------------------------------------------------ live home view
+const KIND_NAMES = { port_scan: "scan", host_sweep: "sweep", dns: "phishing site", blocked: "blocked", beacon: "beacon", flow: "connection" };
+async function pollHome() {
+  let d;
+  try { d = await fetch("/api/home").then((r) => r.json()); } catch (e) { return; }
+  $("homeBody").hidden = !d.live;
+  $("homeState").textContent = d.live ? "live on this network · updates every 3 s" : "live capture is off: start with --live wlan0 to watch your home network";
+  if (!d.live) return;
+  $("hDevices").textContent = d.n_devices;
+  $("hFlows").textContent = d.flows.toLocaleString();
+  $("hAlerts").textContent = d.n_alerts;
+  $("hBlocked").textContent = d.n_blocked;
+  const body = $("hDevTable");
+  body.replaceChildren();
+  d.devices.forEach((v) => {
+    const tr = document.createElement("tr");
+    if (v.alerts) tr.className = "alerted";
+    const ago = v.last ? Math.max(0, Math.round(Date.now() / 1000 - v.last)) + " s ago" : "–";
+    [v.ip, v.flows, v.flagged, v.alerts, ago].forEach((x) => { const td = document.createElement("td"); td.textContent = x; tr.append(td); });
+    body.append(tr);
+  });
+  const list = $("hAlertList");
+  list.replaceChildren();
+  if (!d.alerts.length) list.append(el("li", "", "No alerts on the home network."));
+  d.alerts.forEach((a) => {
+    const li = document.createElement("li");
+    li.append(el("span", "k", KIND_NAMES[a.kind] || a.kind), document.createTextNode(`${a.time} · ${a.signal || a.summary}`));
+    list.append(li);
+  });
+}
+pollHome();
+setInterval(pollHome, 3000);

@@ -36,10 +36,58 @@ the user what to do, with Indian reporting channels such as 1930, cybercrime.gov
 utilisation and optimisation techniques.
 
 **Other documents:** [detailed technical notes](docs/technical_report.md) · [Raspberry Pi deployment guide](docs/PI_DEPLOYMENT.md) ·
-[all benchmark results](results/benchmarks.md) · [demo video storyboard](demo/demo_script.md)
+[all benchmark results](results/benchmarks.md) · [demo video storyboard](demo/demo_script.md) · [jury questions and answers](docs/JURY_QA.md)
 
 **Llama never decides the verdict.** It only explains. If the runner is missing, slow or produces bad
 output, the user still gets the verdict and a template explanation.
+
+## How it fits together (Phase 2)
+
+```mermaid
+flowchart LR
+  subgraph Home["Home Wi-Fi"]
+    P1["Family phones<br/>(paste / Share / QR photo)"]
+    D1["TV, cameras, laptops"]
+  end
+  subgraph Pi["Raspberry Pi 5: ShieldEdge (offline)"]
+    F["Family page<br/>PIN, EN / हिंदी / Hinglish"]
+    DET["Detectors<br/>SMS · URL · UPI QR · .apk"]
+    HH["Household scam list<br/>(confirmed scams, hashed)"]
+    LG["Live guardian<br/>flow meter → kNN + baseline"]
+    SC["Scan / DNS / beacon<br/>detectors"]
+    TXT["Vetted explanations + steps<br/>(1930, Sanchar Saathi)"]
+    LL["Llama 3.2 1B via ExecuTorch<br/>(English detail, validated)"]
+  end
+  P1 --> F --> DET --> TXT --> F
+  DET <--> HH
+  F -. "Explain in more detail" .-> LL
+  D1 -. "packets (tcpdump)" .-> LG --> SC --> F
+```
+
+## How a family uses ShieldEdge (Phase 2)
+
+ShieldEdge runs on one small device at home (a Raspberry Pi 5 next to the router). The family uses it from
+their own phones through the home Wi-Fi ([family phone check](docs/FAMILY_CHECK.md)). Nothing goes to the
+cloud, nobody needs an account, and it works in English, Hindi and Hinglish.
+
+| Situation | What they do | What ShieldEdge shows |
+|---|---|---|
+| **Papa** gets a WhatsApp forward: *"आपका SBI खाता आज ब्लॉक हो जाएगा। तुरंत पैन अपडेट करें: http://sbi-pan-seva.top"* | Select → **Share → ShieldEdge** (or paste it) | Red **ख़तरा: यह धोखाधड़ी लगती है**. In Hindi: the link pretends to be SBI but is not SBI's website, plus the pressure words. Steps: do not click, banks never ask for PAN by SMS, report on Sanchar Saathi. A **Call 1930** button |
+| **Mummy** gets *"Your electricity will be disconnected tonight. Call officer 98xxxxxx70 immediately"* | Paste it | Red warning: a threat with a deadline plus a *private mobile number* (shown masked). Real electricity boards do not do this |
+| **Dadi** gets *"Rs 5,000 sent to you by mistake, please return it to 98…@ybl"* | Paste it | Red warning: asks to send money to a UPI ID under pressure. Steps: never send money back. Check the bank app yourself |
+| The **smart TV** gets hacked and starts probing other devices on the Wi-Fi | Nothing: the Pi is one of the devices it probes | A **घर के Wi-Fi पर समस्या** (problem on the home Wi-Fi) card on every family phone, naming the TV's address. Steps: disconnect it, change the Wi-Fi and router passwords |
+| **Anyone** taps a scam link straight from an SMS or WhatsApp, without checking | Nothing: the Pi is the home's DNS server (scam shield) | The scam site never opens ("Blocked by ShieldEdge"), and the family page shows which device it was. A genuine site can be unblocked there |
+| A scam SMS or WhatsApp message **arrives** on a phone with the companion app | Nothing | A red "⚠ धोखाधड़ी: लिंक न खोलें" (scam: don't open the link) notification before the message is opened; for a phone-number scam it says not to call. Works away from home too: the phone checks by itself. The family page offers the app for download (tested on an Android 15 emulator, not yet on a real phone) |
+| **Bhaiya** is selling a phone online; the "buyer" sends a QR: *"scan to receive ₹4,999"* | **Check a QR code** → photo or screenshot | Red warning in Hindi: this QR *pays* ₹4,999 to a personal UPI ID calling itself "SBI Refund Desk"; scanning a QR never gives you money |
+| **Chachi** gets a WhatsApp *"Shaadi ka card bheja hai! Wedding_Invitation_Card.apk"*, or a "customer care" call asking her to install AnyDesk | Paste it | Red warning: an app file from outside the Play Store (or a screen-sharing app) can read OTPs and take over the phone. First step: *do not install; if already installed, switch off data and Wi-Fi, uninstall, call the bank and 1930* |
+| **Papa** gets a video call from "CBI": *"you are under digital arrest, don't tell anyone, transfer money for verification"*, then a follow-up SMS | Paste the SMS | Red warning: a threat of arrest over a video call, which real officers never make, plus secrecy pressure. Genuine police advisories saying the same thing stay green |
+| A scammer hides the words with invisible characters or `bl0ck3d` spellings to get past filters | Paste it | Still caught: text is normalised before checking (67% → 100% on our disguised test set) |
+| A **real** bank alert *"Rs 1,250 debited from A/c XX4521 … -SBI"* | Paste it | Green **no warning signs** plus a reminder never to share an OTP. Avoiding false alarms matters as much as catching scams, or the family stops trusting it |
+
+**Status:** every situation above works on the laptop with recorded traffic and test messages
+(`tests/test_family.py`, screenshots in [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md)). Next, in January:
+run it on the Pi on a real home network, then a small pilot with the families who contribute messages to
+the [consent-based SMS collection](data/collection/README.md).
 
 ---
 
@@ -58,9 +106,9 @@ Source: [`results/benchmarks.md`](results/benchmarks.md), generated by `models/e
 | URL phishing | Mitake held-out, **unseen domains**, max 50 URLs/site | 122,149 (43,265) | 92.9% | 95.9% | 0.944 | 4.0% | 0.992 |
 | URL phishing | same test set, `PHISHING` verdicts only (strict) | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL phishing | India challenge set (curated) | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
-| SMS scam | **Real smishing 2022–25** held-out (IMC public reports + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 87.2% | 91.8% | 0.895 | 13.7% | 0.942 |
-| SMS scam | UCI SMS Spam held-out, deduplicated (UK, 2011) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
+| SMS scam | **Real smishing 2022–25** held-out (IMC public reports + Mishra & Soni) | 1,510 (1,045) | 99.4% | 92.9% | 0.960 | 1.3% | 0.994 |
+| SMS scam | Indian SMS, AI-generated, 7 languages (held-out 40%) | 632 (319) | 90.5% | 92.2% | 0.913 | 9.9% | 0.958 |
+| SMS scam | UCI SMS Spam held-out, deduplicated (UK, 2011) | 1,034 (131) | 86.3% | 91.6% | 0.889 | 2.1% | 0.986 |
 | SMS scam | India SMS test set (team-authored) | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network anomaly | CIC-IDS-2017 **Friday** (trained on Monday benign) | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
 
@@ -128,41 +176,92 @@ threads. Two threads give the shortest full explanation, so ShieldEdge uses 2 th
   and `ping 8.8.8.8` failed. A full SMS analysis with a Llama explanation then ran with no sockets held by ShieldEdge
   or `llama_main`, and **0 packets** were captured by tcpdump on any interface.
 
-Explanation quality on 19 flagged real detector outputs, including 3 prompt-injection attempts: **18/19 (95%) passed
-validation** on the laptop and **17/19 (89%)** on the Pi, where outputs differ slightly. On both devices, 0 raw
+Explanation quality on flagged real detector outputs, including 3 prompt-injection attempts: on the laptop
+**20/21 (95%) passed validation** (re-run on 23 Dec 2026 with the Phase 2 code; the current network model also
+flags two scan-like test flows that the earliest run saw as safe), and **17/19 (89%)** on the Pi in Phase 1,
+where outputs differ slightly (Pi re-run due in January). On both devices, 0 raw
 inputs leaked into the prompt and every injection attempt kept its SCAM/PHISHING verdict. Rejected outputs (naming "Amazon" for `amaz0n-offers.shop`, plus one empty list-style answer on the Pi) were
 replaced by the template explanation (`results/prompt_eval_*.json`).
 
 ---
 
+## Try it without any hardware: ShieldEdge Live
+
+`./scripts/live.sh`, then open <http://localhost:8095>. A virtual Indian home: send the family a scam, first without
+ShieldEdge and then with it, write your own scam, or take the ten-question Scam Drill, in English, Hindi or Hinglish.
+The **real SMS detector runs inside the browser** (`live/detector.js`, no libraries): same score, verdict and reasons as
+Python on 824 of 824 test messages. After the first visit it also opens and works with no internet, and the page is not
+allowed to contact any other site. The hacked-TV alert and the blocked page are replays, and the page says so.
+
+## Phase 2 additions (in progress)
+
+Built and tested on the laptop so far; Raspberry Pi 5 runs and real-network validation follow.
+
+| Feature | What it does | Measured |
+|---|---|---|
+| **Family phone check** (`--family`) | A page on the home Wi-Fi: anyone in the family pastes or shares an SMS, WhatsApp forward or link from their phone and gets the verdict, plain reasons and what to do in English, Hindi or Hinglish, with a call-1930 button. With `--live`, it also shows home Wi-Fi alerts (a device scanning others, remote-control ports) on every family phone. PIN-protected, nothing leaves the house. See [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md) | 2–11 ms per message, 8 ms for a QR photo on the laptop (`scripts/benchmark_family.py`); share sheet needs HTTPS |
+| **Live network guardian** (`--live`) | Packets from tcpdump (stdin, file, FIFO or interface) → flow meter → kNN verdicts as flows close | 13,619 packets/s end to end on the i5 laptop (`scripts/benchmark_flow.py`) |
+| **Packet captures** (`--pcap`) | Builds CICFlowMeter-style flows from .pcap/.pcapng with no root access (`shieldedge/flow_meter.py`) | feature values unit-tested against hand-computed flows |
+| **Scan / sweep detector** | Looks across flows per device: 15+ ports on one machine, or failed attempts to 15+ machines, in 60 s | catches planted scans; normal browsing (60 servers on 443) raises nothing |
+| **Learn my network** (`--learn-baseline normal.pcap`) | Adds the user's own normal flows to the kNN reference set (thresholds unchanged, stored only on the device); used by `--live`, `--pcap` and the dashboard live feed | QUIC video sessions (rare in the 2017 training data) flagged 100% → 0% on held-out synthetic traffic, scan probes flagged as before; to be re-measured on a real home network |
+| **Hindi and Hinglish advice** (`--lang`, dashboard switch) | Vetted translations of every detector signal and of the remediation playbook | Llama 3.2 1B was tested for Hindi/Hinglish and rejected: empty or repetitive text, and translations that reversed the safety advice |
+| **Disguised SMS** | Unicode NFKC, invisible characters removed, look-alike digits mapped back (`bl0ck3d`) | zero-width disguised scams caught 67% → 100%, look-alikes 87% → 100%, no false alarms; held-out scores unchanged |
+| **Hindi (Devanagari) scam rules** | Hindi pressure, reward, authority, request and payment phrases, plus Hindi bank-alert/OTP patterns that protect genuine messages | new held-out Hindi set (20 scams, 15 genuine, `data/curated/india_sms_hindi_test.csv`): scams flagged 60% → 95%, genuine false alarms 0% → 0%; AI-generated Indian set F1 0.895 → 0.900 (false alarms 13.7% → 14.1%; later rules brought them to 9.9%) |
+| **Real Indian SMS kit** (`data/collection/`) | Consent form (EN + HI), anonymiser, contributor-split prepare script, evaluation; collected data is git-ignored | ready for collection |
+
 ## Quick start
 
+### At home (Raspberry Pi 5): about 30 minutes, once
+```bash
+git clone https://github.com/harmank18/shieldedge.git && cd shieldedge
+./scripts/setup_pi.sh                                   # packages, Python, the Llama runner
+sudo timeout 600 tcpdump -i wlan0 -w normal.pcap && venv/bin/python shieldedge.py --learn-baseline normal.pcap && rm normal.pcap
+sudo ./scripts/install_home_service.sh                  # starts at every boot; prints the address and household PIN
+```
+Then, on each family phone on the same Wi-Fi: open the printed address, enter the PIN, and choose **Add to Home
+screen**. Step by step, with options such as making the Pi the Wi-Fi access point so it sees every device:
+[docs/HOME_SETUP.md](docs/HOME_SETUP.md). What the family sees: [docs/FAMILY_CHECK.md](docs/FAMILY_CHECK.md).
+
+### Developing and evaluating (laptop or Pi)
 ```bash
 git clone https://github.com/harmank18/shieldedge.git && cd shieldedge
 ./setup.sh                      # venv + requirements (QR scanning also needs: sudo apt install libzbar0)
 source venv/bin/activate
+python -m pytest -q             # the full test suite
 ```
 
 The trained detector models are in the repo. For the Llama step you also need `executorch/llama_main` and
 `executorch/llama3_2_1b_int4.pte` (from `executorch/export_llama.sh`, see below). Without them, ShieldEdge
 automatically uses the template explanation.
 
+**Check one message, link or QR code**
 ```bash
 python shieldedge.py --url "http://sbi-net-banking-update.xyz/login"          # streams the Llama explanation
 python shieldedge.py --url "https://netbanking.hdfcbank.com/netbanking/"      # official domain → SAFE
 python shieldedge.py --sms "Aapka SBI khata band ho jayega. Turant KYC update karo: http://sbi-kyc-help.xyz"
 python shieldedge.py --sms "Rs.2,500.00 debited from A/c XX4521 to VPA zomato@icici. Not you? Call 18002586161 -HDFC Bank"
-python shieldedge.py --flows data/samples/demo_flows.csv                      # 20 real CIC-IDS-2017 flows
-python shieldedge.py --qr path/to/qr.png                                      # decode QR, analyse its URL
+python shieldedge.py --sms "..." --lang hi                                    # explanation + steps in Hindi (or hinglish)
+python shieldedge.py --qr path/to/qr.png                                      # decode a QR (links and UPI payment codes)
 python shieldedge.py --url "..." --fast                                       # skip Llama (template only)
+```
 
-python shieldedge.py --alerts            # local audit log (hashes only)
-python shieldedge.py --mark-safe 12      # report alert #12 as a false positive
-python shieldedge.py --clear-logs        # delete all stored alerts
-python shieldedge.py --web               # web dashboard on 127.0.0.1:8080 (see below)
+**Network**
+```bash
+python shieldedge.py --flows data/samples/demo_flows.csv                      # 20 real CIC-IDS-2017 flows
+python shieldedge.py --pcap capture.pcap                                      # flows + scan alerts from a packet capture
+python shieldedge.py --learn-baseline normal.pcap                             # learn this network's normal traffic once
+sudo tcpdump -i wlan0 -U -w - | python shieldedge.py --live -                 # live guardian (+ DNS watch; --beacons experimental)
+```
+
+**Interfaces and tools**
+```bash
+python shieldedge.py --family            # family phone page on the home Wi-Fi (port 8090; add --live wlan0 for Wi-Fi alerts)
+python shieldedge.py --web               # technical dashboard on 127.0.0.1:8080 (add --live SOURCE for live traffic)
 python shieldedge.py --dashboard         # terminal dashboard
 python shieldedge.py --serve             # REST API on 127.0.0.1:5050 (local only)
+python shieldedge.py --alerts            # local audit log (hashes only); --mark-safe ID, --clear-logs
 python shieldedge.py --benchmark         # detector latency on this device
+./scripts/benchmark_device.sh            # every benchmark + prompt evaluation + tests, labelled with the device
 ```
 
 ### Web dashboard
@@ -198,7 +297,7 @@ python data/build_network_dataset.py && python models/train_network_detector.py
 python models/evaluate_models.py           # → results/evaluation_results.csv, results/benchmarks.md
 python scripts/benchmark_llm.py            # → results/llm_benchmark_<device>_<program>.json/.md
 python scripts/prompt_eval.py              # → results/prompt_eval_<device>.json
-pytest                                     # 45 tests
+pytest                                     # 211 tests
 ```
 
 ### Export Llama 3.2 1B-Instruct to ExecuTorch
@@ -223,16 +322,30 @@ shieldedge/
   url_detector.py             URL normalisation, 22 features, allowlist/brand rules, stacked model
   sms_detector.py             SMS model + link / transactional / Hinglish rules
   network_detector.py         CICFlowMeter CSV mapping, kNN novelty model, flow rules
+  flow_meter.py               pcap/pcapng -> bidirectional flows with CICFlowMeter features (no root)
+  scan_detector.py            per-device port-scan / network-sweep detection across flows
+  live.py                     live guardian: pcap stream -> flows -> verdicts and scan alerts
+  baseline.py                 learns the user's normal traffic into the flow model (stored locally)
+  beacon.py                   experimental: new clockwork-regular connections from one device (--beacons)
+  dns_watch.py                phishing domains looked up by devices at home (live mode)
+  dns_shield.py               scam shield: the home's DNS server, blocks scam domains before they open
+live/                        ShieldEdge Live: the virtual home, the browser detector and the Scam Drill
+android/ShieldEdgeCompanion/  Android app: warns from SMS/WhatsApp notifications the moment a scam arrives (tested on an emulator)
+  i18n.py                     vetted Hindi / Hinglish explanations and remediation steps
+  family.py, family_web/      family phone check page (PIN, share target, QR photos, three languages)
+  upi_qr.py                   UPI QR analysis: whom it pays, 'scan to receive' scams
+  anonymise.py                removes personal data from collected SMS, keeps scam signals
   decision_engine.py          sanitised evidence, advisory trigger, uncertainty caveat
   prompt_constructor.py       Llama 3 chat prompt (evidence fenced as data, pre-filled reply opening)
   llama_runner.py             ExecuTorch llama_main bridge, streaming, output validation, fallback
   advisory_playbook.py        vetted remediation steps and template explanations
   sanitize.py, storage.py     input sanitising; hash-only SQLite log (mark safe / clear)
   qr_scanner.py, dashboard.py, api_server.py, device.py, ui_cli.py
-models/                       train_*.py, evaluate_models.py, trained .joblib models (5 MB)
-data/                         download_datasets.py, build_network_dataset.py, curated/ (India sets), samples/
+models/                       train_*.py, evaluate_models.py, trained .joblib models (13 MB)
+data/                         download_datasets.py, build_network_dataset.py, curated/ (India sets), samples/,
+                              collection/ (consent form, template, prepare.py for team-collected SMS)
 executorch/                   export_llama.sh (+ llama_main, .pte - not in git)
-scripts/                      benchmark_llm.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
+scripts/                      benchmark_llm.py, benchmark_flow.py, benchmark_family.py, prompt_eval.py, setup_pi.sh, copy_to_pi.sh,
                               benchmark_device.sh, offline_proof.sh
 results/                      generated metrics and benchmarks (labelled by device)
 docs/                         shieldedge_report.pdf (final report), technical_report.md (detailed notes),
@@ -257,12 +370,17 @@ tests/                        pytest suite
 - **URL:** lexical analysis only (no WHOIS, page content or blocklist, by design for offline use). At the "any
   warning" level, 4% of benign test URLs get at least SUSPICIOUS (0.8% get PHISHING). Phishing on
   reputable shared platforms and brand-new lookalike domains with clean structure can be missed. The official-domain
-  allowlist covers about 45 brands and government sites and needs maintenance.
+  allowlist covers 58 Indian brands, banks, utilities and government sites, plus every `.gov.in`, `.nic.in` and `.bank.in` address, and needs maintenance.
 - **SMS:** Indian and code-mixed coverage comes mostly from **AI-generated** messages, tested on held-out messages
-  from the same generator, so the 0.895 there is optimistic for real Indian SMS. Even so, 13.7% of those genuine
+  from the same generator, so the 0.913 there is optimistic for real Indian SMS. Even so, 9.9% of those genuine
   look-alikes are flagged. More casual chats are flagged than before (2.2% on UCI), because modern "wrong number"
   scams imitate chat. Real Indian scam and genuine SMS collected with consent would be the most valuable addition.
-- **Network:** per-flow analysis of pre-captured CICFlowMeter CSVs only, with no live capture in Phase 1. The model
+- **What the home Pi can see:** as an ordinary device on the Wi-Fi it sees its own traffic and broadcasts, so
+  it catches devices that scan the home network (the Pi is one of the targets) but not other devices' traffic
+  to the internet (for example a camera beaconing out). `scripts/setup_access_point.sh` makes the Pi the home
+  Wi-Fi access point so it sees every device ([docs/HOME_SETUP.md](docs/HOME_SETUP.md)); not yet tried on the Pi.
+- **Network:** Phase 1 analysed pre-captured CICFlowMeter CSVs only. Phase 2 adds pcap and live capture and a
+  per-device scan detector, tested so far on synthetic captures and the laptop, not yet on a real home network. The model
   is trained and tested on one testbed (CIC-IDS-2017); its 2.5% benign alarm rate and the botnet result (which uses
   the C2 port) need validation on other networks. This Hugging Face copy has no usable timestamps, so timing
   features (beaconing, per-second rates across flows) are not used.

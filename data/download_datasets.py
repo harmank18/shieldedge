@@ -31,13 +31,20 @@ MITAKE_REPO = ("Mitake/PhishingURLsANDBenignURLs", "PhishBenignDataset.csv")
 CICIDS_REPO = "bvk/CICIDS-2017"
 SMISHING_REPO = "rasheq/scam-shield-sms"
 INDIAN_SMS_REPO = "Ridham115/indian-scam-sms-synthetic-audited"
+# The exact versions our models and results come from. scam-shield-sms 2.0.0 (1 Dec 2026) added other sources and labels.
+REVISIONS = {
+    MITAKE_REPO[0]: "1f939bad78f95b470c5d058dfb23c7fce35275b7",
+    CICIDS_REPO: "b9515d5c95c0c0e7312274760acff3d54fe5ff41",
+    SMISHING_REPO: "08549fd9ca78fc14bd0f85fb07e7a7c8d7aca64e",  # 1.1.0
+    INDIAN_SMS_REPO: "45e92c38ba20e973ef3ff5d1893a0a710f622018",
+}
 UCI_SMS_URL = "https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv"  # mirror of UCI SMS Spam Collection
 
 
 def _hf_file(repo_id: str, filename: str) -> str:
     from huggingface_hub import hf_hub_download
 
-    return hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset")
+    return hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset", revision=REVISIONS[repo_id])
 
 
 def mitake_urls_path() -> str:

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ShieldEdge device serves plain HTTP on the home network unless HTTPS is set up (docs/FAMILY_CHECK.md).
+     Cleartext is allowed so the app can reach it; it never talks to the internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

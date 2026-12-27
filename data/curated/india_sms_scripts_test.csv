@@ -1,0 +1,46 @@
+label,message,source
+spam,તમારું SBI ખાતું આજે બંધ થઈ જશે. તરત KYC અપડેટ કરો: http://sbi-kyc-update.top,machine_written_gu
+spam,SBI KYC બાકી છે. તરત આ નંબર પર ફોન કરો: 9823012938,machine_written_gu
+ham,"તમારા SBI ખાતામાંથી રૂ. 500 ઉપાડ્યા છે. બાકી રૂ. 2,300. મદદ: 18001234",machine_written_gu
+ham,"મમ્મી, હું છ વાગ્યે ઘરે આવું છું",machine_written_gu
+ham,"દુકાનનો નવો નંબર 9823012938 છે, સાંજે ફોન કરજો",machine_written_gu
+spam,உங்கள் SBI கணக்கு இன்று முடக்கப்படும். உடனே KYC புதுப்பிக்கவும்: http://sbi-kyc-update.top,machine_written_ta
+spam,SBI KYC நிலுவையில் உள்ளது. உடனே 9823012938 எண்ணை அழைக்கவும்,machine_written_ta
+ham,"உங்கள் SBI கணக்கிலிருந்து ரூ. 500 எடுக்கப்பட்டது. இருப்பு ரூ. 2,300. உதவி: 18001234",machine_written_ta
+ham,"அம்மா, நான் ஆறு மணிக்கு வீட்டுக்கு வருகிறேன்",machine_written_ta
+ham,"கடையின் புதிய எண் 9823012938, மாலையில் அழைக்கவும்",machine_written_ta
+spam,మీ SBI ఖాతా ఈరోజు బ్లాక్ అవుతుంది. వెంటనే KYC అప్‌డేట్ చేయండి: http://sbi-kyc-update.top,machine_written_te
+spam,SBI KYC పెండింగ్‌లో ఉంది. వెంటనే 9823012938 కు కాల్ చేయండి,machine_written_te
+ham,"మీ SBI ఖాతా నుండి రూ. 500 తీసివేయబడింది. బ్యాలెన్స్ రూ. 2,300. సహాయం: 18001234",machine_written_te
+ham,"అమ్మా, నేను ఆరు గంటలకు ఇంటికి వస్తాను",machine_written_te
+ham,"షాపు కొత్త నంబర్ 9823012938, సాయంత్రం కాల్ చేయండి",machine_written_te
+spam,ನಿಮ್ಮ SBI ಖಾತೆ ಇಂದು ಬ್ಲಾಕ್ ಆಗುತ್ತದೆ. ತಕ್ಷಣ KYC ನವೀಕರಿಸಿ: http://sbi-kyc-update.top,machine_written_kn
+spam,SBI KYC ಬಾಕಿ ಇದೆ. ತಕ್ಷಣ 9823012938 ಗೆ ಕರೆ ಮಾಡಿ,machine_written_kn
+ham,"ನಿಮ್ಮ SBI ಖಾತೆಯಿಂದ ರೂ. 500 ಕಡಿತವಾಗಿದೆ. ಬಾಕಿ ರೂ. 2,300. ಸಹಾಯ: 18001234",machine_written_kn
+ham,"ಅಮ್ಮಾ, ನಾನು ಆರು ಗಂಟೆಗೆ ಮನೆಗೆ ಬರುತ್ತೇನೆ",machine_written_kn
+ham,"ಅಂಗಡಿಯ ಹೊಸ ನಂಬರ್ 9823012938, ಸಂಜೆ ಕರೆ ಮಾಡಿ",machine_written_kn
+spam,আপনার SBI অ্যাকাউন্ট আজ বন্ধ হয়ে যাবে। এখনই KYC আপডেট করুন: http://sbi-kyc-update.top,machine_written_bn
+spam,SBI KYC বাকি আছে। এখনই 9823012938 নম্বরে ফোন করুন,machine_written_bn
+ham,"আপনার SBI অ্যাকাউন্ট থেকে 500 টাকা কাটা হয়েছে। ব্যালেন্স 2,300 টাকা। সাহায্য: 18001234",machine_written_bn
+ham,"মা, আমি ছয়টায় বাড়ি আসছি",machine_written_bn
+ham,"দোকানের নতুন নম্বর 9823012938, সন্ধ্যায় ফোন কোরো",machine_written_bn
+spam,ਤੁਹਾਡਾ SBI ਖਾਤਾ ਅੱਜ ਬੰਦ ਹੋ ਜਾਵੇਗਾ। ਤੁਰੰਤ KYC ਅੱਪਡੇਟ ਕਰੋ: http://sbi-kyc-update.top,machine_written_pa
+spam,SBI KYC ਬਾਕੀ ਹੈ। ਤੁਰੰਤ 9823012938 ਤੇ ਫ਼ੋਨ ਕਰੋ,machine_written_pa
+ham,"ਤੁਹਾਡੇ SBI ਖਾਤੇ ਵਿੱਚੋਂ 500 ਰੁਪਏ ਕੱਟੇ ਗਏ ਹਨ। ਬਕਾਇਆ 2,300 ਰੁਪਏ। ਮਦਦ: 18001234",machine_written_pa
+ham,"ਮੰਮੀ, ਮੈਂ ਛੇ ਵਜੇ ਘਰ ਆ ਰਿਹਾ ਹਾਂ",machine_written_pa
+ham,"ਦੁਕਾਨ ਦਾ ਨਵਾਂ ਨੰਬਰ 9823012938 ਹੈ, ਸ਼ਾਮ ਨੂੰ ਫ਼ੋਨ ਕਰਨਾ",machine_written_pa
+spam,നിങ്ങളുടെ SBI അക്കൗണ്ട് ഇന്ന് ബ്ലോക്ക് ആകും. ഉടൻ KYC പുതുക്കുക: http://sbi-kyc-update.top,machine_written_ml
+spam,SBI KYC ബാക്കിയുണ്ട്. ഉടൻ 9823012938 എന്ന നമ്പറിൽ വിളിക്കുക,machine_written_ml
+ham,"നിങ്ങളുടെ SBI അക്കൗണ്ടിൽ നിന്ന് 500 രൂപ പിൻവലിച്ചു. ബാക്കി 2,300 രൂപ. സഹായം: 18001234",machine_written_ml
+ham,"അമ്മേ, ഞാൻ ആറു മണിക്ക് വീട്ടിൽ വരും",machine_written_ml
+ham,"കടയുടെ പുതിയ നമ്പർ 9823012938, വൈകുന്നേരം വിളിക്കൂ",machine_written_ml
+spam,ଆପଣଙ୍କ SBI ଖାତା ଆଜି ବନ୍ଦ ହୋଇଯିବ। ତୁରନ୍ତ KYC ଅପଡେଟ କରନ୍ତୁ: http://sbi-kyc-update.top,machine_written_or
+spam,SBI KYC ବାକି ଅଛି। ତୁରନ୍ତ 9823012938 କୁ ଫୋନ କରନ୍ତୁ,machine_written_or
+ham,"ଆପଣଙ୍କ SBI ଖାତାରୁ 500 ଟଙ୍କା କଟିଛି। ବାକି 2,300 ଟଙ୍କା। ସାହାଯ୍ୟ: 18001234",machine_written_or
+ham,"ମା, ମୁଁ ଛଅଟାରେ ଘରକୁ ଆସୁଛି",machine_written_or
+ham,"ଦୋକାନର ନୂଆ ନମ୍ବର 9823012938, ସନ୍ଧ୍ୟାରେ ଫୋନ କର",machine_written_or
+spam,آپ کا SBI اکاؤنٹ آج بند ہو جائے گا۔ فوراً KYC اپڈیٹ کریں: http://sbi-kyc-update.top,machine_written_ur
+spam,SBI KYC باقی ہے۔ فوراً 9823012938 پر فون کریں,machine_written_ur
+ham,"آپ کے SBI اکاؤنٹ سے 500 روپے کاٹے گئے ہیں۔ بیلنس 2,300 روپے۔ مدد: 18001234",machine_written_ur
+ham,امی، میں چھ بجے گھر آ رہا ہوں,machine_written_ur
+ham,دکان کا نیا نمبر 9823012938 ہے، شام کو فون کرنا,machine_written_ur

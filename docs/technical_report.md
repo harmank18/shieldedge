@@ -29,7 +29,7 @@ traffic), the deployed system reaches:
 | Detector | F1 | FPR | Notes |
 |---|---|---|---|
 | URL | 0.944 | 4.0% | 0.8% FPR at the strict PHISHING level (precision 98.4%) |
-| SMS | 0.961 | 1.3% | real 2022–25 smishing reports (UCI 2011: 0.890) |
+| SMS | 0.960 | 1.3% | real 2022–25 smishing reports (UCI 2011: 0.889) |
 | Network | 0.980 | 2.5% | DDoS, botnet C2 and PortScan all ≥ 99.6% detected |
 
 INT4 quantisation shrank the Llama program from 2.4 GB to 765 MB. On the development laptop, decode went from
@@ -91,7 +91,8 @@ REST API bound to 127.0.0.1. Users can mark an alert as safe, and `--clear-logs`
   risky TLD, brand misuse, entropy, punycode, `@`, sub-domain depth, auth keywords, look-alike digits, and free
   hosting. A HistGradientBoosting model stacks both. Its LR input is produced out-of-fold with GroupKFold, so there
   is no stacking leakage.
-- **Rules.** An official-domain allowlist covers 45 Indian banks, government portals and major services. It is
+- **Rules.** An official-domain allowlist covers 58 Indian banks, utilities, government portals and major services, plus the
+  endings only verified bodies can register (`.gov.in`, `.nic.in`, and `.bank.in`, RBI's new ending for licensed banks). It is
   never applied to shared hosting such as `weebly.com`, `web.app` or `docs.google.com`. Brand misuse means the
   brand token appears but the registered domain is not official, and it raises the score: to PHISHING on a risky
   host, otherwise to SUSPICIOUS. Shorteners are capped at SUSPICIOUS because their destination is unknown, not
@@ -232,9 +233,9 @@ identical on both devices, because the models and rules are deterministic.
 | URL | Mitake, unseen domains (≤ 50/site) | 122,149 (43,265) | 92.9% | 95.9% | 0.944 | 4.0% | 0.992 |
 | URL | same, PHISHING verdicts only | 122,149 (43,265) | 98.4% | 89.2% | 0.936 | 0.8% | – |
 | URL | India challenge set* | 65 (30) | 90.9% | 100% | 0.952 | 8.6% | 0.998 |
-| SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 93.1% | 0.961 | 1.3% | 0.994 |
-| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 87.2% | 91.8% | 0.895 | 13.7% | 0.942 |
-| SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 85.8% | 92.4% | 0.890 | 2.2% | 0.986 |
+| SMS | **Real smishing 2022–25** (IMC + Mishra & Soni) | 1,510 (1,045) | 99.4% | 92.9% | 0.960 | 1.3% | 0.994 |
+| SMS | Indian, AI-generated, 7 languages† | 632 (319) | 90.5% | 92.2% | 0.913 | 9.9% | 0.958 |
+| SMS | UCI, de-duplicated (UK, 2011) | 1,034 (131) | 86.3% | 91.6% | 0.889 | 2.1% | 0.986 |
 | SMS | India test set* | 60 (30) | 100% | 100% | 1.000 | 0.0% | 1.000 |
 | Network | CIC-IDS-2017 Friday | 32,736 (12,736) | 96.2% | 99.9% | 0.980 | 2.5% | 0.992 |
 
@@ -280,7 +281,8 @@ Arm KleidiAI; 10 runs after warm-up, mean ± std)
 Prefill scales with threads, but decode does not: generating one token is a memory-bandwidth-bound
 matrix-vector pass, and on four A76 cores the extra synchronisation outweighs the extra compute. Two threads give
 the shortest end-to-end explanation, so the runner defaults to 2 threads on aarch64. In the prompt evaluation on
-the Pi, 17/19 explanations passed validation (laptop: 18/19). The two failures, an unsupported brand name and an
+the Pi, 17/19 explanations passed validation (laptop: 18/19; 20/21 in the Phase 2 laptop re-run of 23 Dec 2026,
+with 0 raw-input leaks and the same rejected "Amazon" output). The two failures, an unsupported brand name and an
 empty list-style answer, were replaced by the template. There were 0 raw-input leaks.
 
 **Table 3 – Footprint and latency.**
@@ -288,7 +290,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 | Item | Laptop (i5-1235U) | Raspberry Pi 5 |
 |---|---|---|
 | Detector models | 10 MB total | same files |
-| Per-input detection (URL / SMS / one flow) | 5.5 / 3.4 / 11.6 ms | 8.4 / 5.6 / 10.9 ms |
+| Per-input detection (URL / SMS / one flow) | 4.6 / 3.6 / 6.8 ms | 8.4 / 5.6 / 10.9 ms |
 | Python process with all detectors loaded | about 320 MB RSS | 325 MB RSS |
 | Llama runner (separate process) | 1.08 GB peak | 1.08 GB peak |
 | Thermals after the full benchmark | – | 49.6 °C, never throttled (no fan) |
@@ -300,7 +302,7 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - **URL:** analysis is lexical only and offline (no WHOIS, content or blocklist). It can be evaded by phishing on
   reputable shared platforms. The allowlist needs maintenance.
 - **SMS:** Indian and code-mixed coverage comes mostly from AI-generated messages and is tested on the same
-  generator. Real Indian SMS collected with consent are the most valuable next step. 13.7% of genuine Indian
+  generator. Real Indian SMS collected with consent are the most valuable next step. 9.9% of genuine Indian
   look-alikes and 2.2% of casual UK chats are still flagged.
 - **Network:** trained and tested on one testbed (CIC-IDS-2017). The 2.5% benign alarm rate and the botnet result,
   which relies on the C2 port, need validation on other networks. This copy of the data has no usable timestamps,
@@ -313,9 +315,88 @@ empty list-style answer, were replaced by the template. There were 0 raw-input l
 - Pin the Llama threads to separate cores and test speculative or shorter-prompt decoding on the Pi.
 - Live, permission-scoped capture with windowed flow features for DDoS/C2.
 - An Android front-end (share-intent for links, SMS reading with consent).
-- More Indian training data in Hindi, Marathi and Tamil.
+- More Indian training data in Hindi, Marathi and Tamil. Today the model reads only Latin and Devanagari letters. For Gujarati,
+  Tamil, Telugu, Kannada, Bengali, Punjabi, Malayalam, Odia and Urdu, ShieldEdge ignores its score and checks only links, numbers
+  and organisation names (18 of 18 scams and 0 of 27 genuine messages warned, on machine-written messages made together with
+  the rule, so this shows the rule works, not field accuracy). When it finds nothing it says it cannot read the language
+  instead of giving an all-clear.
 - An evaluation of Llama 3.2 3B and QAT/SpinQuant INT4 checkpoints for explanation quality.
 - Text-to-speech output.
+
+**Phase 2 progress (December 2026; laptop measurements, Raspberry Pi 5 runs from January)**
+
+*1. From a benchmark to a household tool.* Phase 1 classified inputs typed into a terminal. Phase 2 puts
+ShieldEdge in the home: the Pi serves a phone page on the home Wi-Fi (`family.py`) where any family member
+pastes or shares an SMS, WhatsApp forward, link or QR photo and gets a red/yellow/green answer, plain reasons
+and vetted steps in English, Hindi or Hinglish, with a call-1930 button, read-aloud, large text and ready-made
+report details for cybercrime.gov.in or Sanchar Saathi. It is PIN-protected (per-address and household-wide
+retry limits), stores only hashes and starts at boot (`scripts/install_home_service.sh`). With `--live` the same
+page shows home Wi-Fi alerts: devices scanning the network, remote-control ports, phishing domains looked up at
+home (DNS watch) and, experimentally, new "calling home" beacons. One scan yields one card.
+
+*1b. Protection without copy-paste.* Trying the family page showed the real gap: people tap the link in an
+SMS before checking anything. Two answers: the **scam shield** (`dns_shield.py`) makes the Pi the home's DNS server
+and blocks scam domains the moment a link is tapped, on every device, with an alert to the family phones; and
+an **Android companion app** (`android/ShieldEdgeCompanion`, tested on an Android 15 emulator) reads new SMS/WhatsApp
+notifications, checks each one on the phone, asks the home device for the fuller answer and warns as soon as a scam arrives. A genuine site that is ever
+blocked can be unblocked on the family page, with a warning because scammers ask for exactly that. The family page hands
+out the app itself, and the app sends a message to the home device only after that device proves, with an HMAC over a
+random number, that it is this home's and not a stranger's at the same address. The technical dashboard
+now leads with a live view of the home network (devices, alerts, blocked sites).
+
+*2. Network guardian.* `flow_meter.py` builds bidirectional flows from packets (pcap/pcapng or a live tcpdump
+stream, no root needed for files). Unlike CICFlowMeter it closes a TCP flow only after both FINs plus a 1 s
+grace, because closing at the first FIN left the peer's FIN/ACK as separate fragments that were all flagged.
+`live.py` scores finished flows once per second in a batch; per-flow scoring had capped it at 361 packets/s.
+`scan_detector.py` finds port scans and sweeps across flows (60 s window, SYN-observed flows only, failed
+attempts only for sweeps; unanswered SYNs close after 5 s so stealth scans are seen quickly). `baseline.py`
+adds the home's own normal flows to the kNN reference set with thresholds unchanged, and never learns traffic
+from a device that scanned during the capture.
+
+*3. SMS, link and QR detection.* Unicode normalisation and look-alike mapping (`bl0ck3d`, zero-width
+characters); Devanagari Hindi rules; `.apk` and screen-sharing-app rules; digital-arrest, secrecy and
+safety-advisory rules; whole-word matching for short keywords (it had matched "lic" inside "police"); UPI QR
+analysis (a UPI QR always pays, so "scan to receive" is a scam). Hindi and Hinglish texts come from vetted
+translation tables, not from Llama: in a probe, Llama 3.2 1B wrote empty Hindi and twice reversed the safety
+advice when translating.
+
+**Table 4 – Phase 2 results (each test set written before the change it measures, unless noted).**
+
+| What | Before | After |
+|---|---|---|
+| Hindi (Devanagari) scams flagged, held-out set (20 scam / 15 genuine) | 60% (0 false alarms) | 95% (0 false alarms) |
+| Disguised scams flagged: zero-width / look-alike characters | 67% / 87% | 100% / 100% |
+| 2024-25 scam types (18 scam / 12 genuine)* | 17/18, 1 false alarm (police advisory) | 18/18, 0 false alarms |
+| Fake-app (.apk) and screen-sharing scams (7) | 5/7, no "if installed" step | 7/7 with an "if installed" step |
+| AI-generated Indian SMS set (official evaluation): recall / false alarms | 0.918 / 13.7% | 0.922 / 9.9% |
+| Phishing domains looked up at home (DNS watch): held-out lists | – | 16/16 caught, 1/62 everyday hostnames flagged (fixed by allowlisting cred.club) |
+| QUIC video sessions flagged as anomalies (held-out synthetic) | 100% without baseline | 0% with a learned baseline; scan probes unchanged |
+| Live guardian throughput (i5 laptop) | 361 packets/s | 13,619 packets/s |
+| Family page answer time (i5 laptop, median) | – | 2–11 ms per message, 8 ms per QR photo |
+| Llama explanations passing validation (laptop) | 18/19 | 20/21, 0 raw-input leaks |
+| Investment scams, fresh held-out set (12 scam / 10 genuine) | – | 12/12 red, 1/10 genuine yellow (no rule needed) |
+| Red SCAM verdicts with no visible reason | possible (e.g. "please call me back when free" at 0.99) | none: model-only alarms are yellow; official recall and false alarms unchanged |
+| A scammer's number, UPI ID or domain seen again after the family confirmed a scam | judged afresh | flagged at once (household list, salted hashes) |
+| WhatsApp-formatted forwards (bold, emoji, "Forwarded"): verdicts changed on the held-out sets | 9/147 (5 scams to safe) | 0/147 |
+| Genuine messages linking to real company sites (designed on validation, test once) | false alarms 2.2% UCI / 13.4% Indian | 2.1% / 13.1%, recall unchanged |
+| Scam link tapped from an SMS at home | page opens | blocked by the scam shield before it loads (tested with real UDP DNS on the laptop) |
+| SMS model on the phone (away from home) | – | exported without scikit-learn; reference scorer equal to the trained model (max difference 1.3e-8 over 447 messages), 0.3 ms/message; Kotlin port gives the same scores (within 1e-6) on 690 messages on an Android 15 emulator, about 2 ms/message |
+| Phone on its own, away from home: held-out scams warned / genuine warned | 50 of 80 (Hindi script 1 of 20) / 0 of 67 | 75 of 80 (Hindi script 18 of 20) / 0 of 67, with the full rule layer in Kotlin |
+| Phone detector vs Python detector (text, score, verdict and reasons in 3 languages) | – | identical on 824 of 824 cases, on an Android 15 emulator; the browser version (`live/detector.js`) too |
+| Time from a message arriving to the warning (emulator on the laptop) | about 5 s away from home | 0.5–1.5 s |
+| Genuine bank sites on RBI's new `.bank.in` ending | flagged as impersonation or phishing | trusted; look-alikes (`hdfc-bank.in`, `sbi.bank.in.evil.top`) still flagged |
+| Alerts for one tap on a scam link (IPv4, IPv6 and repeat lookups) | up to 4 | 1 |
+
+\* Two of these messages shaped the digital-arrest and advisory rules, so the "after" score is not fully held-out.
+Phase 2 changes moved the official real-smishing F1 from 0.961 to 0.960: a message of up to four words with no link, number, name
+or request is no longer flagged, because the model had called "hello" suspicious. It costs 2 of 1,045 detections.
+
+*4. Limits that remain.* Everything above is measured on the laptop with team-written messages, synthetic or
+recorded traffic; real home networks, real users and the Pi are the January work. Indian SMS evidence is still
+mostly team-written or AI-generated until the consent-based collection (`data/collection/`) yields real messages.
+A Pi on the Wi-Fi sees scans that reach it but not other devices' internet traffic unless it is the access point
+(`scripts/setup_access_point.sh`). Encrypted DNS is invisible to the DNS watch. Beacon alerts are experimental and
+need 1–2 hour real baselines.
 
 ## 8. References
 

@@ -27,6 +27,11 @@ REMEDIATION = {
         "Never share an OTP, UPI PIN, CVV or Aadhaar/PAN details - banks and government offices never ask for them by SMS.",
         "Report the sender on Sanchar Saathi (Chakshu) at sancharsaathi.gov.in; if money was lost, call 1930.",
     ],
+    "UPI_QR": [
+        "You never need to scan a QR code or enter your UPI PIN to receive money. Scanning a QR always sends money from you.",
+        "Do not scan or pay this QR. If someone is pressing you to, it is a scam.",
+        "If money was taken, call 1930 at once and report at cybercrime.gov.in; also inform your bank.",
+    ],
     "NETWORK_FLOW": [
         "Disconnect the affected device from Wi-Fi/Ethernet until it has been checked.",
         "Run a full malware scan on that device and change its account passwords from a different, clean device.",
@@ -37,10 +42,21 @@ REMEDIATION = {
 SUSPICIOUS_STEP = "If unsure, verify through the organisation's official app or website that you open yourself - not through this message or link."
 
 
-def remediation_steps(input_type: str, verdict: str) -> list:
+APP_STEP = ("Do not install it. If you already did: switch off mobile data and Wi-Fi, uninstall the app from "
+            "Settings > Apps, then call your bank on the number printed on your card and call 1930.")
+APP_SIGNAL_PREFIXES = ("Asks you to install an app file", "Asks you to install a screen-sharing app")
+
+
+def needs_app_step(signals) -> bool:
+    return any(str(s).startswith(APP_SIGNAL_PREFIXES) for s in (signals or []))
+
+
+def remediation_steps(input_type: str, verdict: str, signals=()) -> list:
     steps = list(REMEDIATION.get(input_type, REMEDIATION["URL"]))
     if verdict == "SUSPICIOUS":
         steps.insert(0, SUSPICIOUS_STEP)
+    if needs_app_step(signals):
+        steps.insert(0, APP_STEP)
     return steps
 
 
@@ -55,6 +71,9 @@ def template_explanation(evidence: dict) -> str:
     if itype == "URL":
         what = "This link"
         why = "Fake links like this are used to steal banking passwords, OTPs and card details."
+    elif itype == "UPI_QR":
+        what = "This UPI QR code"
+        why = "Scammers send payment QR codes and claim that scanning them will give you money."
     elif itype == "SMS":
         what = "This SMS"
         why = "Scam messages create urgency or promise rewards so that people act before thinking."
